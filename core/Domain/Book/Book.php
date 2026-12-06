@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bathys\Domain\Book;
 
+use Bathys\Domain\Category\CategoryId;
+
 /**
  * A book in Bathys: the entity the rest of the program is built around. Unlike
  * a value object it is identified by its id, not its fields, so two books can
@@ -15,10 +17,14 @@ final class Book
     /** @var list<Author> */
     private array $authors;
 
+    /** @var list<CategoryId> */
+    private array $categoryIds;
+
     private \DateTimeImmutable $addedAt;
 
     /**
      * @param  list<Author>  $authors
+     * @param  list<CategoryId>  $categoryIds
      */
     public function __construct(
         private readonly BookId $id,
@@ -26,8 +32,13 @@ final class Book
         array $authors,
         private Status $status,
         \DateTimeImmutable $addedAt,
+        private ?Isbn $isbn = null,
+        private ?CoverUrl $coverUrl = null,
+        array $categoryIds = [],
+        private Depth $depth = Depth::NotYetRead,
     ) {
         $this->authors = self::withoutRepeats($authors);
+        $this->categoryIds = self::withoutRepeatedCategories($categoryIds);
         // Store the instant in UTC so it does not depend on the caller's time zone.
         $this->addedAt = $addedAt->setTimezone(new \DateTimeZone('UTC'));
     }
@@ -42,6 +53,63 @@ final class Book
     public function creditAuthors(Author ...$authors): void
     {
         $this->authors = self::withoutRepeats(array_values($authors));
+    }
+
+    /** Gives the book a new title; the id stays, so it is the same book. */
+    public function retitle(Title $title): void
+    {
+        $this->title = $title;
+    }
+
+    /** Sets the ISBN, or clears it with null. A book may have none. */
+    public function assignIsbn(?Isbn $isbn): void
+    {
+        $this->isbn = $isbn;
+    }
+
+    /** Sets the cover address, or clears it with null. A book may have none. */
+    public function changeCover(?CoverUrl $coverUrl): void
+    {
+        $this->coverUrl = $coverUrl;
+    }
+
+    /** Moves the book to the shelf; everything else about it is untouched. Already there is fine. */
+    public function moveToShelf(): void
+    {
+        $this->status = Status::OnShelf;
+    }
+
+    /** Moves the book to the wishlist; everything else about it is untouched. Already there is fine. */
+    public function moveToWishlist(): void
+    {
+        $this->status = Status::Wanted;
+    }
+
+    /** Puts the book in a category. A book is in a category once, however often it is added. */
+    public function categorize(CategoryId $id): void
+    {
+        if (! $this->isIn($id)) {
+            $this->categoryIds[] = $id;
+        }
+    }
+
+    /** Takes the book out of a category. Removing one it is not in does nothing. */
+    public function uncategorize(CategoryId $id): void
+    {
+        $this->categoryIds = array_values(array_filter(
+            $this->categoryIds,
+            static fn (CategoryId $existing): bool => ! $existing->equals($id),
+        ));
+    }
+
+    /**
+     * Records how deeply the book has been read. Named "set" because the spec
+     * says depth is set directly, to any level at any time, with no history
+     * behind it. Shelf and wishlist books alike may hold a depth.
+     */
+    public function setDepth(Depth $depth): void
+    {
+        $this->depth = $depth;
     }
 
     public function id(): BookId
@@ -70,6 +138,43 @@ final class Book
         return $this->addedAt;
     }
 
+    public function isbn(): ?Isbn
+    {
+        return $this->isbn;
+    }
+
+    public function hasIsbn(): bool
+    {
+        return $this->isbn !== null;
+    }
+
+    public function coverUrl(): ?CoverUrl
+    {
+        return $this->coverUrl;
+    }
+
+    /** @return list<CategoryId> */
+    public function categoryIds(): array
+    {
+        return $this->categoryIds;
+    }
+
+    public function isIn(CategoryId $id): bool
+    {
+        foreach ($this->categoryIds as $existing) {
+            if ($existing->equals($id)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function depth(): Depth
+    {
+        return $this->depth;
+    }
+
     public function isOnShelf(): bool
     {
         return $this->status === Status::OnShelf;
@@ -78,6 +183,25 @@ final class Book
     public function isWanted(): bool
     {
         return $this->status === Status::Wanted;
+    }
+
+    /**
+     * @param  list<CategoryId>  $ids
+     * @return list<CategoryId>
+     */
+    private static function withoutRepeatedCategories(array $ids): array
+    {
+        $kept = [];
+        foreach ($ids as $id) {
+            foreach ($kept as $existing) {
+                if ($existing->equals($id)) {
+                    continue 2;
+                }
+            }
+            $kept[] = $id;
+        }
+
+        return $kept;
     }
 
     /**
