@@ -27,10 +27,21 @@ it('lists shelf books by title, ignoring case', function () {
     $repo->save(listBooksBookNamed('2', 'Secrets of Closing the Sale'));
     $repo->save(listBooksBookNamed('3', 'Rich Dad Poor Dad'));
     $repo->save(listBooksBookNamed('4', 'Good to Great'));
+    $repo->save(listBooksBookNamed('5', 'alpha'));
 
     $titles = array_map(fn (Book $b) => $b->title()->toString(), (new ListBooks($repo))->execute(Status::OnShelf));
 
-    expect($titles)->toBe(['Good to Great', 'Rich Dad Poor Dad', 'Secrets of Closing the Sale', 'the Checklist Manifesto']);
+    expect($titles)->toBe(['alpha', 'Good to Great', 'Rich Dad Poor Dad', 'Secrets of Closing the Sale', 'the Checklist Manifesto']);
+});
+
+it('orders titles made only of digits as text, not as numbers', function () {
+    $repo = new InMemoryBookRepository;
+    $repo->save(listBooksBookNamed('1', '9'));
+    $repo->save(listBooksBookNamed('2', '10'));
+
+    $titles = array_map(fn (Book $b) => $b->title()->toString(), (new ListBooks($repo))->execute(Status::OnShelf));
+
+    expect($titles)->toBe(['10', '9']);
 });
 
 it('leaves wanted books out', function () {

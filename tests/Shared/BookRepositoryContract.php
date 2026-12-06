@@ -120,8 +120,10 @@ trait BookRepositoryContract
 
         $repository->find($id)?->retitle(Title::fromString('Changed'));
         $original->retitle(Title::fromString('Also changed'));
+        $repository->all()[0]->retitle(Title::fromString('Changed through all'));
 
         $this->assertSame('Dune', $repository->find($id)?->title()->toString());
+        $this->assertSame('Dune', $repository->all()[0]->title()->toString());
     }
 
     public function test_saving_the_same_id_again_updates_instead_of_duplicating(): void

@@ -63,6 +63,10 @@ it('ignores accent form in text', function () {
     expect((new BookFilter(text: "E\u{0301}conomie"))->matches(filterTestBook("\u{00C9}conomie")))->toBeTrue();
 });
 
+it('ignores case in text beyond ASCII', function () {
+    expect((new BookFilter(text: "\u{00E9}conomie"))->matches(filterTestBook("\u{00C9}conomie")))->toBeTrue();
+});
+
 it('treats pattern characters as plain text', function () {
     expect((new BookFilter(text: '.'))->matches(filterTestBook('Dune')))->toBeFalse()
         ->and((new BookFilter(text: '%'))->matches(filterTestBook('Dune')))->toBeFalse()

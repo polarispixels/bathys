@@ -75,8 +75,10 @@ trait CategoryRepositoryContract
 
         $repository->find($id)?->rename(CategoryName::fromString('Changed'));
         $original->rename(CategoryName::fromString('Also changed'));
+        $repository->all()[0]->rename(CategoryName::fromString('Changed through all'));
 
         $this->assertSame('Fiction', $repository->find($id)?->name()->toString());
+        $this->assertSame('Fiction', $repository->all()[0]->name()->toString());
     }
 
     public function test_saving_the_same_id_again_replaces_it(): void

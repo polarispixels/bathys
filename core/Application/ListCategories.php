@@ -19,8 +19,9 @@ final class ListCategories
     {
         $all = $this->categories->all();
 
-        usort($all, static fn (Category $a, Category $b): int => [mb_strtolower($a->name()->toString()), $a->id()->toString()]
-            <=> [mb_strtolower($b->name()->toString()), $b->id()->toString()]);
+        // strcmp, not <=>: <=> compares two numeric strings as numbers, so "9" would sort before "10".
+        usort($all, static fn (Category $a, Category $b): int => strcmp(mb_strtolower($a->name()->toString()), mb_strtolower($b->name()->toString()))
+            ?: strcmp($a->id()->toString(), $b->id()->toString()));
 
         return $all;
     }

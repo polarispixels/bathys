@@ -27,10 +27,11 @@ final class ListBooks
             static fn (Book $book): bool => $book->status() === $status && ($filter === null || $filter->matches($book)),
         ));
 
+        // strcmp, not <=>: <=> compares two numeric strings as numbers, so "9" would sort before "10".
         usort(
             $found,
-            static fn (Book $a, Book $b): int => [mb_strtolower($a->title()->toString()), $a->id()->toString()]
-                <=> [mb_strtolower($b->title()->toString()), $b->id()->toString()],
+            static fn (Book $a, Book $b): int => strcmp(mb_strtolower($a->title()->toString()), mb_strtolower($b->title()->toString()))
+                ?: strcmp($a->id()->toString(), $b->id()->toString()),
         );
 
         return $found;

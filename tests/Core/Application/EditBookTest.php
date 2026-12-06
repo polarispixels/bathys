@@ -18,20 +18,20 @@ use Tests\Doubles\FixedClock;
 use Tests\Doubles\InMemoryBookRepository;
 use Tests\Doubles\SequentialIdGenerator;
 
-function editBookAdd(InMemoryBookRepository $repo, string $title, ?Isbn $isbn = null, Status $status = Status::OnShelf): BookId
+function editBookAdd(AddBook $add, string $title, ?Isbn $isbn = null, Status $status = Status::OnShelf): BookId
 {
-    // One generator per repository, so a second book never reuses the first book's id.
-    static $generators;
-    $generators ??= new WeakMap;
-    $generators[$repo] ??= new SequentialIdGenerator;
-    $add = new AddBook($repo, $generators[$repo], new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')));
-
     return $add->execute(Title::fromString($title), [Author::fromString('Old Author')], $status, $isbn, CoverUrl::fromString('https://example.com/old.jpg'))->id();
+}
+
+function editBookAddUseCase(InMemoryBookRepository $repo): AddBook
+{
+    return new AddBook($repo, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')));
 }
 
 it('replaces the title, authors, ISBN, and cover', function () {
     $repo = new InMemoryBookRepository;
-    $id = editBookAdd($repo, 'Old');
+    $add = editBookAddUseCase($repo);
+    $id = editBookAdd($add, 'Old');
 
     (new EditBook($repo))->execute(
         $id,
@@ -50,7 +50,8 @@ it('replaces the title, authors, ISBN, and cover', function () {
 
 it('clears the ISBN and cover', function () {
     $repo = new InMemoryBookRepository;
-    $id = editBookAdd($repo, 'Old', Isbn::fromString('9780306406157'));
+    $add = editBookAddUseCase($repo);
+    $id = editBookAdd($add, 'Old', Isbn::fromString('9780306406157'));
 
     (new EditBook($repo))->execute($id, Title::fromString('Old'), [], null, null);
 
@@ -62,7 +63,8 @@ it('clears the ISBN and cover', function () {
 
 it('leaves status, depth, categories, and the added time alone', function () {
     $repo = new InMemoryBookRepository;
-    $id = editBookAdd($repo, 'Old', null, Status::Wanted);
+    $add = editBookAddUseCase($repo);
+    $id = editBookAdd($add, 'Old', null, Status::Wanted);
     $book = $repo->find($id);
     $book->setDepth(Depth::ReadAnalytically);
     $category = CategoryId::fromString('00000000-0000-7000-9000-000000000001');
@@ -80,8 +82,9 @@ it('leaves status, depth, categories, and the added time alone', function () {
 
 it('refuses an ISBN another book holds', function () {
     $repo = new InMemoryBookRepository;
-    $other = editBookAdd($repo, 'Other', Isbn::fromString('9780306406157'));
-    $id = editBookAdd($repo, 'Mine');
+    $add = editBookAddUseCase($repo);
+    $other = editBookAdd($add, 'Other', Isbn::fromString('9780306406157'));
+    $id = editBookAdd($add, 'Mine');
 
     try {
         (new EditBook($repo))->execute($id, Title::fromString('Changed'), [], Isbn::fromString('0-306-40615-2'), null);
@@ -98,7 +101,8 @@ it('refuses an ISBN another book holds', function () {
 
 it('accepts its own ISBN unchanged', function () {
     $repo = new InMemoryBookRepository;
-    $id = editBookAdd($repo, 'Old', Isbn::fromString('9780306406157'));
+    $add = editBookAddUseCase($repo);
+    $id = editBookAdd($add, 'Old', Isbn::fromString('9780306406157'));
 
     (new EditBook($repo))->execute($id, Title::fromString('Renamed'), [], Isbn::fromString('9780306406157'), null);
 
