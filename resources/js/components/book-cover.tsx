@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
 type Size = 'small' | 'large';
@@ -20,6 +21,8 @@ const sizes: Record<
 
 export default function BookCover({ title, coverUrl, size }: Props) {
     const { box, letter, width, height } = sizes[size];
+    // A cover that fails to load falls back to the letter, not an empty box.
+    const [failed, setFailed] = useState(false);
 
     return (
         <div
@@ -28,13 +31,14 @@ export default function BookCover({ title, coverUrl, size }: Props) {
                 box,
             )}
         >
-            {coverUrl ? (
+            {coverUrl && !failed ? (
                 <img
                     src={coverUrl}
                     alt=""
                     width={width}
                     height={height}
-                    loading="lazy"
+                    loading={size === 'small' ? 'lazy' : 'eager'}
+                    onError={() => setFailed(true)}
                     decoding="async"
                     referrerPolicy="no-referrer"
                     className="size-full object-cover"
