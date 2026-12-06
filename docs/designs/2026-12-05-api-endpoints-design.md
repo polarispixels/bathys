@@ -1,6 +1,6 @@
 # Design: the JSON:API endpoints (Phase 1, step 1e, part one)
 
-**Status:** Draft, December 5, 2026. Frozen once its plan ships.
+**Status:** Built in v0.11.0 (December 5, 2026) by [its plan](../plans/2026-12-05-api-endpoints.md), and frozen.
 **Roadmap item:** [Phase 1, step 1e](../roadmap.md#phase-1-catalog)
 **Builds on:** [the API contract design](2026-12-05-api-contract-design.md) and [`contracts/openapi.yaml`](https://github.com/polarispixels/bathys/blob/main/contracts/openapi.yaml) (what to build), [the application layer design](2026-12-05-application-layer-design.md) (the use cases to call), [issue #37](https://github.com/polarispixels/bathys/issues/37) (follow-ups from the contract review)
 
@@ -36,7 +36,7 @@ Technical, so recommendations recorded here. Ryan approved the two development p
 | 1 | **The routes live in `routes/api.php`, loaded inside the `web` middleware group under the `api` prefix.** The API signs in with the session cookie, so it needs the session and request-forgery middleware the `web` group already has. Laravel's stateless `api` group would have neither. Every route also carries `auth`. |
 | 2 | **Three new pieces in the core.** `ShowBook` (find or `BookNotFound`). `ChangeBook`, which takes a `BookChanges` value, loads the book once, checks every part, applies them, and saves once. And `AddBook` now returns a `BookAdded` result that says whether a book was made or a wanted one moved, because the contract answers 201 for one and 200 for the other. The single-purpose use cases (`EditBook`, `MoveBook`, `SetDepth`, `CategorizeBook`, `UncategorizeBook`) stay: the MCP server in Phase 2 will call them one at a time. |
 | 3 | **A request reader per write operation turns JSON into domain values.** It lives in `app/Http/Api/` and is the only place that knows both the document shape and the value objects. It collects every bad value instead of stopping at the first, so one answer lists all of them, each with a pointer. A member the contract does not name is one of those errors. Laravel form requests are not used: the rules already live in the value objects, and writing them a second time as validation strings would let the two drift. |
-| 4 | **One class renders every API error.** `ApiErrorRenderer` maps exceptions to the contract's error documents for any request under `/api`: not signed in or a failed forgery check to 401, `BookNotFound`, `CategoryNotFound`, and an unknown or malformed address to 404, `BookAlreadyInCatalog`, `CategoryNameTaken`, and a mismatched `type` or `id` to 409, bad values to 422. Controllers throw and never build an error by hand. Anything unexpected is a 500 with a plain message and no detail. |
+| 4 | **One class renders every API error.** `ApiErrorRenderer` maps exceptions to the contract's error documents for any request under `/api`: not signed in or a failed forgery check to 401, `BookNotFound`, `CategoryNotFound`, and an unknown or malformed address to 404, `BookAlreadyInCatalog`, `CategoryNameTaken`, and a mismatched `type` or `id` to 409, bad values to 422. Controllers throw and never build an error by hand. Anything unexpected is a 500 with code `server_error`, a plain message, and no detail (added to the contract during the build, contract version 0.3.0). A wrong method on a known address is answered 404. Routine refusals (404, 409, 422) are not written to the error log; a 500 is. |
 | 5 | **Media types are accepted loosely and sent strictly.** Responses are always `application/vnd.api+json`. Requests may send that or `application/json`. JSON:API's 415 and 406 rules for media type parameters, and its 400 for `include`, `sort`, and `fields`, are not enforced: there is one client, ours, and it sends none of them. Unknown query parameters are ignored. |
 | 6 | **Contract tests use `opis/json-schema` and a small helper of our own.** `tests/Support/Contract.php` loads `contracts/openapi.yaml`, finds the response schema for an operation and status, and validates the response body with opis, which implements the JSON Schema dialect OpenAPI 3.1 uses (`type: [string, 'null']`, `const`). It also checks the status is one the contract lists for that operation. The ready-made OpenAPI testing packages lean on OpenAPI 3.0 parsers. `symfony/yaml` is now required directly, since two tests read the contract with it. |
 | 7 | **No rate limit on the API.** Every route needs the session, the sign-in routes have their own limits, and there is one user. Adding one later means adding a 429 to the contract first. |
@@ -54,7 +54,8 @@ app/Http/Api/
     ApiErrorRenderer.php               exception -> error document
     ApiError.php, InvalidDocument.php  one error; an exception carrying many
     JsonApiResponse.php                data + status + content type
-    ReadsNewBook.php, ReadsBookChange.php, ReadsCategory.php, ReadsBookFilter.php
+    ReadsDocument.php (shared shape checks), ReadsBookAttributes.php (shared by the two below)
+    ReadsNewBook.php, ReadsBookChange.php (returns ReadBookChange), ReadsCategory.php, ReadsBookFilter.php
 app/Http/Resources/
     CategoryResource.php, DepthLevelResource.php    (BookResource exists)
 core/Application/
@@ -99,6 +100,12 @@ Nothing is written before step 5, so a failure in steps 1 to 4 changes nothing.
 - `PATCH` with `categories.data` listing the same id twice: treated as once.
 - `DELETE` of something already gone: 404.
 - A JSON body that does not parse: 422 with a pointer to the document root.
+
+## What the build and the reviews changed
+
+- **The contract gained a 500 response** (version 0.3.0). The plan said the contract would not be edited, but building the renderer showed it had no answer for an unexpected failure. The contract was changed first and the test then checked against it.
+- **Lists have a size limit:** at most 50 authors and 100 categories on a book, in the contract (`maxItems`) and in the readers. Without one, a single request could build an error for each of 200,000 entries.
+- **Follow-ups are in [#40](https://github.com/polarispixels/bathys/issues/40):** other HTTP errors (413, 429) are answered 500 until the contract names them; the three copies of the "ISBN held by another book" check; a closed CORS configuration; a backslash accepted in a cover address.
 
 ## Security notes
 

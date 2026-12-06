@@ -6,6 +6,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-05
+
+The API endpoints (roadmap step 1e, part one). The site looks the same; the catalog can now be read and changed over HTTP by a signed-in session. No account exists in production yet, so nobody can reach them until sign-in ships.
+
+### Added
+- **The ten operations in `contracts/openapi.yaml`, under `/api`:** list, add, show, change, and remove books; list, add, rename, and remove categories; list the depth levels. Every route requires the session.
+- **Contract tests.** `tests/Support/Contract.php` reads the contract and checks each response's status, content type, and body against it, using `opis/json-schema`.
+- **One renderer for every API error,** in the contract's shape: 401, 404, 409, 422, and 500, with a pointer to the member at fault. Every bad value in a request is reported at once.
+- **In the core:** `ShowBook`; `ChangeBook`, which checks every part of a change before saving anything, so a change that fails changes nothing; and `BookAdded`, the result of `AddBook`, which says whether a book was made or a wanted one moved to the shelf.
+- **In the contract (0.3.0):** a 500 response and the `server_error` code on every operation, and a size limit on lists (50 authors, 100 categories).
+- **Tests that pin the protections:** every `/api` route carries the session and sign-in middleware, a cross-site write is refused, and routine refusals are not logged as errors. The architecture rule against touching repositories now covers all of `App\Http`.
+- The [design](docs/designs/2026-12-05-api-endpoints-design.md) and [plan](docs/plans/2026-12-05-api-endpoints.md) for this step.
+
+### Changed
+- `AddBook` returns `BookAdded` instead of a `Book`.
+- Development dependencies: `opis/json-schema` added; `symfony/yaml` now required directly.
+
 ## [0.10.0] - 2026-12-05
 
 Persistence for the catalog (roadmap step 1d): Postgres now keeps everything the core knows about a book and a category. The site looks the same.
