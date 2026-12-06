@@ -13,7 +13,7 @@ return new class extends Migration
         Schema::create('categories', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->text('name');
-            $table->timestamps();
+            $table->timestampsTz();
         });
     }
 

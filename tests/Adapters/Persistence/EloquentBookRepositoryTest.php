@@ -137,6 +137,39 @@ final class EloquentBookRepositoryTest extends TestCase
         $this->assertLessThanOrEqual(2, count($queries));
     }
 
+    public function test_the_database_refuses_a_depth_outside_0_to_5(): void
+    {
+        $repository = $this->makeRepository();
+        $id = BookId::fromString('00000000-0000-7000-8000-0000000000e6');
+        $repository->save(Book::add($id, Title::fromString('Dune'), new \DateTimeImmutable('2026-11-07T15:04:05+00:00')));
+
+        $this->expectException(QueryException::class);
+
+        DB::table('books')->where('id', $id->toString())->update(['depth' => 9]);
+    }
+
+    public function test_finding_a_book_loads_its_categories_in_the_same_two_queries(): void
+    {
+        $repository = $this->makeRepository();
+        $categoryId = CategoryId::fromString('00000000-0000-7000-8000-0000000000d2');
+        $this->ensureCategoryExists($categoryId);
+        $id = BookId::fromString('00000000-0000-7000-8000-0000000000e7');
+        $book = Book::add($id, Title::fromString('Dune'), new \DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+        $book->categorize($categoryId);
+        $repository->save($book);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $repository->find($id);
+        $log = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertLessThanOrEqual(2, count($log));
+        // With one book, a lazy load also costs two queries. An eager load
+        // fetches the links with "book_id" in (...); a lazy one with "book_id" = ?.
+        $this->assertStringContainsString('"book_id" in (', implode(' ', array_column($log, 'query')));
+    }
+
     public function test_a_failed_save_changes_nothing(): void
     {
         $repository = $this->makeRepository();
@@ -147,6 +180,10 @@ final class EloquentBookRepositoryTest extends TestCase
         $book->retitle(Title::fromString('After'));
         $book->categorize(CategoryId::fromString('00000000-0000-7000-8000-0000000000d9'));
 
+        // The repository's transaction is a savepoint inside the test's own
+        // transaction. Without it, the foreign-key error would poison the outer
+        // transaction and this test would error with "current transaction is
+        // aborted" instead of failing the assertion.
         try {
             $repository->save($book);
             $this->fail('Saving a link to a category that is not stored should fail.');

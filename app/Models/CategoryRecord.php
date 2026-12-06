@@ -10,7 +10,8 @@ use Illuminate\Support\Carbon;
 /**
  * The database row for a category. Persistence only: the real Category, with
  * its rules, lives in core/. Like BookRecord, only the persistence adapter,
- * factories, and seeders may touch this class (an architecture test checks).
+ * factories, and seeders may touch this class (an architecture test checks);
+ * BookRecord also uses it, for its categories relationship.
  *
  * @property string $id
  * @property string $name
