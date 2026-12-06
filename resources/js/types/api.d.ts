@@ -3,13 +3,138 @@
  * Do not make direct changes to the file.
  */
 
-export type paths = Record<string, never>;
+export interface paths {
+    "/books": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the shelf or the wishlist
+         * @description Books of one status in title order, ignoring case. Filters combine with "and". The whole list is returned; there is no paging.
+         */
+        get: operations["listBooks"];
+        put?: never;
+        /**
+         * Add a book
+         * @description Only a title is required. If the ISBN is already in the catalog (spec decision 23): a wanted book added for the shelf moves to the shelf and comes back with 200, its own details kept; any other repeat is refused with 409.
+         */
+        post: operations["addBook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/books/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The resource's id. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** One book */
+        get: operations["showBook"];
+        put?: never;
+        post?: never;
+        /** Remove a book */
+        delete: operations["removeBook"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a book
+         * @description Send only what changes. Title, authors, ISBN, and cover are edited together (EditBook fills in the ones not sent); `status` moves the book between the shelf and the wishlist (MoveBook); `depth` sets how deep it has been read (SetDepth); the `categories` relationship, when sent, replaces the book's whole category list (CategorizeBook and UncategorizeBook). Send `null` to clear the ISBN or the cover.
+         */
+        patch: operations["changeBook"];
+        trace?: never;
+    };
+    "/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the categories
+         * @description Every category in name order, ignoring case.
+         */
+        get: operations["listCategories"];
+        put?: never;
+        /**
+         * Add a category
+         * @description A name is used once, ignoring case and spacing; a repeat is refused with 409.
+         */
+        post: operations["addCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The resource's id. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a category
+         * @description Takes the category off its books. No book is removed.
+         */
+        delete: operations["removeCategory"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a category
+         * @description Changing only the capitalization of its own name is allowed.
+         */
+        patch: operations["renameCategory"];
+        trace?: never;
+    };
+    "/depth-levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The six depth levels, with their names
+         * @description Read from the domain's Depth enum, so every client shows the same words.
+         */
+        get: operations["listDepthLevels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @description A JSON:API document holding a list of books. */
         BookCollection: {
             data: components["schemas"]["BookResource"][];
+        };
+        /** @description A JSON:API document holding one book. */
+        BookDocument: {
+            data: components["schemas"]["BookResource"];
         };
         /** @description A JSON:API resource object for one book. */
         BookResource: {
@@ -21,29 +146,498 @@ export interface components {
              */
             id: string;
             attributes: components["schemas"]["BookAttributes"];
+            relationships: components["schemas"]["BookRelationships"];
         };
         BookAttributes: {
-            /** @description As printed on the cover, without the subtitle. The only required field when adding a book. */
-            title: string;
-            /** @description Author names in cover order. May be empty. */
-            authors: string[];
-            /**
-             * @description On the shelf (owned) or wanted.
-             * @enum {string}
-             */
-            status: "shelf" | "wanted";
+            title: components["schemas"]["Title"];
+            authors: components["schemas"]["Authors"];
+            isbn: components["schemas"]["Isbn"];
+            coverUrl: components["schemas"]["CoverUrl"];
+            status: components["schemas"]["BookStatus"];
+            depth: components["schemas"]["DepthValue"];
             /**
              * Format: date-time
-             * @description When the book entered the catalog, in UTC (RFC 3339).
+             * @description When the book entered the catalog, in UTC (RFC 3339). Never set by a client.
              */
             addedAt: string;
         };
+        BookRelationships: {
+            categories: components["schemas"]["CategoryLinkage"];
+        };
+        /** @description The categories a book is in, by id. Fetch names from `/categories`. */
+        CategoryLinkage: {
+            data: components["schemas"]["CategoryIdentifier"][];
+        };
+        CategoryIdentifier: {
+            /** @constant */
+            type: "categories";
+            /** Format: uuid */
+            id: string;
+        };
+        /** @description What a client sends to add a book. No id; the app assigns one. */
+        NewBookDocument: {
+            data: {
+                /** @constant */
+                type: "books";
+                attributes: {
+                    title: components["schemas"]["Title"];
+                    authors?: components["schemas"]["Authors"];
+                    isbn?: components["schemas"]["IsbnInput"];
+                    coverUrl?: components["schemas"]["CoverUrl"];
+                    status?: components["schemas"]["BookStatus"];
+                };
+            };
+        };
+        /** @description What a client sends to change a book. Only the members sent are changed. */
+        BookChangeDocument: {
+            data: {
+                /** @constant */
+                type: "books";
+                /**
+                 * Format: uuid
+                 * @description Must match the id in the address.
+                 */
+                id: string;
+                attributes?: {
+                    title?: components["schemas"]["Title"];
+                    authors?: components["schemas"]["Authors"];
+                    isbn?: components["schemas"]["IsbnInput"];
+                    coverUrl?: components["schemas"]["CoverUrl"];
+                    status?: components["schemas"]["BookStatus"];
+                    depth?: components["schemas"]["DepthValue"];
+                };
+                relationships?: {
+                    categories?: components["schemas"]["CategoryLinkage"];
+                };
+            };
+        };
+        /** @description As printed on the cover. The only required field when adding a book. */
+        Title: string;
+        /** @description Author names in cover order. May be empty. */
+        Authors: string[];
+        /** @description The ISBN in its 13-digit form, or null when the book has none. */
+        Isbn: string | null;
+        /** @description An ISBN-10 or ISBN-13 as typed or scanned, with or without hyphens and spaces, or null for none. It is checked and stored in its 13-digit form. */
+        IsbnInput: string | null;
+        /**
+         * Format: uri
+         * @description An https address for the cover image, or null when the book has none. An http address is stored as https.
+         */
+        CoverUrl: string | null;
+        /**
+         * @description On the shelf (owned) or wanted.
+         * @enum {string}
+         */
+        BookStatus: "shelf" | "wanted";
+        /**
+         * @description How deep the book has been read, on Adler's levels. 0 is not yet read. Names come from `/depth-levels`.
+         * @enum {integer}
+         */
+        DepthValue: 0 | 1 | 2 | 3 | 4 | 5;
+        /** @description A JSON:API document holding a list of categories. */
+        CategoryCollection: {
+            data: components["schemas"]["CategoryResource"][];
+        };
+        /** @description A JSON:API document holding one category. */
+        CategoryDocument: {
+            data: components["schemas"]["CategoryResource"];
+        };
+        /** @description A JSON:API resource object for one category. */
+        CategoryResource: {
+            /** @constant */
+            type: "categories";
+            /** Format: uuid */
+            id: string;
+            attributes: components["schemas"]["CategoryAttributes"];
+        };
+        CategoryAttributes: {
+            /** @description Shown as typed. Matched ignoring case and spacing, so a name is used once. */
+            name: string;
+        };
+        NewCategoryDocument: {
+            data: {
+                /** @constant */
+                type: "categories";
+                attributes: components["schemas"]["CategoryAttributes"];
+            };
+        };
+        CategoryChangeDocument: {
+            data: {
+                /** @constant */
+                type: "categories";
+                /**
+                 * Format: uuid
+                 * @description Must match the id in the address.
+                 */
+                id: string;
+                attributes: components["schemas"]["CategoryAttributes"];
+            };
+        };
+        DepthLevelCollection: {
+            data: components["schemas"]["DepthLevelResource"][];
+        };
+        DepthLevelResource: {
+            /** @constant */
+            type: "depth-levels";
+            /** @description The level as text, "0" to "5" (JSON:API ids are strings). */
+            id: string;
+            attributes: {
+                value: components["schemas"]["DepthValue"];
+                /** @description The level's name in the spec's words, for example "Analytical (partial)". */
+                label: string;
+                /** @description One line on what the level means. */
+                description: string;
+            };
+        };
+        /** @description A JSON:API error document. */
+        ErrorDocument: {
+            errors: components["schemas"]["Error"][];
+        };
+        Error: {
+            /** @description The HTTP status as text, for example "422". */
+            status: string;
+            /** @enum {string} */
+            code: "unauthenticated" | "not_found" | "book_already_in_catalog" | "category_name_taken" | "invalid_value";
+            /** @description A short name for the kind of problem. */
+            title: string;
+            /** @description What went wrong, in plain words, fit to show a person. */
+            detail?: string;
+            source?: {
+                /** @description Where in the request the bad value is, for example `/data/attributes/isbn`. */
+                pointer?: string;
+                /** @description The query parameter at fault, for example `filter[depth]`. */
+                parameter?: string;
+            };
+            meta?: {
+                /**
+                 * Format: uuid
+                 * @description With `book_already_in_catalog`, the book already there.
+                 */
+                existingBookId?: string;
+            };
+        };
     };
-    responses: never;
-    parameters: never;
+    responses: {
+        /** @description Not signed in. */
+        Unauthenticated: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+            };
+        };
+        /** @description There is no such book or category. Also returned when a book is given a category that does not exist. */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+            };
+        };
+        /** @description The catalog already holds this. Code `book_already_in_catalog` (the error's `meta.existingBookId` names the book already there) or `category_name_taken`. */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+            };
+        };
+        /** @description A value broke a rule (a blank title, a wrong ISBN check digit, a depth of 7). One error per value, each pointing at it. */
+        Invalid: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+            };
+        };
+    };
+    parameters: {
+        /** @description The resource's id. */
+        Id: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
 }
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+    listBooks: {
+        parameters: {
+            query?: {
+                /** @description Which list. Defaults to the shelf. */
+                "filter[status]"?: components["schemas"]["BookStatus"];
+                /** @description Only books in this category. */
+                "filter[category]"?: string;
+                /** @description Only books at this depth. */
+                "filter[depth]"?: components["schemas"]["DepthValue"];
+                /** @description Only books by this author. The whole name, matched exactly. */
+                "filter[author]"?: string;
+                /** @description Only books with this text in the title or in an author's name, ignoring case. */
+                "filter[text]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The books, possibly none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["BookCollection"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    addBook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/vnd.api+json": components["schemas"]["NewBookDocument"];
+            };
+        };
+        responses: {
+            /** @description The book was already wanted and has moved to the shelf. No new book was made. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["BookDocument"];
+                };
+            };
+            /** @description The book was added. */
+            201: {
+                headers: {
+                    /** @description The new book's address. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["BookDocument"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    showBook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The resource's id. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The book. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["BookDocument"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeBook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The resource's id. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The book is gone. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    changeBook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The resource's id. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/vnd.api+json": components["schemas"]["BookChangeDocument"];
+            };
+        };
+        responses: {
+            /** @description The book after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["BookDocument"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    listCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The categories, possibly none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["CategoryCollection"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    addCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/vnd.api+json": components["schemas"]["NewCategoryDocument"];
+            };
+        };
+        responses: {
+            /** @description The category was added. */
+            201: {
+                headers: {
+                    /** @description The new category's address. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["CategoryDocument"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    removeCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The resource's id. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The category is gone. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    renameCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The resource's id. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/vnd.api+json": components["schemas"]["CategoryChangeDocument"];
+            };
+        };
+        responses: {
+            /** @description The category after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["CategoryDocument"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    listDepthLevels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Levels 0 to 5, in order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["DepthLevelCollection"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+}
