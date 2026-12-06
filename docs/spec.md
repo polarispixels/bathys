@@ -2,7 +2,7 @@
 
 **Document Type:** Project Spec
 **Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
-**Version:** 0.7
+**Version:** 0.8
 **Last Updated:** December 5, 2026
 **Owner:** Ryan Grissinger
 **Related:** [Architecture Decision Records](adr/README.md)
@@ -78,7 +78,7 @@ Bathys has a second purpose: it is a **teaching codebase**. The repository is me
 |---|---|---|
 | Title | Yes | The only required field, so a hand-typed book takes seconds |
 | Authors | No | One or more |
-| ISBN | No | ISBN-10 or ISBN-13, validated and normalized; filled in by title search or barcode scan |
+| ISBN | No | ISBN-10 or ISBN-13, validated and normalized; filled in by title search or barcode scan. A given ISBN appears once in the catalog (see Adding Books). |
 | Cover | No | An image URL, usually from the metadata lookup |
 | Status | Yes | **On the shelf** or **Wanted**. Defaults to on the shelf. |
 | Categories | No | Zero or more, from Ryan's editable list |
@@ -128,6 +128,8 @@ Adding a book must take seconds. Version 1 has three ways in:
 Book metadata comes from a public source, Open Library first, behind a port so the source can change ([ADR-0002](adr/0002-put-portability-where-change-is-likely.md)).
 
 Adding books **through Claude by conversation** comes in Phase 2, with the MCP server. **Shelf-photo import** is deferred ([Later](#later)).
+
+**Adding a book that is already there.** Books are matched by ISBN. Adding a book to the shelf when it is on the wishlist moves the wishlist entry to the shelf. Any other repeat is refused and points at the book already in the catalog. Books without an ISBN are never compared, so two hand-typed books may share a title.
 
 **Starting inventory:** there is nothing to import. The shelf starts empty.
 
@@ -216,7 +218,7 @@ Not scheduled. Recorded so they aren't re-proposed as new. Each would need Ryan'
 
 ## Decisions Log
 
-Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the re-scope, 17 to 19 from the domain core design (step 1a), 20 from the shelf slice, and 21 to 22 from planning the rest of Phase 1. Questions 1 to 20 were answered on November 7, 2026, and 21 to 22 on December 5, 2026. Rows marked *superseded* record what was decided at the time; the row named in the decision replaces them.
+Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the re-scope, 17 to 19 from the domain core design (step 1a), 20 from the shelf slice, 21 to 22 from planning the rest of Phase 1, and 23 to 24 from the application layer design (step 1b). Questions 1 to 20 were answered on November 7, 2026, and 21 to 24 on December 5, 2026. Rows marked *superseded* record what was decided at the time; the row named in the decision replaces them.
 
 | # | Question | Decision |
 |---|---|---|
@@ -242,6 +244,8 @@ Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the 
 | 20 | Is the home screen public? | **Yes, until sign-in exists** (step 1e). The shelf at `/` is readable by anyone; adding and editing wait for sign-in. |
 | 21 | How does Ryan get back in if he loses his passkey device? | **Two passkeys, plus a server-side reset.** Ryan registers passkeys on two devices. If both are lost, an artisan command run over SSH on the server issues a one-time link to register a new passkey. No printed recovery codes: access to the server is already the trust anchor, and codes would be one more secret to keep. Ryan delegated this to Claude's recommendation. Built in step 1e (#8). |
 | 22 | Does the API contract (step 1c) wait for Ryan's review? | **No.** Work continues into step 1d without a checkpoint; Ryan may review the contract afterward on the docs site. |
+| 23 | What happens when a book is added whose ISBN is already in the catalog? | **A wanted book becomes owned; any other repeat is refused.** Adding a book to the shelf when the same ISBN is on the wishlist moves that entry to the shelf, with its details kept, and makes no second entry. Adding a book that is already on the shelf, or wanting one already owned or already wanted, is refused and names the book already there. Books without an ISBN are never compared. |
+| 24 | Are printed-music numbers (979-0, ISMN) accepted as ISBNs? | **No.** Only true book ISBNs are accepted; a score's barcode gets the "not a valid ISBN" message ([#34](https://github.com/polarispixels/bathys/issues/34)). |
 
 ## Open Questions
 
@@ -256,6 +260,9 @@ Phase 1, step 1b: the application layer (ports, in-memory doubles, and the use c
 ---
 
 ## Version History
+
+**v0.8 (December 5, 2026)**
+- Decisions 23 and 24: adding a book whose ISBN is already in the catalog moves a wanted book to the shelf and refuses any other repeat; printed-music numbers (979-0) are not ISBNs.
 
 **v0.7 (December 5, 2026)**
 - Decisions 21 and 22: passkey recovery is two passkeys plus a server-side reset; the step 1c contract no longer waits for a review checkpoint.
