@@ -1,4 +1,4 @@
-// Exactly what the server shares (HandleInertiaRequests): nothing else about the user reaches a page.
+// What the server shares (HandleInertiaRequests): id, name, and email. `avatar` is never sent; the avatar components fall back to initials.
 export type User = {
     id: number;
     name: string;

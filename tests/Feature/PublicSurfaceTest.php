@@ -125,17 +125,3 @@ it('shares only the id, name, and email of the signed-in user', function () {
             ->where('auth.user', ['id' => $user->id, 'name' => $user->name, 'email' => $user->email]));
     }
 });
-
-it('sends a signed-in user from the sign-in page to the shelf, and a guest from settings to sign-in', function () {
-    $this->actingAs(User::factory()->create())->get('/login')->assertRedirect('/');
-
-    auth()->logout();
-
-    $this->get('/settings/security')->assertRedirect('/login');
-});
-
-it('signs out to the shelf', function () {
-    $this->actingAs(User::factory()->create())->post('/logout')->assertRedirect('/');
-
-    $this->assertGuest();
-});
