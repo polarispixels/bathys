@@ -150,7 +150,19 @@ Every variable is listed, with a comment and without a real value, in `.env.exam
 
 ### Authentication
 
-Bathys has one user and signs in with a passkey. There is no public registration route. The single user is created by an artisan command or seeder on first deploy (the same idea as indigo-nebula's seeded admin). Creating the user is [#7](https://github.com/polarispixels/bathys/issues/7); a recovery path for a lost passkey device, required before 1.0, is [#8](https://github.com/polarispixels/bathys/issues/8).
+Bathys has one user, who signs in with a passkey and nothing else: no password, no reset email, no registration route ([design](designs/2026-12-05-passkey-sign-in-design.md)). The shelf and the book pages are public to read. Everything that changes the catalog, the API, and the settings pages need sign-in.
+
+**The first sign-in** ([#7](https://github.com/polarispixels/bathys/issues/7)):
+
+1. SSH to the server as `forge@bathys.polarispixels.com` and `cd /home/forge/bathys.polarispixels.com/current`. Confirm the directory before running anything; the server hosts other sites.
+2. Run `php artisan bathys:sign-in-link`. The first time, it asks for a name and an email and creates the account. It then prints a link that works once and expires after 15 minutes.
+3. Open the link in the browser of the device you want to use, and press the button on the page. You are now signed in.
+4. Go to Settings, Security, and add a passkey. Sign out and sign in again with it to be sure it works.
+5. Repeat on a second device (a new link each time), so that losing one device does not lock you out.
+
+**Recovery** ([#8](https://github.com/polarispixels/bathys/issues/8)): the same command. With every passkey lost, run it again over SSH, open the link, and register a new passkey. Whoever can SSH to the server as `forge` can sign in, which is already true of anyone who can read the database.
+
+**Two settings to confirm in Forge's environment** before the first sign-in: `SESSION_SECURE_COOKIE=true`, and `SESSION_DOMAIN` empty (so the cookie belongs to `bathys.polarispixels.com` alone and is not shared with other polarispixels.com sites).
 
 ---
 

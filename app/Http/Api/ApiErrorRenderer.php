@@ -13,6 +13,8 @@ use Illuminate\Http\Exceptions\OriginMismatchException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -68,9 +70,37 @@ final class ApiErrorRenderer
             return $this->notFound('There is nothing at this address.');
         }
 
+        if ($e instanceof HttpExceptionInterface) {
+            return $this->fromHttpException($e);
+        }
+
         return JsonApiResponse::errors([
             new ApiError(500, 'server_error', 'Server error', 'Something went wrong on the server.'),
         ], 500);
+    }
+
+    /**
+     * Any other HTTP exception (a throttle, a body that is too large) keeps its
+     * own status and headers, such as Retry-After. The contract's code list has
+     * no word for most statuses, so those use `request_refused` (any 4xx
+     * it does not name) or `server_error`. The message is never passed on.
+     */
+    private function fromHttpException(HttpExceptionInterface $e): JsonResponse
+    {
+        $status = $e->getStatusCode();
+
+        $error = match (true) {
+            $status === 429 => new ApiError(429, 'rate_limited', 'Too many requests', 'Wait a moment, then try again.'),
+            $status >= 500 => new ApiError($status, 'server_error', 'Server error', 'Something went wrong on the server.'),
+            default => new ApiError($status, 'request_refused', Response::$statusTexts[$status] ?? 'Request refused', 'The server could not accept this request.'),
+        };
+
+        $response = JsonApiResponse::errors([$error], $status);
+        $response->headers->add($e->getHeaders());
+        // The headers above came from the exception; the body type stays JSON:API.
+        $response->headers->set('Content-Type', JsonApiResponse::MEDIA_TYPE);
+
+        return $response;
     }
 
     private function notFound(string $detail): JsonResponse

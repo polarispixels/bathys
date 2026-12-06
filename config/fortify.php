@@ -73,7 +73,7 @@ return [
     |
     */
 
-    'home' => '/dashboard',
+    'home' => '/',
 
     /*
     |--------------------------------------------------------------------------
@@ -116,7 +116,6 @@ return [
 
     'limiters' => [
         'login' => 'login',
-        'two-factor' => 'two-factor',
         'passkeys' => 'passkeys',
     ],
 
@@ -161,20 +160,11 @@ return [
     */
 
     'features' => [
-        // Registration is off: Bathys has exactly one user, created on the
-        // server (see docs/deployment.md). Turning this back on would let
-        // anyone on the internet create an account.
-        // Features::registration(),
-        Features::resetPasswords(),
-        Features::emailVerification(),
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-            // 'window' => 0
-        ]),
+        // Passkeys are the only way in. Registration, password reset, email
+        // verification, and two-factor are off on purpose: Bathys has one
+        // user, created on the server (see docs/deployment.md).
         Features::passkeys([
             'confirmPassword' => true,
         ]),
     ],
-
 ];

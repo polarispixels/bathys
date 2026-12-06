@@ -8,6 +8,7 @@ use Bathys\Domain\Book\Book;
 use Bathys\Domain\Book\BookId;
 use Bathys\Ports\BookRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Route;
@@ -53,7 +54,7 @@ it('answers an unknown path under /api with a 404 error document', function () {
 });
 
 it('keeps the web UI answering as before', function () {
-    $this->get('/dashboard')->assertRedirect('/login');
+    $this->get('/settings/profile')->assertRedirect('/login');
 });
 
 it('answers a failed forgery check on /api as 401', function () {
@@ -143,4 +144,50 @@ it('refuses a cross-site write to /api even with a session, and creates nothing'
     expect($response->json('errors.0.code'))->toBe('unauthenticated')
         ->and(BookRecord::query()->count())->toBe($before);
     Contract::assertResponseMatches($response, 'addBook');
+});
+
+it('answers the 121st request in a minute with 429 rate_limited, a Retry-After, and the contract shape', function () {
+    $this->actingAs(User::factory()->create());
+
+    for ($i = 1; $i <= 120; $i++) {
+        $this->getJson('/api/depth-levels')->assertOk();
+    }
+
+    $response = $this->getJson('/api/depth-levels')->assertStatus(429);
+
+    expect($response->json('errors.0.code'))->toBe('rate_limited')
+        ->and((int) $response->headers->get('Retry-After'))->toBeGreaterThan(0)
+        ->and((int) $response->headers->get('Retry-After'))->toBeLessThanOrEqual(60);
+    Contract::assertResponseMatches($response, 'listDepthLevels');
+});
+
+it('counts the limit for each signed-in user separately', function () {
+    $this->actingAs(User::factory()->create());
+    for ($i = 1; $i <= 121; $i++) {
+        $this->getJson('/api/depth-levels');
+    }
+
+    $this->actingAs(User::factory()->create())->getJson('/api/depth-levels')->assertOk();
+});
+
+it('renders a status the contract does not name as an error document, not a 500', function () {
+    $this->actingAs(User::factory()->create());
+    Route::middleware('web')->post('/api/_too_large', fn () => throw new PostTooLargeException);
+
+    $response = $this->postJson('/api/_too_large')->assertStatus(413);
+
+    expect($response->headers->get('Content-Type'))->toBe('application/vnd.api+json')
+        ->and($response->json('errors.0.status'))->toBe('413')
+        ->and($response->json('errors.0.code'))->toBe('request_refused');
+    Contract::assertMatchesSchema($response->json(), 'ErrorDocument');
+});
+
+it('answers a forbidden action with the request_refused code', function () {
+    $this->actingAs(User::factory()->create());
+    Route::middleware('web')->post('/api/_forbidden', fn () => abort(403));
+
+    $response = $this->postJson('/api/_forbidden')->assertForbidden();
+
+    expect($response->json('errors.0.code'))->toBe('request_refused');
+    Contract::assertMatchesSchema($response->json(), 'ErrorDocument');
 });

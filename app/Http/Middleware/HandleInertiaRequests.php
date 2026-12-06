@@ -42,7 +42,8 @@ class HandleInertiaRequests extends Middleware
             // deploy can be verified by eye (the meta tag serves scripts).
             'appVersion' => config('app.version'),
             'auth' => [
-                'user' => $request->user(),
+                // Only what a page shows. Never the whole model: a new column would reach every page.
+                'user' => $request->user()?->only(['id', 'name', 'email']),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

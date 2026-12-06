@@ -2,7 +2,7 @@
 
 **Document Type:** Project Spec
 **Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
-**Version:** 0.10
+**Version:** 0.11
 **Last Updated:** December 5, 2026
 **Owner:** Ryan Grissinger
 **Related:** [Architecture Decision Records](adr/README.md)
@@ -242,12 +242,12 @@ Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the 
 | 17 | What happens to a book that leaves the shelf (lent, given away, sold)? | **Remove it, or move it back to Wanted.** It's rare for Ryan. A separate "no longer owned" status is in [Later](#later). |
 | 18 | Are "Fiction", "fiction", and " Fiction " the same category? | **Yes.** Category names match ignoring case and surrounding spaces, and keep the capitalization first typed. |
 | 19 | Are authors their own records? | **No, names on the book, in cover order.** Browsing everything by one author is a filter on the name. Author records are in [Later](#later). |
-| 20 | Is the home screen public? | **Yes, until sign-in exists** (step 1e). The shelf at `/` is readable by anyone; adding and editing wait for sign-in. |
+| 20 | Is the home screen public? | **Yes, and it stays public to read** (Ryan, December 6, 2026; first decided as "until sign-in exists"). Anyone can browse the shelf and the book pages. Only Ryan, signed in, can change anything. |
 | 21 | How does Ryan get back in if he loses his passkey device? | **Two passkeys, plus a server-side reset.** Ryan registers passkeys on two devices. If both are lost, an artisan command run over SSH on the server issues a one-time link to register a new passkey. No printed recovery codes: access to the server is already the trust anchor, and codes would be one more secret to keep. Ryan delegated this to Claude's recommendation. Built in step 1e (#8). |
 | 22 | Does the API contract (step 1c) wait for Ryan's review? | **No.** Work continues into step 1d without a checkpoint; Ryan may review the contract afterward on the docs site. |
 | 23 | What happens when a book is added whose ISBN is already in the catalog? | **A wanted book becomes owned; any other repeat is refused.** Adding a book to the shelf when the same ISBN is on the wishlist moves that entry to the shelf, with its details kept, and makes no second entry. Adding a book that is already on the shelf, or wanting one already owned or already wanted, is refused and names the book already there. Books without an ISBN are never compared. |
 | 24 | Are printed-music numbers (979-0, ISMN) accepted as ISBNs? | **No.** Only true book ISBNs are accepted; a score's barcode gets the "not a valid ISBN" message ([#34](https://github.com/polarispixels/bathys/issues/34)). |
-| 25 | How does Ryan sign in? | **With a passkey and nothing else** (December 5, 2026). No password, reset email, or two-factor code. A command on the server creates the account and issues a one-time sign-in link. Built on a branch and parked until the screens that need it. |
+| 25 | How does Ryan sign in? | **With a passkey and nothing else** (December 5, 2026). No password, reset email, or two-factor code. A command on the server creates the account and issues a one-time sign-in link. Shipped in v0.15.0 (December 6, 2026). |
 | 26 | What comes first, sign-in or something to look at? | **Something to look at** (December 5, 2026). Ryan opened the live site and expected more books and a page for each. A page for every book shipped before sign-in, still public, and his shelf list (47 titles) was loaded: one entry per title, editions and extra copies not recorded, shelf numbers dropped, the first eight books kept. |
 | 27 | Where do covers come from? | **Fetched once on the server and kept by Bathys,** never loaded from another site by a page (the lesson of the return-of project, whose address Open Library blocked on November 20, 2026). Fetching is paced, names a contact, runs only when started by hand, and never retries a refusal. The first 31 covers were fetched on December 6, 2026 by Claude from Ryan's machine and committed to the repository (his choice), with his email as the contact. |
 | 28 | How do books get classified and described? | **A summary on each book, and a shelf that filters by category.** Ryan, December 6, 2026: "as I look at these books I'm hungry for some classification and some kind of summary." A summary says what the book is about, not why Ryan owns it. Claude drafted the first 14 categories and 41 summaries and Ryan approved them; where Claude could not verify a book, the summary is empty. The page says a summary was drafted by Claude. The shelf filters by category (chips), not grouped under headings. Ryan can still rename, add, and remove categories once the editing screens exist. |
@@ -260,11 +260,14 @@ None at the moment. New questions are added here as they come up.
 
 ## Next Step
 
-The screens that change the catalog (add, edit, categories, summaries), which need the parked sign-in work (step 1e, part two) shipped first. See [`roadmap.md`](roadmap.md).
+Setting a book's depth from its page, then the screens that change the catalog (add, edit, categories, summaries), which need the parked sign-in work (step 1e, part two) shipped first. See [`roadmap.md`](roadmap.md).
 
 ---
 
 ## Version History
+
+**v0.11 (December 6, 2026)**
+- Decision 20 revised: the shelf and book pages stay public to read after sign-in ships. Decision 25: sign-in shipped.
 
 **v0.10 (December 6, 2026)**
 - Decision 28: a book has a summary; Claude drafted the first categories and summaries and Ryan approved them; the shelf filters by category.

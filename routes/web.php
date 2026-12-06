@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\SignInLinkController;
 use App\Http\Controllers\DocsController;
 use App\Http\Controllers\Web\BookPageController;
 use App\Http\Controllers\Web\ShelfController;
@@ -12,6 +13,15 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', ShelfController::class)->middleware('throttle:60,1')->name('home');
 Route::get('books/{id}', BookPageController::class)->whereUuid('id')->middleware('throttle:60,1')->name('books.show');
+
+// One-time sign-in link. Reachable by a guest and by a signed-in user (a stale
+// session is a normal reason to ask for one), so no `guest` middleware.
+Route::middleware('throttle:sign-in-link')
+    ->where(['token' => '[A-Za-z0-9]{64}'])
+    ->group(function () {
+        Route::get('sign-in-link/{token}', [SignInLinkController::class, 'show'])->name('sign-in-link.show');
+        Route::post('sign-in-link/{token}', [SignInLinkController::class, 'store'])->name('sign-in-link.store');
+    });
 
 // Public documentation site. Stateless (no session, CSRF, or cookies), so the
 // responses are cacheable and a crawler cannot create session rows.
@@ -28,10 +38,6 @@ Route::withoutMiddleware([
     Route::get('docs/{slug}.md', [DocsController::class, 'raw'])->where('slug', '[A-Za-z0-9][A-Za-z0-9\-/]*')->name('docs.raw');
     Route::get('docs/{slug}', [DocsController::class, 'show'])->where('slug', '[A-Za-z0-9][A-Za-z0-9\-/]*')->name('docs.show');
     Route::get('llms.txt', [DocsController::class, 'llms'])->name('docs.llms');
-});
-
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
 });
 
 require __DIR__.'/settings.php';

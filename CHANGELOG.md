@@ -6,6 +6,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-06
+
+Sign-in. The shelf stays public to read; changing anything needs Ryan's passkey.
+
+### Added
+- **Passkey sign-in, and nothing else.** A "Sign in" link in the footer of the shelf and the book pages; the signed-in name and "Sign out" when signed in.
+- **`php artisan bathys:sign-in-link`:** creates the one account the first time, and prints a one-time link (15 minutes, single use). It is also the recovery path when every passkey is lost. Steps are in [the deployment doc](docs/deployment.md#authentication).
+- **Security headers on every response:** `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`.
+- **An API rate limit** of 120 requests a minute, answered with 429 and the code `rate_limited` (contract 0.5.0).
+- A test that walks every route and fails if one outside a short public list can be reached without signing in.
+- Using a one-time link, or deleting a passkey, signs out every other session, so a lost device stops working.
+
+### Changed
+- The shared `auth.user` prop holds only the id, name, and email, and is null for a guest.
+- An HTTP error the API has no specific answer for (a 413 or a 403) is an error document with its own status and the code `request_refused`, not a 500.
+- The local disk no longer serves files by signed address; nothing used it.
+
+### Removed
+- Passwords, password reset, registration, two-factor codes, email verification, the dashboard, and account deletion from the starter kit.
+
 ## [0.14.0] - 2026-12-06
 
 Categories, a filter on the shelf, and a summary for each book.

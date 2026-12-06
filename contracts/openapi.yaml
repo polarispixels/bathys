@@ -11,7 +11,7 @@ openapi: 3.1.0
 
 info:
     title: Bathys API
-    version: 0.4.0
+    version: 0.5.0
     description: >-
         A personal book catalog: the shelf, the wishlist, categories, and one
         rating per book (how deep it has been read, on Adler's levels).
@@ -83,6 +83,8 @@ paths:
                     $ref: '#/components/responses/Unauthenticated'
                 '500':
                     $ref: '#/components/responses/ServerError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
                 '422':
                     $ref: '#/components/responses/Invalid'
         post:
@@ -123,6 +125,8 @@ paths:
                     $ref: '#/components/responses/Unauthenticated'
                 '500':
                     $ref: '#/components/responses/ServerError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
                 '409':
                     $ref: '#/components/responses/Conflict'
                 '422':
@@ -147,6 +151,8 @@ paths:
                     $ref: '#/components/responses/Unauthenticated'
                 '500':
                     $ref: '#/components/responses/ServerError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
                 '404':
                     $ref: '#/components/responses/NotFound'
         patch:
@@ -179,6 +185,8 @@ paths:
                     $ref: '#/components/responses/Unauthenticated'
                 '500':
                     $ref: '#/components/responses/ServerError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
                 '404':
                     $ref: '#/components/responses/NotFound'
                 '409':
@@ -197,6 +205,8 @@ paths:
                     $ref: '#/components/responses/Unauthenticated'
                 '500':
                     $ref: '#/components/responses/ServerError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
                 '404':
                     $ref: '#/components/responses/NotFound'
 
@@ -218,6 +228,8 @@ paths:
                     $ref: '#/components/responses/Unauthenticated'
                 '500':
                     $ref: '#/components/responses/ServerError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
         post:
             tags: [Categories]
             operationId: addCategory
@@ -241,6 +253,8 @@ paths:
                     $ref: '#/components/responses/Unauthenticated'
                 '500':
                     $ref: '#/components/responses/ServerError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
                 '409':
                     $ref: '#/components/responses/Conflict'
                 '422':
@@ -272,6 +286,8 @@ paths:
                     $ref: '#/components/responses/Unauthenticated'
                 '500':
                     $ref: '#/components/responses/ServerError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
                 '404':
                     $ref: '#/components/responses/NotFound'
                 '409':
@@ -291,6 +307,8 @@ paths:
                     $ref: '#/components/responses/Unauthenticated'
                 '500':
                     $ref: '#/components/responses/ServerError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
                 '404':
                     $ref: '#/components/responses/NotFound'
 
@@ -312,6 +330,8 @@ paths:
                     $ref: '#/components/responses/Unauthenticated'
                 '500':
                     $ref: '#/components/responses/ServerError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
 
 components:
     securitySchemes:
@@ -339,6 +359,17 @@ components:
     responses:
         Unauthenticated:
             description: Not signed in.
+            content:
+                application/vnd.api+json:
+                    schema:
+                        $ref: '#/components/schemas/ErrorDocument'
+        RateLimited:
+            description: Too many requests in a minute. Code `rate_limited`. The `Retry-After` header says how many seconds to wait.
+            headers:
+                Retry-After:
+                    description: Seconds to wait before trying again.
+                    schema:
+                        type: integer
             content:
                 application/vnd.api+json:
                     schema:
@@ -727,11 +758,14 @@ components:
                     description: The HTTP status as text, for example "422".
                 code:
                     type: string
+                    description: A stable word for the kind of problem. `request_refused` covers any refusal this contract does not name (a body that is too large, a forbidden action); the HTTP status says which.
                     enum:
                         [
                             unauthenticated,
                             id_mismatch,
                             server_error,
+                            rate_limited,
+                            request_refused,
                             not_found,
                             book_already_in_catalog,
                             category_name_taken,

@@ -9,9 +9,9 @@ use Illuminate\Support\Facades\Route;
  * The JSON:API endpoints (contracts/openapi.yaml). bootstrap/app.php loads this
  * file inside the `web` middleware group with the `api` prefix and `api.` name
  * prefix, because the API signs in with the session cookie. Every route needs
- * `auth`, and `whereUuid` answers a malformed id with 404 before a controller runs.
+ * `auth` and the `api` rate limit (AppServiceProvider), and `whereUuid` answers a malformed id with 404 before a controller runs.
  */
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::get('books', [BookController::class, 'index'])->name('books.index');
     Route::post('books', [BookController::class, 'store'])->name('books.store');
     Route::get('books/{id}', [BookController::class, 'show'])->whereUuid('id')->name('books.show');
