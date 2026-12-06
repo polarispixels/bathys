@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\SignInLinkController;
 use App\Http\Controllers\DocsController;
 use App\Http\Controllers\Web\ShelfController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -10,6 +11,15 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', ShelfController::class)->middleware('throttle:60,1')->name('home');
+
+// One-time sign-in link. Reachable by a guest and by a signed-in user (a stale
+// session is a normal reason to ask for one), so no `guest` middleware.
+Route::middleware('throttle:sign-in-link')
+    ->where(['token' => '[A-Za-z0-9]{64}'])
+    ->group(function () {
+        Route::get('sign-in-link/{token}', [SignInLinkController::class, 'show'])->name('sign-in-link.show');
+        Route::post('sign-in-link/{token}', [SignInLinkController::class, 'store'])->name('sign-in-link.store');
+    });
 
 // Public documentation site. Stateless (no session, CSRF, or cookies), so the
 // responses are cacheable and a crawler cannot create session rows.
