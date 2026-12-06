@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bathys\Application;
+
+use Bathys\Domain\Category\CategoryId;
+use Bathys\Ports\BookRepository;
+use Bathys\Ports\CategoryRepository;
+
+/**
+ * Removes a category and takes it off every book that was in it. No book is
+ * removed, even one whose only category this was. The steps are not atomic
+ * here: the core has no transaction, so a failure part way leaves some books
+ * changed and the category still there. Step 1d makes them atomic.
+ */
+final class RemoveCategory
+{
+    public function __construct(
+        private CategoryRepository $categories,
+        private BookRepository $books,
+    ) {}
+
+    public function execute(CategoryId $id): void
+    {
+        $this->categories->find($id) ?? throw CategoryNotFound::withId($id);
+
+        foreach ($this->books->all() as $book) {
+            if ($book->isIn($id)) {
+                $book->uncategorize($id);
+                $this->books->save($book);
+            }
+        }
+
+        $this->categories->remove($id);
+    }
+}
