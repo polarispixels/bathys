@@ -48,7 +48,7 @@ export interface paths {
         head?: never;
         /**
          * Change a book
-         * @description Send only what changes. Title, authors, ISBN, and cover are edited together (EditBook fills in the ones not sent); `status` moves the book between the shelf and the wishlist (MoveBook); `depth` sets how deep it has been read (SetDepth); the `categories` relationship, when sent, replaces the book's whole category list (CategorizeBook and UncategorizeBook). Send `null` to clear the ISBN or the cover.
+         * @description Send only what changes; a member not sent is left alone. `status` moves the book between the shelf and the wishlist; `depth` sets how deep it has been read; the `categories` relationship, when sent, replaces the book's whole category list. Send `null` to clear the ISBN or the cover. Every part is checked before anything is saved, so a change that fails changes nothing.
          */
         patch: operations["changeBook"];
         trace?: never;
