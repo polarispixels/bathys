@@ -53,7 +53,7 @@ it('answers an unknown path under /api with a 404 error document', function () {
 });
 
 it('keeps the web UI answering as before', function () {
-    $this->get('/dashboard')->assertRedirect('/login');
+    $this->get('/settings/profile')->assertRedirect('/login');
 });
 
 it('answers a failed forgery check on /api as 401', function () {

@@ -28,8 +28,4 @@ Route::withoutMiddleware([
     Route::get('llms.txt', [DocsController::class, 'llms'])->name('docs.llms');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
-});
-
 require __DIR__.'/settings.php';
