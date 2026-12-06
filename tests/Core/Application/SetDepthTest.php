@@ -17,7 +17,7 @@ function setDepthAdd(InMemoryBookRepository $repo, Status $status): BookId
 {
     $add = new AddBook($repo, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')));
 
-    return $add->execute(Title::fromString('Dune'), [], $status)->id();
+    return $add->execute(Title::fromString('Dune'), [], $status)->book()->id();
 }
 
 it('sets any level at any time', function () {

@@ -14,8 +14,8 @@ use Tests\Doubles\SequentialIdGenerator;
 it('removes the book', function () {
     $repo = new InMemoryBookRepository;
     $add = new AddBook($repo, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')));
-    $gone = $add->execute(Title::fromString('Gone'));
-    $stays = $add->execute(Title::fromString('Stays'));
+    $gone = $add->execute(Title::fromString('Gone'))->book();
+    $stays = $add->execute(Title::fromString('Stays'))->book();
 
     (new RemoveBook($repo))->execute($gone->id());
 

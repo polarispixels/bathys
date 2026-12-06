@@ -23,9 +23,9 @@ it('takes the category off its books and removes no book', function () {
     $doomed = $addCategory->execute(CategoryName::fromString('Fiction'));
     $other = $addCategory->execute(CategoryName::fromString('History'));
 
-    $a = $addBook->execute(Title::fromString('A'));
-    $b = $addBook->execute(Title::fromString('B'));
-    $c = $addBook->execute(Title::fromString('C'));
+    $a = $addBook->execute(Title::fromString('A'))->book();
+    $b = $addBook->execute(Title::fromString('B'))->book();
+    $c = $addBook->execute(Title::fromString('C'))->book();
     $a->categorize($doomed->id());
     $b->categorize($doomed->id());
     $b->categorize($other->id());

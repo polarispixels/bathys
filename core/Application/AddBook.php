@@ -21,7 +21,7 @@ use Bathys\Ports\IdGenerator;
  *
  * Adding a book the catalog already holds (same ISBN) is not an error in one
  * case: a wanted book that is now being added for the shelf has simply been
- * bought, so it moves to the shelf. Every other repeat is refused.
+ * bought, so it moves to the shelf, and the result says so. Every other repeat is refused.
  */
 final class AddBook
 {
@@ -40,7 +40,7 @@ final class AddBook
         Status $status = Status::OnShelf,
         ?Isbn $isbn = null,
         ?CoverUrl $coverUrl = null,
-    ): Book {
+    ): BookAdded {
         if ($isbn !== null) {
             $existing = $this->bookHolding($isbn);
 
@@ -49,7 +49,7 @@ final class AddBook
                     $existing->moveToShelf();
                     $this->books->save($existing);
 
-                    return $existing;
+                    return BookAdded::movedFromWishlist($existing);
                 }
 
                 throw BookAlreadyInCatalog::holding($isbn, $existing);
@@ -63,7 +63,7 @@ final class AddBook
 
         $this->books->save($book);
 
-        return $book;
+        return BookAdded::created($book);
     }
 
     private function bookHolding(Isbn $isbn): ?Book

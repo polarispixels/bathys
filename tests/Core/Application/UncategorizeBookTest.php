@@ -16,7 +16,7 @@ function uncategorizeBookAdd(InMemoryBookRepository $books): BookId
 {
     $add = new AddBook($books, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')));
 
-    return $add->execute(Title::fromString('Dune'))->id();
+    return $add->execute(Title::fromString('Dune'))->book()->id();
 }
 
 it('takes a book out of a category', function () {

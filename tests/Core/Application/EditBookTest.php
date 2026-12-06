@@ -20,7 +20,7 @@ use Tests\Doubles\SequentialIdGenerator;
 
 function editBookAdd(AddBook $add, string $title, ?Isbn $isbn = null, Status $status = Status::OnShelf): BookId
 {
-    return $add->execute(Title::fromString($title), [Author::fromString('Old Author')], $status, $isbn, CoverUrl::fromString('https://example.com/old.jpg'))->id();
+    return $add->execute(Title::fromString($title), [Author::fromString('Old Author')], $status, $isbn, CoverUrl::fromString('https://example.com/old.jpg'))->book()->id();
 }
 
 function editBookAddUseCase(InMemoryBookRepository $repo): AddBook
