@@ -128,7 +128,13 @@ export default function Shelf({ books, categories }: Props) {
                                         {categoryIdsOf(book).length > 0 && (
                                             <span className="mt-1 block text-xs text-muted-foreground">
                                                 {categoryIdsOf(book)
-                                                    .map((id) => names.get(id))
+                                                    .map(
+                                                        (id) =>
+                                                            names.get(id) ?? '',
+                                                    )
+                                                    .sort((a, b) =>
+                                                        a.localeCompare(b),
+                                                    )
                                                     .join(', ')}
                                             </span>
                                         )}

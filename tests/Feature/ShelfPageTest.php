@@ -46,6 +46,18 @@ it('passes the 14 categories in name order, in the contract shape, and every boo
     });
 });
 
+it('shows the whole shelf when the category in the address is not one it knows', function (string $query) {
+    // The browser does the filtering and ignores a value it cannot match.
+    // The server must never trip over the parameter either.
+    $this->get('/?'.$query)->assertOk()->assertInertia(fn (Assert $page) => $page->component('shelf')
+        ->has('books.data', 49)
+        ->has('categories.data', 14));
+})->with([
+    'not a uuid' => 'category=not-a-uuid',
+    'a list' => 'category[]=x',
+    'empty' => 'category=',
+]);
+
 it('passes an empty collection when there are no books', function () {
     BookRecord::query()->delete();
 
