@@ -3,6 +3,7 @@
 use App\Http\Api\ApiErrorRenderer;
 use App\Http\Api\InvalidDocument;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
 use Bathys\Application\BookAlreadyInCatalog;
 use Bathys\Application\BookNotFound;
 use Bathys\Application\CategoryNameTaken;
@@ -27,6 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['sidebar_state']);
+
+        // Global, so the API, the docs, and error responses carry the headers too.
+        $middleware->append(SecurityHeaders::class);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,

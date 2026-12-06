@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import BookCover from '@/components/book-cover';
+import SiteFooter from '@/components/site-footer';
 import CategoryChips from '@/components/category-chips';
 import type { Chip } from '@/components/category-chips';
 import { show } from '@/routes/books';
@@ -12,7 +13,6 @@ type Props = {
 
 export default function Shelf({ books, categories }: Props) {
     const page = usePage();
-    const { appVersion } = page.props;
     const pageUrl = page.url;
 
     // The address is the one source of truth, so the first render (and the
@@ -145,9 +145,7 @@ export default function Shelf({ books, categories }: Props) {
                     </ol>
                 )}
             </main>
-            <footer className="pb-4 text-center text-xs text-muted-foreground">
-                v{appVersion}
-            </footer>
+            <SiteFooter />
         </>
     );
 }

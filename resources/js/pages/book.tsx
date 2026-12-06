@@ -1,5 +1,6 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import BookCover from '@/components/book-cover';
+import SiteFooter from '@/components/site-footer';
 import { home } from '@/routes';
 import type { components } from '@/types/api';
 
@@ -14,7 +15,6 @@ type Props = {
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' });
 
 export default function Book({ book, categories, depthLevel }: Props) {
-    const { appVersion } = usePage().props;
     const { title, authors, isbn, coverUrl, status, summary, addedAt } =
         book.data.attributes;
     const level = depthLevel.data.attributes;
@@ -108,9 +108,7 @@ export default function Book({ book, categories, depthLevel }: Props) {
                     </div>
                 </article>
             </main>
-            <footer className="pb-4 text-center text-xs text-muted-foreground">
-                v{appVersion}
-            </footer>
+            <SiteFooter />
         </>
     );
 }

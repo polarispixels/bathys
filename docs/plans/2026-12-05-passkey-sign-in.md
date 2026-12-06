@@ -85,12 +85,12 @@ Revised December 6, 2026. Ryan chose "public to read": anyone can browse the she
 - `ApiErrorRenderer`: any `HttpExceptionInterface` not already mapped is answered with its own status and headers; 429 has code `rate_limited`; statuses the contract does not name still render as an error document.
 - The footer of the shelf and the book page: a guest sees a "Sign in" link to `/login`; a signed-in user sees their name and a "Sign out" button (a POST to `logout`).
 
-- [ ] **Step 1: Write the tests.** `PublicSurfaceTest`: walk every registered route (`Route::getRoutes()`), skip a fixed allowlist by name (`home`, `books.show`, `login`, the passkey login routes, `sign-in-link.show`, `sign-in-link.store`, `docs.*`, the passkeys well-known route, the health route, `storage.local*` if present), and assert every other route's gathered middleware contains `auth` (or `auth:web`); assert the allowlist entries all exist, so a renamed route cannot hide; assert every allowlisted route that is not GET or HEAD is one of the sign-in routes. `SecurityHeadersTest`: the three headers on `/`, `/login`, `/docs`, a 404, and an `/api/books` 401. A test that the shared `auth.user` is null for a guest and has exactly the keys `id`, `name`, `email` when signed in, on `/` and on a book page. `ApiErrorsTest`: the 121st signed-in request in a minute is 429 `rate_limited` with a `Retry-After` header and matches the contract; a `PostTooLargeException` thrown for an `/api` request renders 413 as an error document, not 500.
-- [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: See the route walk fail once:** remove `auth` from one settings route temporarily, run `PublicSurfaceTest`, restore. Report the failing line.
-- [ ] **Step 5: Run** `composer ci:check` and `npm run build`. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(security): public to read and private to change, security headers, and an API rate limit`, body `Closes #24`, `Refs #40`.
+- [x] **Step 1: Write the tests.** `PublicSurfaceTest`: walk every registered route (`Route::getRoutes()`), skip a fixed allowlist by name (`home`, `books.show`, `login`, the passkey login routes, `sign-in-link.show`, `sign-in-link.store`, `docs.*`, the passkeys well-known route, the health route, `storage.local*` if present), and assert every other route's gathered middleware contains `auth` (or `auth:web`); assert the allowlist entries all exist, so a renamed route cannot hide; assert every allowlisted route that is not GET or HEAD is one of the sign-in routes. `SecurityHeadersTest`: the three headers on `/`, `/login`, `/docs`, a 404, and an `/api/books` 401. A test that the shared `auth.user` is null for a guest and has exactly the keys `id`, `name`, `email` when signed in, on `/` and on a book page. `ApiErrorsTest`: the 121st signed-in request in a minute is 429 `rate_limited` with a `Retry-After` header and matches the contract; a `PostTooLargeException` thrown for an `/api` request renders 413 as an error document, not 500.
+- [x] **Step 2: Run them.** Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: See the route walk fail once:** remove `auth` from one settings route temporarily, run `PublicSurfaceTest`, restore. Report the failing line.
+- [x] **Step 5: Run** `composer ci:check` and `npm run build`. Expected: PASS.
+- [x] **Step 6: Commit** `feat(security): public to read and private to change, security headers, and an API rate limit`, body `Closes #24`, `Refs #40`.
 
 ### Task 4: Docs and release (top-level session)
 
