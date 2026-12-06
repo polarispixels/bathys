@@ -248,7 +248,7 @@ Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the 
 | 24 | Are printed-music numbers (979-0, ISMN) accepted as ISBNs? | **No.** Only true book ISBNs are accepted; a score's barcode gets the "not a valid ISBN" message ([#34](https://github.com/polarispixels/bathys/issues/34)). |
 | 25 | How does Ryan sign in? | **With a passkey and nothing else** (December 5, 2026). No password, reset email, or two-factor code. A command on the server creates the account and issues a one-time sign-in link. Built on a branch and parked until the screens that need it. |
 | 26 | What comes first, sign-in or something to look at? | **Something to look at** (December 5, 2026). Ryan opened the live site and expected more books and a page for each. A page for every book shipped before sign-in, still public, and his shelf list (47 titles) was loaded: one entry per title, editions and extra copies not recorded, shelf numbers dropped, the first eight books kept. |
-| 27 | Where do covers come from? | **Fetched once on the server and kept by Bathys,** never loaded from another site by a page (the lesson of the return-of project, whose address Open Library blocked on November 20, 2026). Fetching is paced, names a contact, runs only when started by hand, and never retries a refusal. |
+| 27 | Where do covers come from? | **Fetched once on the server and kept by Bathys,** never loaded from another site by a page (the lesson of the return-of project, whose address Open Library blocked on November 20, 2026). Fetching is paced, names a contact, runs only when started by hand, and never retries a refusal. The first 31 covers were fetched on December 6, 2026 by Claude from Ryan's machine and committed to the repository (his choice), with his email as the contact. |
 
 ## Open Questions
 
@@ -258,7 +258,7 @@ None at the moment. New questions are added here as they come up.
 
 ## Next Step
 
-Covers for the books on the shelf (decision 27), then the screens that change the catalog, which need the parked sign-in work (step 1e, part two) shipped first. See [`roadmap.md`](roadmap.md).
+First categories, a category filter on the shelf, and a short summary of each book (asked for by Ryan on December 6, 2026), then the screens that change the catalog, which need the parked sign-in work (step 1e, part two) shipped first. See [`roadmap.md`](roadmap.md).
 
 ---
 

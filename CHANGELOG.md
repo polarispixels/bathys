@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-06
+
+Covers.
+
+### Added
+- **Covers for 31 of the 49 books,** on each book's page and as a small thumbnail on every row of the shelf. The other 18 keep the placeholder.
+- The images ship with the app in `public/covers/`. They are Open Library's cover for each work, fetched once on December 6, 2026 at one request a second with a contact in the User-Agent, checked by eye, and resized. A page never loads a cover from another site (spec decision 27).
+- A data migration that attaches each cover to its book by title, leaving any book that already has a cover alone.
+- A `BookCover` component shared by the shelf and the book page.
+
 ## [0.12.0] - 2026-12-06
 
 Something to look at: a page for each book, and Ryan's real shelf.
