@@ -36,6 +36,17 @@ it('passes a book with no authors as an empty list', function () {
     $this->get('/')->assertInertia(fn (Assert $page) => $page->where('books.data.0.attributes.authors', []));
 });
 
+it('gives each book every member the contract requires', function () {
+    BookRecord::query()->delete();
+    app(AddBook::class)->execute(Title::fromString('Walden'));
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('books.data.0.attributes.title', 'Walden')
+        ->where('books.data.0.attributes.isbn', null)
+        ->where('books.data.0.attributes.coverUrl', null)
+        ->where('books.data.0.attributes.depth', 0)
+        ->where('books.data.0.relationships.categories.data', []));
+});
+
 it('leaves wanted books off the shelf page', function () {
     BookRecord::query()->delete();
     app(AddBook::class)->execute(Title::fromString('Walden'));
