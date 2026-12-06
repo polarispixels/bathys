@@ -67,13 +67,13 @@ it('keeps a depth set on a book, on the real database', function () {
     expect($listed->depth())->toBe(Depth::ReadSyntopically);
 });
 
-it('leaves the seeded books as they were', function () {
+it('leaves the seeded books as they were, except for the covers the cover migration attaches', function () {
     $shelf = app(ListBooks::class)->execute(Status::OnShelf);
 
     expect($shelf)->toHaveCount(49);
     foreach ($shelf as $book) {
         expect($book->isbn())->toBeNull()
-            ->and($book->coverUrl())->toBeNull()
+            ->and($book->coverUrl()?->toString() ?? 'https://bathys.polarispixels.com/covers/')->toStartWith('https://bathys.polarispixels.com/covers/')
             ->and($book->depth())->toBe(Depth::NotYetRead)
             ->and($book->categoryIds())->toBe([]);
     }
