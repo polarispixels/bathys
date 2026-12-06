@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Api;
 
+use Bathys\Application\BookAlreadyInCatalog;
 use Bathys\Application\BookNotFound;
+use Bathys\Application\CategoryNameTaken;
 use Bathys\Application\CategoryNotFound;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Exceptions\OriginMismatchException;
@@ -43,8 +45,24 @@ final class ApiErrorRenderer
             ], 401);
         }
 
-        if ($e instanceof BookNotFound || $e instanceof CategoryNotFound) {
+        if ($e instanceof CategoryNotFound) {
+            return $this->categoryNotFound($e, $request);
+        }
+
+        if ($e instanceof BookNotFound) {
             return $this->notFound($e->getMessage());
+        }
+
+        if ($e instanceof BookAlreadyInCatalog) {
+            return JsonApiResponse::errors([
+                new ApiError(409, 'book_already_in_catalog', 'Already in the catalog', $e->getMessage(), meta: ['existingBookId' => $e->existing()->id()->toString()]),
+            ], 409);
+        }
+
+        if ($e instanceof CategoryNameTaken) {
+            return JsonApiResponse::errors([
+                new ApiError(409, 'category_name_taken', 'Name already used', $e->getMessage(), pointer: '/data/attributes/name'),
+            ], 409);
         }
 
         if ($e instanceof NotFoundHttpException || $e instanceof MethodNotAllowedHttpException) {
@@ -55,6 +73,27 @@ final class ApiErrorRenderer
         return JsonApiResponse::errors([
             new ApiError(500, 'server_error', 'Server error', 'Something went wrong on the server.'),
         ], 500);
+    }
+
+    /**
+     * A category missing from the address has no pointer. One missing from a
+     * book's category list is pointed at by its position in the list as sent,
+     * which the book controller leaves on the request.
+     */
+    private function categoryNotFound(CategoryNotFound $e, Request $request): JsonResponse
+    {
+        $sent = $request->attributes->get(ReadsBookChange::SENT_CATEGORIES);
+        $index = is_array($sent) ? array_search($e->categoryId()->toString(), $sent, true) : false;
+
+        return JsonApiResponse::errors([
+            new ApiError(
+                404,
+                'not_found',
+                'Not found',
+                $e->getMessage(),
+                pointer: $index === false ? null : "/data/relationships/categories/data/{$index}",
+            ),
+        ], 404);
     }
 
     private function notFound(string $detail): JsonResponse
