@@ -12,33 +12,31 @@ export default function Shelf({ books }: Props) {
         <>
             <Head title="Shelf" />
             <main className="mx-auto min-h-screen max-w-2xl bg-background px-6 pt-12 pb-16 text-foreground">
-                <header className="flex items-center gap-4">
-                    <img
-                        src="/icon.svg"
-                        alt=""
-                        width={48}
-                        height={48}
-                        className="rounded-xl"
-                    />
-                    <h1 className="text-4xl font-semibold tracking-tight">
-                        Bathys
-                    </h1>
+                <header className="border-b border-border pb-6">
+                    <div className="flex items-center gap-4">
+                        <img src="/icon.svg" alt="" width={48} height={48} />
+                        <h1 className="font-serif text-6xl font-medium tracking-tight">
+                            Bathys
+                        </h1>
+                    </div>
+                    <p className="mt-6 font-serif text-xl leading-snug text-pretty">
+                        A personal catalog of the books on the shelf and the
+                        books wanted, with how deep each one has been read.
+                    </p>
                 </header>
-                <p className="mt-4 text-pretty text-muted-foreground">
-                    A personal catalog of the books on the shelf and the books
-                    wanted, with how deep each one has been read.
-                </p>
                 {books.data.length === 0 ? (
-                    <p className="mt-8">No books on the shelf yet.</p>
+                    <p className="mt-8 font-serif text-lg">
+                        No books on the shelf yet.
+                    </p>
                 ) : (
-                    <ol className="mt-8 divide-y divide-border">
+                    <ol className="divide-y divide-border border-b border-border">
                         {books.data.map((book) => (
-                            <li key={book.id} className="py-3">
-                                <p className="font-medium">
+                            <li key={book.id} className="py-4">
+                                <p className="font-serif text-xl leading-snug font-medium text-pretty">
                                     {book.attributes.title}
                                 </p>
                                 {book.attributes.authors.length > 0 && (
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className="mt-1 text-sm text-muted-foreground">
                                         {book.attributes.authors.join(', ')}
                                     </p>
                                 )}
@@ -47,7 +45,7 @@ export default function Shelf({ books }: Props) {
                     </ol>
                 )}
             </main>
-            <footer className="pb-4 text-center text-xs text-muted-foreground/60">
+            <footer className="pb-4 text-center text-xs text-muted-foreground">
                 v{appVersion}
             </footer>
         </>
