@@ -8,11 +8,9 @@ type Props = {
     depthLevel: { data: components['schemas']['DepthLevelResource'] };
 };
 
-// UTC, so the server and the browser print the same day.
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'long',
-    timeZone: 'UTC',
-});
+// The reader's own time zone, so "added" is the day it was for them. Pages
+// are rendered in the browser only, so there is no server copy to disagree.
+const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' });
 
 export default function Book({ book, categories, depthLevel }: Props) {
     const { appVersion } = usePage().props;
@@ -53,9 +51,8 @@ export default function Book({ book, categories, depthLevel }: Props) {
                         {coverUrl ? (
                             <img
                                 src={coverUrl}
-                                alt={title}
+                                alt=""
                                 referrerPolicy="no-referrer"
-                                loading="lazy"
                                 className="size-full object-cover"
                             />
                         ) : (

@@ -22,7 +22,7 @@ use Tests\TestCase;
 uses(TestCase::class, RefreshDatabase::class);
 
 beforeEach(function () {
-    // The seed migration puts eight books in the table, outside the test transaction.
+    // The seed migrations put Ryan's shelf in the table; these tests want it empty.
     BookRecord::query()->delete();
 });
 

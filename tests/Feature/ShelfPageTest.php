@@ -7,6 +7,7 @@ use Bathys\Application\AddBook;
 use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Title;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -21,6 +22,8 @@ it('lists the seeded shelf in title order', function () {
         ->where('books.data.48.attributes.title', 'When Ohio Was Blue')
         ->where('books.data.9.attributes.authors', ['Mortimer J. Adler', 'Charles Van Doren'])
         ->where('books.data.0.type', 'books')
+        // The page builds each book's link from this id.
+        ->where('books.data.0.id', fn (string $id): bool => Str::isUuid($id))
         ->where('books.data.0.attributes.status', 'shelf'));
 });
 

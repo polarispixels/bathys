@@ -112,3 +112,15 @@ it('skips a title that differs only in case or surrounding whitespace', function
     expect($matches)->toBe(1)
         ->and(DB::table('books')->count())->toBe(47);
 });
+
+it('leaves a book that was edited since untouched', function () {
+    // Good to Great is in the list and already on the shelf. Give it the kind
+    // of details Ryan will add later, then run the migration again.
+    DB::table('books')->where('title', 'Good to Great')->update(['isbn' => '9780066620992', 'depth' => 3]);
+    $before = (array) DB::table('books')->where('title', 'Good to Great')->first();
+
+    runShelfListMigration();
+
+    expect((array) DB::table('books')->where('title', 'Good to Great')->first())->toBe($before)
+        ->and(DB::table('books')->where('title', 'Good to Great')->count())->toBe(1);
+});
