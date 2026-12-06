@@ -47,7 +47,7 @@ class ShelfSeeder extends Seeder
                 }
             }
 
-            $addBook->execute($title, ...$authors);
+            $addBook->execute($title, $authors);
         }
     }
 

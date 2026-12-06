@@ -56,7 +56,7 @@ it('does not create the development user', function () {
 
 it('treats a book with different authors as a different book', function () {
     BookRecord::query()->delete();
-    app(AddBook::class)->execute(Title::fromString('Good to Great'), Author::fromString('Someone Else'));
+    app(AddBook::class)->execute(Title::fromString('Good to Great'), [Author::fromString('Someone Else')]);
 
     $this->seed();
 

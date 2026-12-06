@@ -3,16 +3,30 @@
 declare(strict_types=1);
 
 use Bathys\Application\AddBook;
+use Bathys\Application\BookAlreadyInCatalog;
 use Bathys\Domain\Book\Author;
+use Bathys\Domain\Book\CoverUrl;
+use Bathys\Domain\Book\Depth;
+use Bathys\Domain\Book\Isbn;
+use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Title;
+use Bathys\Domain\Category\CategoryId;
 use Tests\Doubles\FixedClock;
 use Tests\Doubles\InMemoryBookRepository;
 use Tests\Doubles\SequentialIdGenerator;
 
+function addBookUseCase(InMemoryBookRepository $repo): AddBook
+{
+    return new AddBook(
+        $repo,
+        new SequentialIdGenerator,
+        new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')),
+    );
+}
+
 it('adds a book on the shelf with an id from the generator and the clock time', function () {
     $repo = new InMemoryBookRepository;
-    $clock = new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00'));
-    $book = (new AddBook($repo, new SequentialIdGenerator, $clock))->execute(Title::fromString('Good to Great'), Author::fromString('Jim Collins'));
+    $book = addBookUseCase($repo)->execute(Title::fromString('Good to Great'), [Author::fromString('Jim Collins')]);
     expect($book->id()->toString())->toBe('00000000-0000-7000-8000-000000000001')
         ->and($book->addedAt()->format(DATE_ATOM))->toBe('2026-11-07T15:04:05+00:00')
         ->and($book->isOnShelf())->toBeTrue()
@@ -22,8 +36,86 @@ it('adds a book on the shelf with an id from the generator and the clock time', 
 
 it('adds a book with no authors', function () {
     $repo = new InMemoryBookRepository;
-    $clock = new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00'));
-    $book = (new AddBook($repo, new SequentialIdGenerator, $clock))->execute(Title::fromString('Dune'));
+    $book = addBookUseCase($repo)->execute(Title::fromString('Dune'));
     expect($book->authors())->toBe([])
         ->and($repo->all())->toHaveCount(1);
+});
+
+it('adds a wanted book with its authors, ISBN, and cover', function () {
+    $repo = new InMemoryBookRepository;
+    $added = addBookUseCase($repo)->execute(
+        Title::fromString('Dune'),
+        [Author::fromString('Frank Herbert')],
+        Status::Wanted,
+        Isbn::fromString('9780306406157'),
+        CoverUrl::fromString('https://example.com/dune.jpg'),
+    );
+
+    $stored = $repo->find($added->id());
+    expect($stored->isWanted())->toBeTrue()
+        ->and($stored->authors())->toHaveCount(1)
+        ->and($stored->isbn()->toString())->toBe('9780306406157')
+        ->and($stored->coverUrl()->toString())->toBe('https://example.com/dune.jpg');
+});
+
+it('starts every book unread and uncategorized', function () {
+    $repo = new InMemoryBookRepository;
+    $added = addBookUseCase($repo)->execute(Title::fromString('Dune'));
+
+    $stored = $repo->find($added->id());
+    expect($stored->depth())->toBe(Depth::NotYetRead)
+        ->and($stored->categoryIds())->toBe([]);
+});
+
+it('moves a wanted book to the shelf when it is added again for the shelf', function () {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $wanted = $add->execute(Title::fromString('Original Title'), [], Status::Wanted, Isbn::fromString('9780306406157'));
+    $stored = $repo->find($wanted->id());
+    $stored->setDepth(Depth::ReadSuperficially);
+    $category = CategoryId::fromString('00000000-0000-7000-9000-000000000001');
+    $stored->categorize($category);
+    $repo->save($stored);
+
+    $again = $add->execute(Title::fromString('Different Title'), [], Status::OnShelf, Isbn::fromString('0-306-40615-2'));
+
+    $kept = $repo->find($wanted->id());
+    expect($again->id()->equals($wanted->id()))->toBeTrue()
+        ->and($again->title()->toString())->toBe('Original Title')
+        ->and($kept->title()->toString())->toBe('Original Title')
+        ->and($kept->isOnShelf())->toBeTrue()
+        ->and($kept->depth())->toBe(Depth::ReadSuperficially)
+        ->and($kept->isIn($category))->toBeTrue()
+        ->and($repo->all())->toHaveCount(1);
+});
+
+it('refuses a repeat of a book already on the shelf', function (Status $first, Status $second) {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $isbn = Isbn::fromString('9780306406157');
+    $stored = $add->execute(Title::fromString('Dune'), [], $first, $isbn);
+
+    try {
+        $add->execute(Title::fromString('Dune again'), [], $second, $isbn);
+        $this->fail('Expected BookAlreadyInCatalog.');
+    } catch (BookAlreadyInCatalog $refused) {
+        expect($refused->existing()->id()->equals($stored->id()))->toBeTrue();
+    }
+
+    expect($repo->all())->toHaveCount(1)
+        ->and($repo->all()[0]->title()->toString())->toBe('Dune')
+        ->and($repo->all()[0]->status())->toBe($first);
+})->with([
+    'shelf onto shelf' => [Status::OnShelf, Status::OnShelf],
+    'wanted onto wanted' => [Status::Wanted, Status::Wanted],
+    'shelf then wanted' => [Status::OnShelf, Status::Wanted],
+]);
+
+it('keeps two hand-typed books with the same title and no ISBN', function () {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $add->execute(Title::fromString('Notes'));
+    $add->execute(Title::fromString('Notes'));
+
+    expect($repo->all())->toHaveCount(2);
 });
