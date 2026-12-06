@@ -11,7 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 Persistence for the catalog (roadmap step 1d): Postgres now keeps everything the core knows about a book and a category. The site looks the same.
 
 ### Added
-- **Three columns on `books`:** `isbn` (unique when present), `cover_url`, and `depth` (0 for every existing book). The migration only adds; no stored value changes.
+- **Three columns on `books`:** `isbn` (unique when present), `cover_url`, and `depth` (0 for every existing book, and the database refuses a level outside 0 to 5). The migration only adds; no stored value changes.
 - **`categories` and `book_category` tables.** A link is deleted with its book or its category, so a removed category can never stay attached.
 - **`CategoryRecord`, `CategoryMapper`, and `EloquentCategoryRepository`,** bound in the composition root. The rule that keeps records inside the persistence adapter now covers both records, and was seen to fail against a planted use.
 - **Shared repository tests for every field,** run against the in-memory double and Postgres, plus Postgres-only tests: the cascade, the unique ISBN, a save that fails halfway changes nothing, and listing the catalog in two queries.

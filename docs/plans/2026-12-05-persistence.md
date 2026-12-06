@@ -74,5 +74,5 @@
 
 - [x] Roadmap row 1d to `done v0.10.0`; `CHANGELOG.md` `[0.10.0]`; `package.json` to `0.10.0`; design status; spec "Next Step" and the data model sketch if it differs; `core/README.md` unchanged.
 - [x] Read both migrations line by line (the top-level session reviews migrations), then a whole-branch review by `reviewer`; fixes landed.
-- [ ] Ask Ryan before merging: the merge runs the migration on production.
+- [x] Ask Ryan before merging: the merge runs the migration on production. (Approved December 5, 2026.)
 - [ ] Release checklist from CLAUDE.md; confirm the live version reads 0.10.0 and `/` still lists eight books.

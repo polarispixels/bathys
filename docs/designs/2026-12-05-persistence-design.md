@@ -44,17 +44,18 @@ All technical: recommendations recorded here. Tables follow the domain model, ne
 ## The schema
 
 ```
-books           + isbn       char(13)  null, unique
+books           + isbn       varchar(13)  null, unique
                 + cover_url  text      null
-                + depth      smallint  not null default 0
+                + depth      smallint  not null default 0, check 0 to 5
 
 categories        id         uuid      primary key
                   name       text      not null
-                  created_at, updated_at
+                  created_at, updated_at (with time zone)
 
 book_category     book_id      uuid  references books(id)      on delete cascade
                   category_id  uuid  references categories(id) on delete cascade
                   primary key (book_id, category_id)
+                  index (category_id)
 ```
 
 `down()` drops the two tables and the three columns. Rolling back loses what they held, as any rollback of an additive migration does.
@@ -81,7 +82,7 @@ book_category     book_id      uuid  references books(id)      on delete cascade
 
 - The frozen seed migration runs before this one on a fresh database and inserts rows without the new columns; the defaults fill them. `migrate:fresh` in CI proves it on every run.
 - A stored value the domain now refuses (for example a 979-0 ISBN written before decision 24) would make `toDomain` throw. Nothing has been stored yet, so there is none.
-- `depth` outside 0 to 5 cannot be written through the domain; the mapper uses `Depth::from()`, so a hand-edited bad row fails loudly instead of showing a wrong level.
+- `depth` outside 0 to 5 cannot be written through the domain, and a check constraint refuses it in the database too (added in review), so one hand-edited row cannot break the whole shelf.
 
 ## Production
 
