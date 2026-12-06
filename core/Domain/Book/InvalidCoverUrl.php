@@ -14,6 +14,6 @@ final class InvalidCoverUrl extends InvalidValue
 {
     public static function notAnHttpsUrl(string $given): self
     {
-        return new self("\"{$given}\" is not a usable cover address. A cover must be an https web address.");
+        return new self(self::quote($given).' is not a usable cover address. A cover must be an https web address.');
     }
 }

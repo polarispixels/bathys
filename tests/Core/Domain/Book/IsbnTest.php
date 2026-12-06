@@ -16,7 +16,7 @@ it('accepts an ISBN-10 with an X check digit, in either case', fn (string $given
     ->with(['0-8044-2957-X', '080442957x']);
 
 it('accepts hyphens, spaces, and the dashes a web page uses', fn (string $given) => expect(Isbn::fromString($given)->toString())->toBe('9780306406157'))
-    ->with(['978 0 306 40615 7', '978-0-306-40615-7', "978\u{2011}0\u{2011}306\u{2011}40615\u{2011}7", "978\u{00A0}0306406157"]);
+    ->with(['978 0 306 40615 7', '978-0-306-40615-7', "978\u{2011}0\u{2011}306\u{2011}40615\u{2011}7", "978\u{00A0}0306406157", "978\u{00AD}0306406157", "\u{FEFF}9780306406157", "978\u{200B}0306406157", "978\u{2212}0306406157"]);
 
 it('keeps a 979 ISBN-13 as given', fn () => expect(Isbn::fromString('979-10-90636-07-1')->toString())->toBe('9791090636071'));
 

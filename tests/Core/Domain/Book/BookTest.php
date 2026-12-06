@@ -49,9 +49,15 @@ it('keeps authors in cover order and drops a repeat', function () {
 });
 
 it('drops repeated authors given to the constructor too', function () {
-    $a = Author::fromString('Gino Wickman');
-
-    $book = new Book(exampleBookId(), Title::fromString('Traction'), [$a, $a], Status::OnShelf, new DateTimeImmutable('2026-11-07T10:00:00Z'));
+    // Two separate objects with the same value, so the test proves de-duplication
+    // compares by value, not by identity.
+    $book = new Book(
+        exampleBookId(),
+        Title::fromString('Traction'),
+        [Author::fromString('Gino Wickman'), Author::fromString('Gino Wickman')],
+        Status::OnShelf,
+        new DateTimeImmutable('2026-11-07T10:00:00Z'),
+    );
 
     expect(authorNames($book))->toBe(['Gino Wickman']);
 });
@@ -204,10 +210,15 @@ it('keeps categories as a plain list after one is removed', function () {
 });
 
 it('drops repeated categories given to the constructor too', function () {
-    $a = exampleCategoryId('000000000001');
-    $b = exampleCategoryId('000000000002');
+    $book = new Book(
+        exampleBookId(),
+        Title::fromString('Dune'),
+        [],
+        Status::OnShelf,
+        new DateTimeImmutable('2026-11-07T10:00:00Z'),
+        categoryIds: [exampleCategoryId('000000000001'), exampleCategoryId('000000000001'), exampleCategoryId('000000000002')],
+    );
 
-    $book = new Book(exampleBookId(), Title::fromString('Dune'), [], Status::OnShelf, new DateTimeImmutable('2026-11-07T10:00:00Z'), null, null, [$a, $a, $b]);
-
-    expect($book->categoryIds())->toHaveCount(2);
+    expect(array_map(fn (CategoryId $id) => $id->toString(), $book->categoryIds()))
+        ->toBe(['0192b4d8-7a3c-7e1f-9b2a-000000000001', '0192b4d8-7a3c-7e1f-9b2a-000000000002']);
 });

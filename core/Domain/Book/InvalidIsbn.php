@@ -14,6 +14,6 @@ final class InvalidIsbn extends InvalidValue
 {
     public static function notAnIsbn(string $given): self
     {
-        return new self("\"{$given}\" is not a valid ISBN. An ISBN has 10 or 13 digits, and the last one is a check digit.");
+        return new self(self::quote($given).' is not a valid ISBN. An ISBN has 10 or 13 digits, and the last one is a check digit.');
     }
 }

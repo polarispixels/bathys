@@ -37,7 +37,7 @@ final class Book
         array $categoryIds = [],
         private Depth $depth = Depth::NotYetRead,
     ) {
-        $this->authors = self::withoutRepeats($authors);
+        $this->authors = self::withoutRepeatedAuthors($authors);
         $this->categoryIds = self::withoutRepeatedCategories($categoryIds);
         // Store the instant in UTC so it does not depend on the caller's time zone.
         $this->addedAt = $addedAt->setTimezone(new \DateTimeZone('UTC'));
@@ -52,7 +52,7 @@ final class Book
     /** Replaces the author list. Order is kept; an author listed twice is kept once. */
     public function creditAuthors(Author ...$authors): void
     {
-        $this->authors = self::withoutRepeats(array_values($authors));
+        $this->authors = self::withoutRepeatedAuthors(array_values($authors));
     }
 
     /** Gives the book a new title; the id stays, so it is the same book. */
@@ -208,7 +208,7 @@ final class Book
      * @param  list<Author>  $authors
      * @return list<Author>
      */
-    private static function withoutRepeats(array $authors): array
+    private static function withoutRepeatedAuthors(array $authors): array
     {
         $kept = [];
         foreach ($authors as $author) {

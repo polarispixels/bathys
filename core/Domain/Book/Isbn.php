@@ -17,10 +17,11 @@ final readonly class Isbn
 
     public static function fromString(string $isbn): self
     {
-        // Remove whitespace and every kind of dash, so a number pasted from a web
-        // page (with a non-breaking hyphen or space) is accepted. A null result
-        // means the input was not valid UTF-8.
-        $digits = preg_replace('/[\s\p{Pd}]+/u', '', $isbn);
+        // Remove whitespace, every kind of dash, the minus sign, and invisible
+        // format characters (soft hyphen, zero-width space, byte order mark), so a
+        // number pasted from a web page is accepted. A null result means the input
+        // was not valid UTF-8.
+        $digits = preg_replace('/[\s\p{Pd}\p{Cf}\x{2212}]+/u', '', $isbn);
 
         if ($digits === null) {
             throw InvalidIsbn::notAnIsbn($isbn);
@@ -63,25 +64,26 @@ final readonly class Isbn
     /** Weights alternate 1 and 3; the sum must divide by 10. */
     private static function isbn13CheckDigitHolds(string $isbn13): bool
     {
+        return self::isbn13WeightedSum($isbn13) % 10 === 0;
+    }
+
+    /** Weights alternate 1 and 3, starting with 1. */
+    private static function isbn13WeightedSum(string $digits): int
+    {
         $sum = 0;
 
-        foreach (str_split($isbn13) as $position => $character) {
+        foreach (str_split($digits) as $position => $character) {
             $sum += ($position % 2 === 0 ? 1 : 3) * (int) $character;
         }
 
-        return $sum % 10 === 0;
+        return $sum;
     }
 
     /** Prefix 978, drop the old check digit, and compute the new one. */
     private static function convertToIsbn13(string $isbn10): string
     {
         $body = '978'.substr($isbn10, 0, 9);
-        $sum = 0;
 
-        foreach (str_split($body) as $position => $character) {
-            $sum += ($position % 2 === 0 ? 1 : 3) * (int) $character;
-        }
-
-        return $body.((10 - $sum % 10) % 10);
+        return $body.((10 - self::isbn13WeightedSum($body) % 10) % 10);
     }
 }
