@@ -33,7 +33,7 @@ Product decisions are Ryan's (December 6, 2026). The rest are technical recommen
 | 1 | **A summary says what the book is about:** two or three plain sentences, the kind of thing on a back cover. Not a personal note. | Ryan |
 | 2 | **Claude drafts the first categories and summaries; Ryan approves.** He approved the category table as drafted. Where Claude could not verify what a book holds, the summary is left empty, never invented. Eight books have none. | Ryan |
 | 3 | **The shelf filters by category:** a row of chips above the A to Z list. Tapping one narrows the list; tapping it again, or "All", shows everything. | Ryan |
-| 4 | **The page says who wrote the summary.** Under each summary: "Summary drafted by Claude." When Ryan can edit summaries, the note must follow the truth ([issue](https://github.com/polarispixels/bathys/issues)). | Ryan agreed to the marking |
+| 4 | **The page says who wrote the summary.** Under each summary: "Summary drafted by Claude." When Ryan can edit summaries, the note must follow the truth ([#45](https://github.com/polarispixels/bathys/issues/45)). | Ryan agreed to the marking |
 | 5 | **`Summary` is a value object in the core,** like `Title`: trimmed, not empty, at most 2,000 characters, no control characters except line breaks. A book has one or none. | Technical |
 | 6 | **The contract gains `summary`** (string or null, at most 2,000 characters) on a book's attributes, readable only. Contract version 0.4.0. | Technical |
 | 7 | **`books.summary`** is a nullable text column, added by a migration that only adds. | Technical |
@@ -45,11 +45,11 @@ Product decisions are Ryan's (December 6, 2026). The rest are technical recommen
 
 Career, Communication, Entrepreneurship, History & Family, Leadership & Management, Literature & Poetry, Money & Investing, Music, Personal Development, Productivity, Reading & Learning, Sales & Marketing, Science, Technology.
 
-Ten books sit in two categories. Four placements are guesses from the title alone (Lead Like a Dog, Get Out of Your Own Way, When Ohio Was Blue, Not In Vain); Ryan can move them when the editing screens exist.
+Seven books sit in two categories. Four placements are guesses from the title alone (Lead Like a Dog, Get Out of Your Own Way, When Ohio Was Blue, Not In Vain); Ryan can move them when the editing screens exist.
 
 ## Production
 
-Merging runs both migrations on the production database. The first adds one nullable column. The second adds 14 category rows and 59 links, and sets 41 summaries. No existing value is changed. Ryan approved the content and asked for it to be loaded (December 6, 2026). Backups are still off ([#6](https://github.com/polarispixels/bathys/issues/6)); everything this adds can be recreated from the migration.
+Merging runs both migrations on the production database. The first adds one nullable column. The second adds 14 category rows and 56 links, and sets 41 summaries. No existing value is changed. Ryan approved the content and asked for it to be loaded (December 6, 2026). Backups are still off ([#6](https://github.com/polarispixels/bathys/issues/6)); everything this adds can be recreated from the migration.
 
 ## Edge cases
 

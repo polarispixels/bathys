@@ -57,7 +57,7 @@
 
 The data is the approved table (49 entries: title, one or two category names, a summary or null), copied exactly into a private constant with single-quoted strings.
 
-- [ ] Tests: after migrations there are 14 categories with the names in the design, 59 links, 41 books with a summary and 8 without; every book is in one or two categories; every book loads through `ListBooks`, so every summary passes `Summary`; `The $100 Startup` is in `Entrepreneurship`; `up()` again changes nothing; a category named `technology` created first is reused (still 14, one named `technology`); a book given its own summary and an extra category first keeps both; no column of `books` other than `summary` and `updated_at` changes.
+- [ ] Tests: after migrations there are 14 categories with the names in the design, 56 links, 41 books with a summary and 8 without; every book is in one or two categories; every book loads through `ListBooks`, so every summary passes `Summary`; `The $100 Startup` is in `Entrepreneurship`; `up()` again changes nothing; a category named `technology` created first is reused (still 14, one named `technology`); a book given its own summary and an extra category first keeps both; no column of `books` other than `summary` and `updated_at` changes.
 - [ ] Run. Expected: FAIL.
 - [ ] Implement: category ids are UUID v7; names matched with `lower(trim(name)) = lower(?)`; titles with `lower(trim(title)) = lower(?)`; links inserted with `insertOrIgnore`; summaries set only `whereNull('summary')`.
 - [ ] `composer ci:check`. Expected: PASS.
