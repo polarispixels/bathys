@@ -1,6 +1,6 @@
 # Design: persistence for the catalog (Phase 1, step 1d)
 
-**Status:** Draft, December 5, 2026. Frozen once its plan ships.
+**Status:** Built in v0.10.0 (December 5, 2026) by [its plan](../plans/2026-12-05-persistence.md), and frozen.
 **Roadmap item:** [Phase 1, step 1d](../roadmap.md#phase-1-catalog)
 **Builds on:** [the application layer design](2026-12-05-application-layer-design.md) (the ports to implement), [the shelf slice design](2026-11-07-shelf-slice-design.md) (the first table, record, mapper, and repository), [ADR-0004](../adr/0004-pragmatic-persistence.md) (Eloquent behind repository interfaces)
 
