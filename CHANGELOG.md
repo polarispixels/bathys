@@ -6,6 +6,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-05
+
+The domain core is complete (roadmap step 1a). Nothing on the site changes yet: these are the rules later steps save, serve, and show.
+
+### Added
+- **`Isbn`:** accepts ISBN-10 and ISBN-13 with hyphens, spaces, or the dashes a web page uses, checks the check digit, and keeps the 13-digit form, so both spellings of one book compare equal. A 13-digit barcode that is not a book is refused.
+- **`CoverUrl`:** an `https` web address with a host. `http` is upgraded; other schemes, addresses with a username or password, and addresses over 2,000 characters are refused.
+- **`Depth`:** the six Adler levels, 0 to 5, each with the spec's name and one-line meaning.
+- **`Category`,** with `CategoryId` and `CategoryName`. Names match ignoring case and spacing and keep the capitalization first typed.
+- **`Book`** now carries an ISBN, a cover, categories, and a depth, and can be retitled, categorized, and moved between the shelf and the wishlist with everything else kept. Depth can be set to any level at any time.
+- **Length limits** on typed text: a title 500 characters, an author name 200, a category name 100 (#22; the API contract mirrors them in step 1c).
+- The [build plan](docs/plans/2026-12-05-domain-core.md) for this step.
+
+### Fixed
+- Text that is not valid UTF-8 is refused with its own message; it used to be reported as blank (#22).
+
 ### Changed
 - The top-level model in `CLAUDE.md` and `docs/ai-tooling.md` is now Claude Fable 5.2 (was 5.1), with its lower price ($8 / $40 per million tokens) and the cost comparisons that follow from it.
 
