@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-06
+
+Categories, a filter on the shelf, and a summary for each book.
+
+### Added
+- **A book can carry a summary:** two or three plain sentences on what it is about. A `Summary` value object in the core, a `books.summary` column, and a read-only `summary` attribute in the API contract (now 0.4.0).
+- **The first 14 categories and 41 summaries,** drafted by Claude and approved by Ryan, loaded by a data migration. Eight books have no summary, because Claude could not verify what they hold. Each book's page says "Summary drafted by Claude."
+- **A category filter on the shelf:** a row of chips with counts above the list. The choice is kept in the address, so the back button from a book returns to the same list. Each row shows its book's categories.
+- A book's categories on its page link to the shelf filtered to that category.
+
 ## [0.13.0] - 2026-12-06
 
 Covers.

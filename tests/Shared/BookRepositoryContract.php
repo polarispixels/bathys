@@ -11,6 +11,7 @@ use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Status;
+use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryId;
 use Bathys\Ports\BookRepository;
@@ -199,6 +200,33 @@ trait BookRepositoryContract
         $this->assertNotNull($found);
         $this->assertNull($found->isbn());
         $this->assertNull($found->coverUrl());
+    }
+
+    public function test_a_summary_survives_a_save(): void
+    {
+        $repository = $this->makeRepository();
+        $id = BookId::fromString('00000000-0000-7000-8000-0000000000c8');
+        $book = Book::add($id, Title::fromString('Dune'), new \DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+        $book->summarize(Summary::fromString("A desert planet.\nA young heir."));
+        $repository->save($book);
+
+        $this->assertSame("A desert planet.\nA young heir.", $repository->find($id)?->summary()?->toString());
+    }
+
+    public function test_clearing_a_summary_survives_a_save(): void
+    {
+        $repository = $this->makeRepository();
+        $id = BookId::fromString('00000000-0000-7000-8000-0000000000c9');
+        $book = Book::add($id, Title::fromString('Dune'), new \DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+        $book->summarize(Summary::fromString('A desert planet.'));
+        $repository->save($book);
+
+        $book->summarize(null);
+        $repository->save($book);
+
+        $found = $repository->find($id);
+        $this->assertNotNull($found);
+        $this->assertNull($found->summary());
     }
 
     public function test_a_books_categories_survive_a_save(): void

@@ -9,6 +9,7 @@ use Bathys\Domain\Book\Title;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\Contract;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -26,6 +27,36 @@ it('lists the seeded shelf in title order', function () {
         ->where('books.data.0.id', fn (string $id): bool => Str::isUuid($id))
         ->where('books.data.0.attributes.status', 'shelf'));
 });
+
+it('passes the 14 categories in name order, in the contract shape, and every book in one or two of them', function () {
+    $this->get('/')->assertOk()->assertInertia(function (Assert $page) {
+        $page->has('categories.data', 14)
+            ->where('categories.data.0.attributes.name', 'Career')
+            ->where('categories.data.13.attributes.name', 'Technology');
+
+        $props = $page->toArray()['props'];
+        Contract::assertMatchesSchema($props['categories'], 'CategoryCollection');
+
+        $known = array_column($props['categories']['data'], 'id');
+        foreach ($props['books']['data'] as $book) {
+            $linked = array_column($book['relationships']['categories']['data'], 'id');
+            expect(count($linked))->toBeBetween(1, 2)
+                ->and(array_diff($linked, $known))->toBe([]);
+        }
+    });
+});
+
+it('shows the whole shelf when the category in the address is not one it knows', function (string $query) {
+    // The browser does the filtering and ignores a value it cannot match.
+    // The server must never trip over the parameter either.
+    $this->get('/?'.$query)->assertOk()->assertInertia(fn (Assert $page) => $page->component('shelf')
+        ->has('books.data', 49)
+        ->has('categories.data', 14));
+})->with([
+    'not a uuid' => 'category=not-a-uuid',
+    'a list' => 'category[]=x',
+    'empty' => 'category=',
+]);
 
 it('passes an empty collection when there are no books', function () {
     BookRecord::query()->delete();

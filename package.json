@@ -1,6 +1,6 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
-    "version": "0.13.0",
+    "version": "0.14.0",
     "private": true,
     "type": "module",
     "scripts": {
