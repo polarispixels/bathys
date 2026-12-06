@@ -11,6 +11,11 @@ namespace Bathys\Domain;
  */
 final class InvalidText extends InvalidValue
 {
+    public static function notUtf8(): self
+    {
+        return new self('Text must be valid UTF-8.');
+    }
+
     public static function controlCharacters(): self
     {
         return new self('Text cannot contain control characters.');

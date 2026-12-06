@@ -23,3 +23,5 @@ it('matches accented names ignoring case', function () {
         ->and($decomposed->equals($lower))->toBeTrue();
 });
 it('tells different names apart', fn () => expect(CategoryName::fromString('Fiction')->equals(CategoryName::fromString('History')))->toBeFalse());
+it('accepts a name of 100 characters', fn () => expect(CategoryName::fromString(str_repeat('é', 100))->toString())->toBe(str_repeat('é', 100)));
+it('rejects a name of 101 characters', fn () => CategoryName::fromString(str_repeat('é', 101)))->throws(InvalidCategoryName::class, '100');

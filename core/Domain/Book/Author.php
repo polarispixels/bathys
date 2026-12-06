@@ -14,6 +14,8 @@ use Bathys\Domain\Text;
  */
 final readonly class Author
 {
+    public const MAX_LENGTH = 200;
+
     private function __construct(private string $value) {}
 
     public static function fromString(string $author): self
@@ -22,6 +24,10 @@ final readonly class Author
 
         if ($normalized === '') {
             throw InvalidAuthor::blank();
+        }
+
+        if (mb_strlen($normalized, 'UTF-8') > self::MAX_LENGTH) {
+            throw InvalidAuthor::tooLong(self::MAX_LENGTH);
         }
 
         return new self($normalized);

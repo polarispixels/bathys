@@ -12,6 +12,11 @@ use Bathys\Domain\InvalidValue;
  */
 final class InvalidCategoryName extends InvalidValue
 {
+    public static function tooLong(int $max): self
+    {
+        return new self("A category name cannot be longer than {$max} characters.");
+    }
+
     public static function blank(): self
     {
         return new self('A category name cannot be blank.');

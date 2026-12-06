@@ -15,6 +15,8 @@ use Bathys\Domain\Text;
  */
 final readonly class CategoryName
 {
+    public const MAX_LENGTH = 100;
+
     private function __construct(private string $value) {}
 
     public static function fromString(string $name): self
@@ -23,6 +25,10 @@ final readonly class CategoryName
 
         if ($normalized === '') {
             throw InvalidCategoryName::blank();
+        }
+
+        if (mb_strlen($normalized, 'UTF-8') > self::MAX_LENGTH) {
+            throw InvalidCategoryName::tooLong(self::MAX_LENGTH);
         }
 
         return new self($normalized);

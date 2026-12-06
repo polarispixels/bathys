@@ -12,6 +12,11 @@ use Bathys\Domain\InvalidValue;
  */
 final class InvalidAuthor extends InvalidValue
 {
+    public static function tooLong(int $max): self
+    {
+        return new self("An author name cannot be longer than {$max} characters.");
+    }
+
     public static function blank(): self
     {
         return new self('An author name cannot be blank.');

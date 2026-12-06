@@ -17,6 +17,12 @@ final class Text
 {
     public static function normalize(string $text): string
     {
+        // Check first: the regex calls below return null on invalid bytes, which
+        // would otherwise look like blank text and give a misleading message.
+        if (! mb_check_encoding($text, 'UTF-8')) {
+            throw InvalidText::notUtf8();
+        }
+
         $trimmed = preg_replace('/^\s+|\s+$/u', '', $text) ?? '';
         $collapsed = preg_replace('/\s+/u', ' ', $trimmed) ?? '';
 

@@ -14,3 +14,13 @@ it('compares titles exactly after normalization', fn () => expect(Title::fromStr
 it('accepts a title of "0" as a real title', fn () => expect(Title::fromString('0')->toString())->toBe('0'));
 it('rejects control characters', fn (string $bad) => Title::fromString($bad))->with(["a\0b", "a\u{202E}b", "a\u{2067}b"])->throws(InvalidText::class);
 it('treats a tab inside a title as whitespace', fn () => expect(Title::fromString("How to\tRead")->toString())->toBe('How to Read'));
+it('accepts a title of 500 characters, counting characters not bytes', fn () => expect(Title::fromString(str_repeat('é', 500))->toString())->toBe(str_repeat('é', 500)));
+it('rejects a title of 501 characters', fn () => Title::fromString(str_repeat('é', 501)))->throws(InvalidTitle::class, '500');
+it('says so when text is not valid UTF-8', function () {
+    try {
+        Title::fromString("Dune\xFF");
+        $this->fail('Expected InvalidText.');
+    } catch (InvalidText $e) {
+        expect($e->getMessage())->not->toContain('blank')->and($e->getMessage())->toContain('UTF-8');
+    }
+});
