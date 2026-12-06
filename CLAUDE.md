@@ -92,7 +92,7 @@ Kept here, not in a skill, because it must run on every release. Details: [Versi
 
 Full routing, with reasons and costs: [`docs/ai-tooling.md`](docs/ai-tooling.md).
 
-- **Top-level session (Fable 5.1):** brainstorming, design, plans, architecture, contract review, ship judgment.
+- **Top-level session (Fable 5.2):** brainstorming, design, plans, architecture, contract review, ship judgment.
 - **Named subagents in `.claude/agents/`** carry their own model and effort. Dispatch plan work to them by name:
   - `implementer` (Sonnet, medium): one plan task, test-first, committed. If it fails a task twice, escalate that task to an Opus subagent, not to Fable.
   - `reviewer` (Opus, high, read-only): independent review of every branch.
