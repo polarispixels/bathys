@@ -31,6 +31,6 @@ void createInertiaApp({
         );
     },
     progress: {
-        color: 'var(--color-primary)',
+        color: 'var(--primary)',
     },
 });

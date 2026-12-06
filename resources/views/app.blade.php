@@ -5,12 +5,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="app-version" content="{{ config('app.version') }}">
 
-        {{-- Light only for now (docs/designs/2026-12-05-visual-style-design.md, decision 5). Mirrors --background in app.css so the page never flashes another color. --}}
-        <style>
-            html {
-                background-color: #FFFFFF;
-            }
-        </style>
+        {{-- Light only for now (docs/designs/2026-12-05-visual-style-design.md, decision 5): tells browsers not to darken the page. --}}
+        <meta name="color-scheme" content="only light">
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">

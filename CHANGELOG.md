@@ -11,12 +11,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 The first visual style. Bathys now looks like a page made for reading instead of the starter kit's grays.
 
 ### Added
-- **Contemporary Editorial Design with the Ink, Paper, and Signal palette,** chosen by Ryan from the [Polaris Pixels Visual Design Laboratory](https://polarispixels.com/laboratory) ([design](docs/designs/2026-12-05-visual-style-design.md)). Ink `#111827` for text and rules, Paper `#FFFFFF` for the page, Signal Blue `#0057B8` for anything you can act on. Newsreader for headings and reading text, Instrument Sans for labels. Square corners.
+- **Contemporary Editorial Design with the Ink, Paper, and Signal palette,** chosen by Ryan from the [Polaris Pixels Visual Design Laboratory](https://polarispixels.com/laboratory) ([design](docs/designs/2026-12-05-visual-style-design.md)). Ink `#111827` for text and rules, Paper `#FFFFFF` for the page, Signal Blue `#0057B8` for anything you can act on. Two tints are mixed from Ink and Paper: a light wash for hover and selected states, and a softer ink for supporting text and placeholders. Newsreader for headings and reading text, Instrument Sans for labels. Square corners.
 - **ADR-0012: one theme file of named colors and fonts.** Every color and typeface is defined once in `resources/css/app.css` under a role name, so a palette change edits one file. A new architecture test fails if a hex color appears in a page or component; it was seen to fail on the progress bar color, now the primary role.
 
 ### Changed
 - **The shelf page** in the editorial style: a large serif masthead, serif titles, authors in small sans, hairline rules between books.
-- **Light only for now.** The app no longer follows the phone's dark mode until a dark palette is chosen and checked. The docs site keeps its own look for now (#27).
+- **Light only for now.** The app no longer follows the phone's dark mode until a dark palette is chosen and checked. The starter kit's Appearance settings page is removed, and toasts and the two-factor QR code no longer switch to dark. The docs site keeps its own look for now (#27).
+- **Corners are square at every size,** including the sign-in card.
+
+### Removed
+- The Appearance settings page (`/settings/appearance`), the `appearance` cookie, and its middleware.
 
 ## [0.5.0] - 2026-11-07
 

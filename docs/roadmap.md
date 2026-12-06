@@ -34,7 +34,7 @@ Phase scope comes from [the spec's phasing](spec.md#suggested-phasing). Steps co
 | 1g | Faster ways in: Open Library title search and ISBN lookup (a `MetadataLookup` port), barcode scan in the browser | planned |
 | | **1.0.0:** Phase 1 complete and in daily use | |
 
-**Open follow-ups** for this phase are GitHub issues in the [Phase 1 milestone](https://github.com/polarispixels/bathys/milestone/1): backups (#6), the user account and passkey (#7), passkey recovery (#8), the version in the footer (#10), Forge token renewal (#11), the quarterly AI tooling review (#13), and bringing the docs site into the editorial style (#27).
+**Open follow-ups** for this phase are GitHub issues in the [Phase 1 milestone](https://github.com/polarispixels/bathys/milestone/1): backups (#6), the user account and passkey (#7), passkey recovery (#8), the version in the footer (#10), Forge token renewal (#11), the quarterly AI tooling review (#13), bringing the docs site into the editorial style (#27), and visible keyboard focus in menus (#28).
 
 ## Phase 2: MCP
 

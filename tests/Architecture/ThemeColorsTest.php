@@ -31,7 +31,15 @@ it('keeps raw hex colors out of pages and components', function () {
         }
 
         foreach (file($file->getPathname()) as $number => $line) {
-            if (preg_match('/#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3}(?:[0-9a-fA-F]{2})?)?\b/', $line)) {
+            if (preg_match('#^\s*(//|/?\*)#', $line)) {
+                continue; // Comments may cite issues (#123) and colors in prose.
+            }
+
+            // A hex color (#fff, #ffff, #ffffff, #ffffffff) not preceded by a word
+            // character, & or # (so this.#field and &#123; pass), or a CSS color
+            // function. An anchor spelled only with hex letters (#add) still
+            // trips it; rename the anchor.
+            if (preg_match('/(?<![\w&#])#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b|\b(?:oklch|oklab|rgba?|hsla?)\(/i', $line)) {
                 $violations[] = $relative.':'.($number + 1);
             }
         }

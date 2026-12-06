@@ -18,7 +18,6 @@ export default defineConfig({
                 }),
                 bunny('Newsreader', {
                     weights: [400, 500, 600],
-                    styles: ['normal', 'italic'],
                 }),
             ],
         }),

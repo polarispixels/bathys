@@ -15,7 +15,7 @@ The starter kit already defines its colors as CSS variables in `resources/css/ap
 
 1. **`resources/css/app.css` is the theme.** Every color, typeface, and corner radius is defined there once, under a role name, and nowhere else.
 2. **Pages and components use role names only** (`bg-background`, `text-primary`, `font-serif`), never a raw color value such as `#0057B8` or `oklch(...)` or a Tailwind palette color such as `text-blue-700`.
-3. **A test enforces it.** It scans `resources/js/` (except generated code and the vendored `components/ui/` primitives) and fails on a hex color literal. Like any architecture rule, it was planted with a violation once and seen to fail.
+3. **A test enforces it.** It scans `resources/js/` (except generated code and the vendored `components/ui/` primitives) and fails on a hex color literal or a CSS color function (`oklch()`, `rgb()`, `hsl()`) outside comments. Like any architecture rule, it was planted with a violation once and seen to fail.
 
 ## Reasoning and alternatives considered
 
@@ -27,4 +27,5 @@ The starter kit already defines its colors as CSS variables in `resources/css/ap
 
 - **A palette swap edits one file.** A style swap edits that file plus the few components whose layout the style shapes.
 - **Role names must describe jobs, not colors.** `primary` means "the color of things you can act on," not "blue." The visual style design keeps the role-to-color table.
-- **The guard covers hex literals in TypeScript and TSX only.** Tailwind palette classes (`text-red-500`) and Blade views are not scanned. The starter kit's components still contain `dark:` variants and a few palette classes; they are replaced as step 1f rebuilds each screen.
+- **Derived tints are mixed in the theme file** (`color-mix` of Ink and Paper), never picked by hand, so they move with the palette.
+- **The guard covers TypeScript and TSX only.** Tailwind palette classes (`text-red-500`) and Blade views are not scanned. The starter kit's components still contain `dark:` variants and a few palette classes; they are replaced as step 1f rebuilds each screen.

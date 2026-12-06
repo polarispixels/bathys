@@ -56,9 +56,10 @@ it('serves addedAt in UTC', function () {
 
 it('stays light when the appearance cookie asks for dark', function () {
     // Light only until a dark palette is chosen (visual style design, decision 5).
-    $response = $this->withUnencryptedCookie('appearance', 'dark')->get('/');
+    $html = $this->withUnencryptedCookie('appearance', 'dark')->get('/')->assertOk()->getContent();
 
-    $response->assertOk()
-        ->assertDontSee('class="dark"', false)
-        ->assertDontSee('prefers-color-scheme', false);
+    preg_match('/<html[^>]*>/', $html, $htmlTag);
+
+    expect($htmlTag[0])->not->toMatch('/\\bdark\\b/')
+        ->and($html)->not->toContain('prefers-color-scheme');
 });

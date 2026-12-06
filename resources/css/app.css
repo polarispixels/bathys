@@ -16,9 +16,13 @@
         'Noto Color Emoji';
     --font-serif: 'Newsreader', ui-serif, Georgia, 'Times New Roman', serif;
 
+    /* Square corners at every size (visual style design); rounded-full stays round. */
+    --radius-xs: var(--radius);
+    --radius-sm: var(--radius);
+    --radius-md: var(--radius);
     --radius-lg: var(--radius);
-    --radius-md: calc(var(--radius) - 2px);
-    --radius-sm: calc(var(--radius) - 4px);
+    --radius-xl: var(--radius);
+    --radius-2xl: var(--radius);
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -73,6 +77,13 @@
     --paper: #ffffff;
     --ink: #111827;
     --signal: #0057b8;
+    /*
+     * Two tints mixed from Ink and Paper, so they move with the palette:
+     * a wash for hover and selected surfaces (Ink on it: 15.7:1), and a softer
+     * ink for supporting text and placeholders (6.6:1 on Paper).
+     */
+    --ink-wash: color-mix(in oklab, var(--ink) 6%, var(--paper));
+    --ink-soft: color-mix(in oklab, var(--ink) 70%, var(--paper));
 
     --background: var(--paper);
     --foreground: var(--ink);
@@ -82,12 +93,11 @@
     --popover-foreground: var(--ink);
     --primary: var(--signal);
     --primary-foreground: var(--paper);
-    --secondary: var(--paper);
+    --secondary: var(--ink-wash);
     --secondary-foreground: var(--ink);
-    /* The palette has no gray: muted text is Ink, and hierarchy comes from size and typeface. */
-    --muted: var(--paper);
-    --muted-foreground: var(--ink);
-    --accent: var(--paper);
+    --muted: var(--ink-wash);
+    --muted-foreground: var(--ink-soft);
+    --accent: var(--ink-wash);
     --accent-foreground: var(--ink);
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.577 0.245 27.325);
@@ -99,12 +109,12 @@
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0;
+    --radius: 0rem;
     --sidebar: var(--paper);
     --sidebar-foreground: var(--ink);
     --sidebar-primary: var(--signal);
     --sidebar-primary-foreground: var(--paper);
-    --sidebar-accent: var(--paper);
+    --sidebar-accent: var(--ink-wash);
     --sidebar-accent-foreground: var(--ink);
     --sidebar-border: var(--ink);
     --sidebar-ring: var(--ink);

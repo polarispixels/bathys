@@ -39,7 +39,7 @@ Bathys still wears the starter kit's grays. Give it a preliminary visual identit
 | 2 | **Palette: Ink, Paper, and Signal,** the Laboratory's reference palette, which the Laboratory itself pairs with this style. | Ryan, on Claude's recommendation |
 | 3 | **Bento Design is a secondary layout,** used where content is a set of separate things to compare at a glance, such as a category index or an overview of depth reached. Bento tiles are drawn in the primary style: square corners and hairline rules, not Bento's default 20px rounded tiles. | Ryan proposed Bento; Claude proposed the drawing rule |
 | 4 | **Letterpress Revival may appear only in small doses** on single moments, such as a book's own title page or an empty shelf. Not used for lists or forms. | Claude's proposal, not yet used |
-| 5 | **Light only for now.** The app stops following the phone's dark mode until a dark palette is chosen and contrast-checked. | Ryan |
+| 5 | **Light only for now.** The app stops following the phone's dark mode until a dark palette is chosen and contrast-checked. The starter kit's Appearance settings page and its plumbing are removed, so nothing can switch it back on. | Ryan; removal is Claude's (technical) |
 | 6 | **Typefaces:** Newsreader (one serif family with optical sizes) for headings and reading text; Instrument Sans for labels, captions, and small print. | Claude (technical) |
 | 7 | **One theme file of named colors and fonts,** guarded by a test. See [ADR-0012](../adr/0012-one-theme-file-of-named-colors-and-fonts.md). | Claude (technical) |
 
@@ -61,12 +61,14 @@ Palette runner-up: **Open Sea** (photographic, fits the name). Not used as is: i
 |---|---|---|---|
 | `background`, `card`, `popover` | Paper | `#FFFFFF` | |
 | `foreground` and every `*-foreground` on Paper | Ink | `#111827` | 17.7:1 on Paper |
-| `muted-foreground` | Ink | `#111827` | The palette has no gray; a gray would be a third color with its own check. Hierarchy comes from size, weight, and the sans/serif split instead. |
+| `muted-foreground` (supporting text, placeholders) | Soft ink: 70% Ink mixed into Paper | about `#585D68` | 6.6:1 on Paper. Changed after review: with plain Ink, a placeholder looked like typed text. |
 | `border`, `input`, `ring` | Ink | `#111827` | 17.7:1 (border as hairline) |
 | `primary` (links, main action, selected item) | Signal Blue | `#0057B8` | 6.9:1 on Paper |
 | `primary-foreground` | Paper | `#FFFFFF` | 6.9:1 on Signal Blue |
-| `secondary`, `muted`, `accent` (quiet surfaces) | Paper | `#FFFFFF` | Surfaces stay paper; emphasis comes from rules and type. |
+| `secondary`, `muted`, `accent` (hover, selected, quiet surfaces) | Ink wash: 6% Ink mixed into Paper | about `#F1F1F2` | Ink on it: 15.7:1. Changed after review: with plain Paper, hover and selected states vanished. The wash against Paper is only 1.13:1, so it is never the only sign of keyboard focus (#28). |
 | `destructive` | unchanged from the starter kit | | Not part of the palette. Signal Blue must never mean "error" (the palette's own limit). |
+
+Both tints are mixed from Ink and Paper in the theme file (`color-mix`), so they follow a palette change. The Laboratory notes that a gray is effectively a third color that needs its own check; these two were checked.
 
 Hairline borders in full Ink can feel heavy; the builder may draw rules at a lighter weight (1px) but not in a lighter color, because a lighter gray would need its own contrast check for control edges.
 
@@ -75,7 +77,7 @@ Hairline borders in full Ink can feel heavy; the builder may draw rules at a lig
 - **Headings:** Newsreader at a display size, weight 500 or 600, tight tracking. The page title is far larger than anything else on the page.
 - **Reading text and book titles:** Newsreader, weight 400 to 500.
 - **Labels, captions, authors under a title, the version line:** Instrument Sans, small.
-- **Corners:** square (`--radius: 0`).
+- **Corners:** square at every size (`--radius: 0rem`, and every `--radius-*` points at it).
 - **Calls to action:** editorial cues (a ruled link with an arrow) by default. A primary action used with the thumb (for example "scan a barcode", later) may be a real button.
 
 ## Left to the builder
