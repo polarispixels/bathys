@@ -20,7 +20,7 @@ function moveBookAdd(InMemoryBookRepository $repo, Status $status): BookId
 {
     $add = new AddBook($repo, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')));
 
-    return $add->execute(Title::fromString('Dune'), [Author::fromString('Frank Herbert')], $status, Isbn::fromString('9780306406157'))->id();
+    return $add->execute(Title::fromString('Dune'), [Author::fromString('Frank Herbert')], $status, Isbn::fromString('9780306406157'))->book()->id();
 }
 
 it('moves a wanted book to the shelf and back, keeping everything else', function () {

@@ -26,7 +26,7 @@ function addBookUseCase(InMemoryBookRepository $repo): AddBook
 
 it('adds a book on the shelf with an id from the generator and the clock time', function () {
     $repo = new InMemoryBookRepository;
-    $book = addBookUseCase($repo)->execute(Title::fromString('Good to Great'), [Author::fromString('Jim Collins')]);
+    $book = addBookUseCase($repo)->execute(Title::fromString('Good to Great'), [Author::fromString('Jim Collins')])->book();
     expect($book->id()->toString())->toBe('00000000-0000-7000-8000-000000000001')
         ->and($book->addedAt()->format(DATE_ATOM))->toBe('2026-11-07T15:04:05+00:00')
         ->and($book->isOnShelf())->toBeTrue()
@@ -36,7 +36,7 @@ it('adds a book on the shelf with an id from the generator and the clock time', 
 
 it('adds a book with no authors', function () {
     $repo = new InMemoryBookRepository;
-    $book = addBookUseCase($repo)->execute(Title::fromString('Dune'));
+    $book = addBookUseCase($repo)->execute(Title::fromString('Dune'))->book();
     expect($book->authors())->toBe([])
         ->and($repo->all())->toHaveCount(1);
 });
@@ -49,7 +49,7 @@ it('adds a wanted book with its authors, ISBN, and cover', function () {
         Status::Wanted,
         Isbn::fromString('9780306406157'),
         CoverUrl::fromString('https://example.com/dune.jpg'),
-    );
+    )->book();
 
     $stored = $repo->find($added->id());
     expect($stored->isWanted())->toBeTrue()
@@ -60,7 +60,7 @@ it('adds a wanted book with its authors, ISBN, and cover', function () {
 
 it('starts every book unread and uncategorized', function () {
     $repo = new InMemoryBookRepository;
-    $added = addBookUseCase($repo)->execute(Title::fromString('Dune'));
+    $added = addBookUseCase($repo)->execute(Title::fromString('Dune'))->book();
 
     $stored = $repo->find($added->id());
     expect($stored->depth())->toBe(Depth::NotYetRead)
@@ -70,14 +70,14 @@ it('starts every book unread and uncategorized', function () {
 it('moves a wanted book to the shelf when it is added again for the shelf', function () {
     $repo = new InMemoryBookRepository;
     $add = addBookUseCase($repo);
-    $wanted = $add->execute(Title::fromString('Original Title'), [], Status::Wanted, Isbn::fromString('9780306406157'));
+    $wanted = $add->execute(Title::fromString('Original Title'), [], Status::Wanted, Isbn::fromString('9780306406157'))->book();
     $stored = $repo->find($wanted->id());
     $stored->setDepth(Depth::ReadSuperficially);
     $category = CategoryId::fromString('00000000-0000-7000-9000-000000000001');
     $stored->categorize($category);
     $repo->save($stored);
 
-    $again = $add->execute(Title::fromString('Different Title'), [], Status::OnShelf, Isbn::fromString('0-306-40615-2'));
+    $again = $add->execute(Title::fromString('Different Title'), [], Status::OnShelf, Isbn::fromString('0-306-40615-2'))->book();
 
     $kept = $repo->find($wanted->id());
     expect($again->id()->equals($wanted->id()))->toBeTrue()
@@ -93,7 +93,7 @@ it('refuses a repeat of a book already on the shelf', function (Status $first, S
     $repo = new InMemoryBookRepository;
     $add = addBookUseCase($repo);
     $isbn = Isbn::fromString('9780306406157');
-    $stored = $add->execute(Title::fromString('Dune'), [], $first, $isbn);
+    $stored = $add->execute(Title::fromString('Dune'), [], $first, $isbn)->book();
 
     try {
         $add->execute(Title::fromString('Dune again'), [], $second, $isbn);
@@ -118,4 +118,21 @@ it('keeps two hand-typed books with the same title and no ISBN', function () {
     $add->execute(Title::fromString('Notes'));
 
     expect($repo->all())->toHaveCount(2);
+});
+
+it('reports a new book as created, not moved from the wishlist', function () {
+    $added = addBookUseCase(new InMemoryBookRepository)->execute(Title::fromString('Dune'));
+
+    expect($added->wasMovedFromWishlist())->toBeFalse();
+});
+
+it('reports a wanted book bought for the shelf as moved from the wishlist', function () {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $wanted = $add->execute(Title::fromString('Dune'), [], Status::Wanted, Isbn::fromString('9780306406157'));
+
+    $bought = $add->execute(Title::fromString('Dune'), [], Status::OnShelf, Isbn::fromString('9780306406157'));
+
+    expect($bought->wasMovedFromWishlist())->toBeTrue()
+        ->and($bought->book()->id()->equals($wanted->book()->id()))->toBeTrue();
 });

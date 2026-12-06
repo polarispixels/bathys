@@ -255,7 +255,7 @@ None at the moment. New questions are added here as they come up.
 
 ## Next Step
 
-Phase 1, step 1e: the JSON:API endpoints, contract tests, and passkey sign-in for the one user. See [`roadmap.md`](roadmap.md).
+Phase 1, step 1e, part two: passkey-only sign-in for the one user, the command that creates the account, and the recovery path. The endpoints (part one) are built. See [`roadmap.md`](roadmap.md).
 
 ---
 

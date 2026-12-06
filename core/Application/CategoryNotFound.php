@@ -13,8 +13,19 @@ use Bathys\Domain\Category\CategoryId;
  */
 final class CategoryNotFound extends \RuntimeException
 {
+    private function __construct(string $message, private readonly CategoryId $categoryId)
+    {
+        parent::__construct($message);
+    }
+
     public static function withId(CategoryId $id): self
     {
-        return new self(sprintf('There is no category with the id %s.', $id->toString()));
+        return new self(sprintf('There is no category with the id %s.', $id->toString()), $id);
+    }
+
+    /** The id that was not found, so an adapter can say which one without parsing the message. */
+    public function categoryId(): CategoryId
+    {
+        return $this->categoryId;
     }
 }

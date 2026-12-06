@@ -45,8 +45,8 @@ it('refuses a repeat on the real database', function () {
 
 it('removes a category and keeps its books, on the real database', function () {
     $category = app(AddCategory::class)->execute(CategoryName::fromString('Strategy'));
-    $one = app(AddBook::class)->execute(Title::fromString('One'));
-    $two = app(AddBook::class)->execute(Title::fromString('Two'));
+    $one = app(AddBook::class)->execute(Title::fromString('One'))->book();
+    $two = app(AddBook::class)->execute(Title::fromString('Two'))->book();
     app(CategorizeBook::class)->execute($one->id(), $category->id());
     app(CategorizeBook::class)->execute($two->id(), $category->id());
 
@@ -58,7 +58,7 @@ it('removes a category and keeps its books, on the real database', function () {
 });
 
 it('keeps a depth set on a book, on the real database', function () {
-    $book = app(AddBook::class)->execute(Title::fromString('Dune'));
+    $book = app(AddBook::class)->execute(Title::fromString('Dune'))->book();
 
     app(SetDepth::class)->execute($book->id(), Depth::ReadSyntopically);
 

@@ -21,7 +21,7 @@ function categorizeBookSetup(): array
     $books = new InMemoryBookRepository;
     $categories = new InMemoryCategoryRepository;
     $ids = new SequentialIdGenerator;
-    $book = (new AddBook($books, $ids, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00'))))->execute(Title::fromString('Dune'));
+    $book = (new AddBook($books, $ids, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00'))))->execute(Title::fromString('Dune'))->book();
     $category = (new AddCategory($categories, $ids))->execute(CategoryName::fromString('Fiction'));
 
     return [$books, $categories, $book->id(), $category->id()];
