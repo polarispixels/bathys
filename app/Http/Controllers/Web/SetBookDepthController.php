@@ -21,8 +21,9 @@ final class SetBookDepthController
     public function __invoke(Request $request, string $id, SetDepth $setDepth): RedirectResponse
     {
         // `integer` takes 3 and "3" (a form sends text) and refuses 2.5, "three", [] and null.
+        // `numeric` is there for one case: `integer` alone lets a JSON `true` through as 1.
         $validated = $request->validate([
-            'depth' => ['required', 'integer', 'between:0,5'],
+            'depth' => ['required', 'numeric', 'integer', 'between:0,5'],
         ]);
 
         try {

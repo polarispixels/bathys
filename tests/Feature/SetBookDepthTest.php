@@ -91,6 +91,7 @@ it('refuses a bad value, keeps the stored depth, and flags the field', function 
     'array' => [['depth' => []]],
     'missing' => [[]],
     'null' => [['depth' => null]],
+    'true' => [['depth' => true]],
 ]);
 
 it('answers 404 for an unknown book', function () {
@@ -105,18 +106,23 @@ it('answers 404 for an id that is not a UUID', function () {
         ->assertNotFound();
 });
 
-it('refuses a cross-site write even with a session, and changes nothing', function () {
+it('refuses a write that did not come from a Bathys page, even with a session, and changes nothing', function (array $headers) {
     // Laravel skips its forgery check when the environment is "testing". Without
     // this line the test would pass even if the check were removed.
     $this->app['env'] = 'local';
     $id = setDepthTestBook(Depth::Skimmed);
 
     $this->actingAs(User::factory()->create())
-        ->put(route('books.depth.update', $id), ['depth' => 4], ['Sec-Fetch-Site' => 'cross-site'])
+        ->put(route('books.depth.update', $id), ['depth' => 4], $headers)
         ->assertStatus(419);
 
     expect(setDepthTestStored($id))->toBe(1);
-});
+})->with([
+    'another site' => [['Sec-Fetch-Site' => 'cross-site']],
+    // Other polarispixels.com sites count as the same site, and must still be refused.
+    'a sibling subdomain' => [['Sec-Fetch-Site' => 'same-site']],
+    'no header and no token' => [[]],
+]);
 
 it('puts the route behind auth and a rate limit', function () {
     $route = app('router')->getRoutes()->getByName('books.depth.update');

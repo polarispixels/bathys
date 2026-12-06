@@ -24,6 +24,9 @@ export default function DepthPicker({ bookId, levels, current }: Props) {
         router.visit(update(bookId), {
             data: { depth: value },
             preserveScroll: true,
+            // Keep this component mounted, so keyboard focus stays on the
+            // button that was pressed.
+            preserveState: true,
             onStart: () => setSaving(true),
             onFinish: () => setSaving(false),
         });
@@ -44,10 +47,10 @@ export default function DepthPicker({ bookId, levels, current }: Props) {
                             <button
                                 type="button"
                                 aria-pressed={pressed}
-                                disabled={saving}
+                                aria-disabled={saving}
                                 onClick={() => choose(value)}
                                 className={cn(
-                                    'flex min-h-14 w-full items-start gap-3 border px-3 py-2 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-60',
+                                    'flex min-h-14 w-full items-start gap-3 border px-3 py-2 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-wait aria-disabled:opacity-60',
                                     pressed
                                         ? 'border-2 border-foreground bg-muted'
                                         : 'border-border',
