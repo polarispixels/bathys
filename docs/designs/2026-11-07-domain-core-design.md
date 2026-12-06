@@ -1,6 +1,6 @@
 # Design: the domain core (Phase 1, step 1a)
 
-**Status:** Draft, November 7, 2026. Frozen once its plan ships.
+**Status:** Built in v0.7.0 (December 5, 2026) by [its plan](../plans/2026-12-05-domain-core.md), and frozen. Decisions 9 and 10 were added while planning.
 **Roadmap item:** [Phase 1, step 1a](../roadmap.md#phase-1-catalog)
 **Spec:** [The Book](../spec.md#the-book), [Depth](../spec.md#depth)
 **Why the code is shaped this way:** [ADR-0003](../adr/0003-hexagonal-architecture.md) (hexagonal architecture), [ADR-0007](../adr/0007-core-beside-app-repository-layout.md) (`core/` beside `app/`)
@@ -49,6 +49,8 @@ Product decisions are Ryan's; technical ones are recommendations recorded here (
 | 7 | **A book holds category IDs, not category objects.** Renaming a category then touches one object, and a book never carries a stale name. | Claude |
 | 8a | **Review (Claude Desktop, November 7, 2026):** NFC normalization and Unicode whitespace apply to every text value; `CoverUrl` is `https` only; `addedAt` is kept in UTC; `ext-intl` and `ext-mbstring` are declared. One suggestion declined: renaming `setDepth` to `recordDepth`, since the spec says depth is set, not recorded. | Claude |
 | 8 | **Value objects are `final readonly` classes; `Status` and `Depth` are native enums.** Entities (`Book`, `Category`) are `final` classes with named methods for each change, never public setters for everything. | Claude |
+| 9 | **Typed text has a maximum length** (December 5, 2026, [#22](https://github.com/polarispixels/bathys/issues/22)): a title 500 characters, an author name 200, a category name 100, a cover address 2,000. Text that is not valid UTF-8 gets its own message. A cover address with a username or password in it is refused, and an ISBN may be typed with any kind of dash. | Claude |
+| 10 | **The fields this step adds to `Book` are optional in its constructor** (December 5, 2026), so the persistence mapper from the shelf slice keeps working until step 1d widens the table. | Claude |
 
 ---
 

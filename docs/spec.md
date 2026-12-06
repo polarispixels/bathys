@@ -251,7 +251,7 @@ None at the moment. New questions are added here as they come up.
 
 ## Next Step
 
-Phase 1, step 1a: the domain core (Book, Status, Category, Depth, and their value objects), test-first. See [`roadmap.md`](roadmap.md).
+Phase 1, step 1b: the application layer (ports, in-memory doubles, and the use cases that add, edit, move, categorize, and list books), test-first. See [`roadmap.md`](roadmap.md).
 
 ---
 

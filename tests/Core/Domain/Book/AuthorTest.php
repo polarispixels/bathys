@@ -11,3 +11,5 @@ it('normalizes composed and decomposed accents to the same author', fn () => exp
 it('rejects a blank author', fn (string $blank) => Author::fromString($blank))->with(['', '   ', "\u{00A0}\u{00A0}"])->throws(InvalidAuthor::class);
 it('does not treat two spellings of a name as the same author', fn () => expect(Author::fromString('Gino Wickman')->equals(Author::fromString('gino wickman')))->toBeFalse());
 it('accepts an author of "0" as a real name', fn () => expect(Author::fromString('0')->toString())->toBe('0'));
+it('accepts an author of 200 characters', fn () => expect(Author::fromString(str_repeat('é', 200))->toString())->toBe(str_repeat('é', 200)));
+it('rejects an author of 201 characters', fn () => Author::fromString(str_repeat('é', 201)))->throws(InvalidAuthor::class, '200');

@@ -12,4 +12,6 @@ Everything in this folder is plain PHP in the `Bathys\` namespace. It describes 
 
 Why it's built this way: [ADR-0003](../docs/adr/0003-hexagonal-architecture.md) (hexagonal architecture) and [ADR-0007](../docs/adr/0007-core-beside-app-repository-layout.md) (this layout).
 
+Two worked examples to read first: [`Book`](Domain/Book/Book.php) is an entity (identified by its id, changed through named methods), and [`Isbn`](Domain/Book/Isbn.php) is a value object (defined by its value, checked when it is made).
+
 Tests for this folder live in `tests/Core/`. They run in milliseconds and never boot Laravel.

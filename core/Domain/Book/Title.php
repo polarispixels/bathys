@@ -14,6 +14,8 @@ use Bathys\Domain\Text;
  */
 final readonly class Title
 {
+    public const MAX_LENGTH = 500;
+
     private function __construct(private string $value) {}
 
     public static function fromString(string $title): self
@@ -22,6 +24,10 @@ final readonly class Title
 
         if ($normalized === '') {
             throw InvalidTitle::blank();
+        }
+
+        if (mb_strlen($normalized, 'UTF-8') > self::MAX_LENGTH) {
+            throw InvalidTitle::tooLong(self::MAX_LENGTH);
         }
 
         return new self($normalized);
