@@ -24,10 +24,10 @@ arch('the core declares strict types')
     ->expect('Bathys')
     ->toUseStrictTypes();
 
-arch('only the persistence adapter, factories, and seeders use the BookRecord model')
-    ->expect('App\Models\BookRecord')
+arch('only the persistence adapter, factories, and seeders use the record models')
+    ->expect(['App\Models\BookRecord', 'App\Models\CategoryRecord'])
     ->toOnlyBeUsedIn(['App\Adapters\Persistence', 'Database\Factories', 'Database\Seeders']);
 
 arch('controllers call use cases, never repositories, adapters, or records')
     ->expect('App\Http\Controllers')
-    ->not->toUse(['App\Models\BookRecord', 'Bathys\Ports', 'App\Adapters']);
+    ->not->toUse(['App\Models\BookRecord', 'App\Models\CategoryRecord', 'Bathys\Ports', 'App\Adapters']);

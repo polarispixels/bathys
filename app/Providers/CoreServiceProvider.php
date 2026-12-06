@@ -7,7 +7,9 @@ namespace App\Providers;
 use App\Adapters\Clock\SystemClock;
 use App\Adapters\Ids\UuidV7IdGenerator;
 use App\Adapters\Persistence\EloquentBookRepository;
+use App\Adapters\Persistence\EloquentCategoryRepository;
 use Bathys\Ports\BookRepository;
+use Bathys\Ports\CategoryRepository;
 use Bathys\Ports\Clock;
 use Bathys\Ports\IdGenerator;
 use Illuminate\Support\ServiceProvider;
@@ -22,6 +24,7 @@ final class CoreServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(BookRepository::class, EloquentBookRepository::class);
+        $this->app->bind(CategoryRepository::class, EloquentCategoryRepository::class);
         $this->app->bind(Clock::class, SystemClock::class);
         $this->app->bind(IdGenerator::class, UuidV7IdGenerator::class);
     }
