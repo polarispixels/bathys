@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace App\Adapters\Persistence;
 
 use App\Models\BookRecord;
+use App\Models\CategoryRecord;
 use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\Book;
 use Bathys\Domain\Book\BookId;
+use Bathys\Domain\Book\CoverUrl;
+use Bathys\Domain\Book\Depth;
+use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Title;
+use Bathys\Domain\Category\CategoryId;
 
 /**
  * Translates between the domain's Book and the database's BookRecord.
@@ -20,6 +25,10 @@ use Bathys\Domain\Book\Title;
  */
 final class BookMapper
 {
+    /**
+     * Reads category ids from the record's loaded `categories` relationship,
+     * so the caller must have loaded it (the repository always does).
+     */
     public function toDomain(BookRecord $record): Book
     {
         $authors = array_map(
@@ -27,12 +36,22 @@ final class BookMapper
             $record->authors,
         );
 
+        // Id order: the database does not store the order a book's categories were added in.
+        $categoryIds = array_values($record->categories
+            ->sortBy('id')
+            ->map(static fn (CategoryRecord $category): CategoryId => CategoryId::fromString($category->id))
+            ->all());
+
         return new Book(
             BookId::fromString($record->id),
             Title::fromString($record->title),
             $authors,
             Status::from($record->status),
             $record->added_at,
+            $record->isbn === null ? null : Isbn::fromString($record->isbn),
+            $record->cover_url === null ? null : CoverUrl::fromString($record->cover_url),
+            $categoryIds,
+            Depth::from($record->depth),
         );
     }
 
@@ -43,6 +62,9 @@ final class BookMapper
             'authors' => array_map(static fn (Author $a): string => $a->toString(), $book->authors()),
             'status' => $book->status()->value,
             'added_at' => $book->addedAt(),
+            'isbn' => $book->isbn()?->toString(),
+            'cover_url' => $book->coverUrl()?->toString(),
+            'depth' => $book->depth()->value,
         ]);
 
         return $record;

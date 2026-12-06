@@ -10,11 +10,11 @@ use Bathys\Ports\CategoryRepository;
 
 /**
  * Removes a category and takes it off every book that was in it. No book is
- * removed, even one whose only category this was. The steps are not atomic
- * here: the core has no transaction, so a failure part way leaves some books
- * changed and the category still there. Running it again finishes a
- * half-done removal, because books are changed first and the category is
- * deleted last. Step 1d makes them atomic.
+ * removed, even one whose only category this was. The steps are not one
+ * transaction: a failure part way leaves some books changed and the category
+ * still there. Running it again finishes a half-done removal, because books
+ * are changed first and the category is deleted last. In the database the
+ * link table cascades, so a deleted category can never stay attached to a book.
  */
 final class RemoveCategory
 {

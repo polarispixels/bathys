@@ -164,7 +164,7 @@ The reasoning for each choice is recorded as an Architecture Decision Record in 
 A persistence sketch. The domain model is designed first, in plain PHP, and the tables follow from it, so names may change.
 
 - **books**: title, authors, ISBN, cover URL, status (`shelf` or `wanted`), depth (0 to 5), timestamps
-- **categories**: name (unique)
+- **categories**: name (used once, ignoring case; the use case enforces it)
 - **book_category**: the pivot between them
 
 ---
@@ -255,7 +255,7 @@ None at the moment. New questions are added here as they come up.
 
 ## Next Step
 
-Phase 1, step 1d: persistence for the fields the core already has (ISBN, cover, depth, categories), then step 1e, the endpoints and passkey sign-in. See [`roadmap.md`](roadmap.md).
+Phase 1, step 1e: the JSON:API endpoints, contract tests, and passkey sign-in for the one user. See [`roadmap.md`](roadmap.md).
 
 ---
 
