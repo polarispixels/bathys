@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import BookCover from '@/components/book-cover';
 import { home } from '@/routes';
 import type { components } from '@/types/api';
 
@@ -47,23 +48,7 @@ export default function Book({ book, categories, depthLevel }: Props) {
                     </Link>
                 </nav>
                 <article className="mt-8 sm:flex sm:items-start sm:gap-8">
-                    <div className="aspect-[2/3] w-40 shrink-0 overflow-hidden border border-border bg-muted">
-                        {coverUrl ? (
-                            <img
-                                src={coverUrl}
-                                alt=""
-                                referrerPolicy="no-referrer"
-                                className="size-full object-cover"
-                            />
-                        ) : (
-                            <div
-                                aria-hidden="true"
-                                className="flex size-full items-center justify-center font-serif text-6xl text-muted-foreground"
-                            >
-                                {Array.from(title)[0]?.toUpperCase()}
-                            </div>
-                        )}
-                    </div>
+                    <BookCover title={title} coverUrl={coverUrl} size="large" />
                     <div className="mt-6 min-w-0 sm:mt-0">
                         <h1 className="font-serif text-4xl leading-tight font-medium tracking-tight text-pretty">
                             {title}

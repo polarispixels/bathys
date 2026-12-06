@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import BookCover from '@/components/book-cover';
 import { show } from '@/routes/books';
 import type { components } from '@/types/api';
 
@@ -35,16 +36,25 @@ export default function Shelf({ books }: Props) {
                             <li key={book.id}>
                                 <Link
                                     href={show(book.id)}
-                                    className="-mx-3 block px-3 py-4 hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                                    className="-mx-3 flex items-start gap-4 px-3 py-4 hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                                 >
-                                    <span className="block font-serif text-xl leading-snug font-medium text-pretty">
-                                        {book.attributes.title}
-                                    </span>
-                                    {book.attributes.authors.length > 0 && (
-                                        <span className="mt-1 block text-sm text-muted-foreground">
-                                            {book.attributes.authors.join(', ')}
+                                    <BookCover
+                                        title={book.attributes.title}
+                                        coverUrl={book.attributes.coverUrl}
+                                        size="small"
+                                    />
+                                    <span className="min-w-0">
+                                        <span className="block font-serif text-xl leading-snug font-medium text-pretty">
+                                            {book.attributes.title}
                                         </span>
-                                    )}
+                                        {book.attributes.authors.length > 0 && (
+                                            <span className="mt-1 block text-sm text-muted-foreground">
+                                                {book.attributes.authors.join(
+                                                    ', ',
+                                                )}
+                                            </span>
+                                        )}
+                                    </span>
                                 </Link>
                             </li>
                         ))}
