@@ -13,12 +13,13 @@ use Tests\TestCase;
 uses(TestCase::class, RefreshDatabase::class);
 
 it('lists the seeded shelf in title order', function () {
-    // Seeded by the migration. Sorted: 0 Building a StoryBrand ... 7 What Color Is Your Parachute?
+    // Seeded by the migrations (49 books). Sorted: 0 Addicted to Busy, 1 Building a StoryBrand, 9 How to Read a Book ... 48 When Ohio Was Blue
     $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page->component('shelf')
-        ->has('books.data', 8)
-        ->where('books.data.0.attributes.title', 'Building a StoryBrand')
-        ->where('books.data.7.attributes.title', 'What Color Is Your Parachute?')
-        ->where('books.data.2.attributes.authors', ['Mortimer J. Adler', 'Charles Van Doren'])
+        ->has('books.data', 49)
+        ->where('books.data.0.attributes.title', 'Addicted to Busy')
+        ->where('books.data.1.attributes.title', 'Building a StoryBrand')
+        ->where('books.data.48.attributes.title', 'When Ohio Was Blue')
+        ->where('books.data.9.attributes.authors', ['Mortimer J. Adler', 'Charles Van Doren'])
         ->where('books.data.0.type', 'books')
         ->where('books.data.0.attributes.status', 'shelf'));
 });

@@ -22,7 +22,7 @@ use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
-// The first shelf is seeded by a migration, so every test starts with eight books.
+// The first shelf is seeded by a migration, so every test starts with 49 books (the first eight, then the shelf list).
 
 it('moves a wanted book to the shelf when it is added again, on the real database', function () {
     $add = app(AddBook::class);
@@ -70,7 +70,7 @@ it('keeps a depth set on a book, on the real database', function () {
 it('leaves the seeded books as they were', function () {
     $shelf = app(ListBooks::class)->execute(Status::OnShelf);
 
-    expect($shelf)->toHaveCount(8);
+    expect($shelf)->toHaveCount(49);
     foreach ($shelf as $book) {
         expect($book->isbn())->toBeNull()
             ->and($book->coverUrl())->toBeNull()
