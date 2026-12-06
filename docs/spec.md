@@ -2,8 +2,8 @@
 
 **Document Type:** Project Spec
 **Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
-**Version:** 0.6
-**Last Updated:** November 7, 2026
+**Version:** 0.7
+**Last Updated:** December 5, 2026
 **Owner:** Ryan Grissinger
 **Related:** [Architecture Decision Records](adr/README.md)
 
@@ -216,7 +216,7 @@ Not scheduled. Recorded so they aren't re-proposed as new. Each would need Ryan'
 
 ## Decisions Log
 
-Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the re-scope, 17 to 19 from the domain core design (step 1a), and 20 from the shelf slice. All were answered on November 7, 2026. Rows marked *superseded* record what was decided at the time; the row named in the decision replaces them.
+Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the re-scope, 17 to 19 from the domain core design (step 1a), 20 from the shelf slice, and 21 to 22 from planning the rest of Phase 1. Questions 1 to 20 were answered on November 7, 2026, and 21 to 22 on December 5, 2026. Rows marked *superseded* record what was decided at the time; the row named in the decision replaces them.
 
 | # | Question | Decision |
 |---|---|---|
@@ -240,6 +240,8 @@ Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the 
 | 18 | Are "Fiction", "fiction", and " Fiction " the same category? | **Yes.** Category names match ignoring case and surrounding spaces, and keep the capitalization first typed. |
 | 19 | Are authors their own records? | **No, names on the book, in cover order.** Browsing everything by one author is a filter on the name. Author records are in [Later](#later). |
 | 20 | Is the home screen public? | **Yes, until sign-in exists** (step 1e). The shelf at `/` is readable by anyone; adding and editing wait for sign-in. |
+| 21 | How does Ryan get back in if he loses his passkey device? | **Two passkeys, plus a server-side reset.** Ryan registers passkeys on two devices. If both are lost, an artisan command run over SSH on the server issues a one-time link to register a new passkey. No printed recovery codes: access to the server is already the trust anchor, and codes would be one more secret to keep. Ryan delegated this to Claude's recommendation. Built in step 1e (#8). |
+| 22 | Does the API contract (step 1c) wait for Ryan's review? | **No.** Work continues into step 1d without a checkpoint; Ryan may review the contract afterward on the docs site. |
 
 ## Open Questions
 
@@ -254,6 +256,9 @@ Phase 1, step 1a: the domain core (Book, Status, Category, Depth, and their valu
 ---
 
 ## Version History
+
+**v0.7 (December 5, 2026)**
+- Decisions 21 and 22: passkey recovery is two passkeys plus a server-side reset; the step 1c contract no longer waits for a review checkpoint.
 
 **v0.6 (November 7, 2026)**
 - Decision 20: the shelf at `/` is public until sign-in exists (step 1e).
