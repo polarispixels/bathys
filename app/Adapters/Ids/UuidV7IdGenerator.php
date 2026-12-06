@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Adapters\Ids;
 
 use Bathys\Domain\Book\BookId;
+use Bathys\Domain\Category\CategoryId;
 use Bathys\Ports\IdGenerator;
 use Illuminate\Support\Str;
 
@@ -17,5 +18,10 @@ final class UuidV7IdGenerator implements IdGenerator
     public function nextBookId(): BookId
     {
         return BookId::fromString((string) Str::uuid7());
+    }
+
+    public function nextCategoryId(): CategoryId
+    {
+        return CategoryId::fromString((string) Str::uuid7());
     }
 }

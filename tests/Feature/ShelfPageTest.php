@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\BookRecord;
 use Bathys\Application\AddBook;
+use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Title;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -33,6 +34,15 @@ it('passes a book with no authors as an empty list', function () {
     app(AddBook::class)->execute(Title::fromString('Walden'));
 
     $this->get('/')->assertInertia(fn (Assert $page) => $page->where('books.data.0.attributes.authors', []));
+});
+
+it('leaves wanted books off the shelf page', function () {
+    BookRecord::query()->delete();
+    app(AddBook::class)->execute(Title::fromString('Walden'));
+    app(AddBook::class)->execute(Title::fromString('Emma'), [], Status::Wanted);
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->has('books.data', 1)
+        ->where('books.data.0.attributes.title', 'Walden'));
 });
 
 it('keeps the version meta tag', function () {
