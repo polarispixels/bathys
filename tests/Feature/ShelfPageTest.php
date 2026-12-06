@@ -53,3 +53,12 @@ it('rate limits the home page', function () {
 it('serves addedAt in UTC', function () {
     $this->get('/')->assertInertia(fn (Assert $page) => $page->where('books.data.0.attributes.addedAt', fn ($value) => str_ends_with((string) $value, '+00:00')));
 });
+
+it('stays light when the appearance cookie asks for dark', function () {
+    // Light only until a dark palette is chosen (visual style design, decision 5).
+    $response = $this->withUnencryptedCookie('appearance', 'dark')->get('/');
+
+    $response->assertOk()
+        ->assertDontSee('class="dark"', false)
+        ->assertDontSee('prefers-color-scheme', false);
+});
