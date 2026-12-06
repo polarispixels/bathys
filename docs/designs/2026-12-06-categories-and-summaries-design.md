@@ -1,6 +1,6 @@
 # Design: first categories, a shelf filter, and a summary for each book
 
-**Status:** Approved by Ryan on December 6, 2026. Built by [its plan](../plans/2026-12-06-categories-and-summaries.md).
+**Status:** Approved by Ryan on December 6, 2026. Built in v0.14.0 by [its plan](../plans/2026-12-06-categories-and-summaries.md).
 **Roadmap item:** [Phase 1, step 1f](../roadmap.md#phase-1-catalog), pulled ahead of sign-in like the book page.
 **Builds on:** [the book page design](2026-12-05-book-page-design.md), [the persistence design](2026-12-05-persistence-design.md), [ADR-0008](../adr/0008-web-ui-shares-the-api-contract.md)
 
@@ -49,7 +49,7 @@ Seven books sit in two categories. Four placements are guesses from the title al
 
 ## Production
 
-Merging runs both migrations on the production database. The first adds one nullable column. The second adds 14 category rows and 56 links, and sets 41 summaries. No existing value is changed. Ryan approved the content and asked for it to be loaded (December 6, 2026). Backups are still off ([#6](https://github.com/polarispixels/bathys/issues/6)); everything this adds can be recreated from the migration.
+Merging runs both migrations on the production database. The first adds one nullable column. The second adds 14 category rows and 56 links, and sets 41 summaries. No existing value is changed, apart from `updated_at` on the 41 books that gain a summary. Ryan approved the content and asked for it to be loaded (December 6, 2026). Backups are still off ([#6](https://github.com/polarispixels/bathys/issues/6)); everything this adds can be recreated from the migration.
 
 ## Edge cases
 

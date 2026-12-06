@@ -24,7 +24,7 @@
 1. A book already in a category, or with a summary, before the data migration runs keeps both. Pinned in Task 2.
 2. A category name that already exists in another capitalization is reused, not duplicated. Pinned in Task 2.
 3. A summary with markup in it is shown as text. Pinned in Task 1 (resource returns it unchanged) and by React's escaping.
-4. `?category=` holding an unknown or malformed id shows the whole shelf, not an empty page or an error. Pinned in Task 3.
+4. `?category=` holding an unknown or malformed id shows the whole shelf, not an empty page or an error. The server side is pinned in `ShelfPageTest`; the browser's fallback was checked by hand, since there is no frontend test runner.
 5. A stored summary longer than the limit cannot be written through the domain. Pinned in Task 1.
 
 ---
@@ -80,7 +80,7 @@ The data is the approved table (49 entries: title, one or two category names, a 
 
 ### Task 4: Review and release (top-level session)
 
-- [ ] Look at both pages in a browser at phone and desktop width.
-- [ ] `reviewer` on the branch, with the migration proved on the test database; fixes landed.
-- [ ] Spec (a book has a summary; decisions log), roadmap, CHANGELOG `[0.14.0]`, README, version.
+- [x] Look at both pages in a browser (desktop width; phone width is still to be checked on a phone).
+- [x] `reviewer` on the branch, with the migration proved on the test database; fixes landed.
+- [x] Spec (a book has a summary; decisions log), roadmap, CHANGELOG `[0.14.0]`, README, version.
 - [ ] Release checklist; confirm the live version, 14 categories, and a summary on a live book page.
