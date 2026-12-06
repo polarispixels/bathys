@@ -32,7 +32,8 @@ final readonly class Isbn
         }
 
         // Only 978 and 979 are book numbers; other 13-digit barcodes are not ISBNs.
-        if (preg_match('/\A97[89]\d{10}\z/', $digits) === 1 && self::isbn13CheckDigitHolds($digits)) {
+        // 979-0 is printed music (ISMN), which looks like an ISBN but is not one.
+        if (preg_match('/\A97[89]\d{10}\z/', $digits) === 1 && ! str_starts_with($digits, '9790') && self::isbn13CheckDigitHolds($digits)) {
             return new self($digits);
         }
 

@@ -20,6 +20,10 @@ it('accepts hyphens, spaces, and the dashes a web page uses', fn (string $given)
 
 it('keeps a 979 ISBN-13 as given', fn () => expect(Isbn::fromString('979-10-90636-07-1')->toString())->toBe('9791090636071'));
 
+it('refuses a printed-music number, which starts 979-0', fn (string $given) => Isbn::fromString($given))
+    ->with(['9790000000001', '979-0-2600-0043-8'])
+    ->throws(InvalidIsbn::class);
+
 it('rejects a 13-digit barcode that is not a book', fn () => Isbn::fromString('4006381333931'))->throws(InvalidIsbn::class);
 
 it('rejects anything that is not an ISBN', fn (string $bad) => Isbn::fromString($bad))
