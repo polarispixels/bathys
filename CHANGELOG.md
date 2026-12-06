@@ -6,6 +6,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-05
+
+The first visual style. Bathys now looks like a page made for reading instead of the starter kit's grays.
+
+### Added
+- **Contemporary Editorial Design with the Ink, Paper, and Signal palette,** chosen by Ryan from the [Polaris Pixels Visual Design Laboratory](https://polarispixels.com/laboratory) ([design](docs/designs/2026-12-05-visual-style-design.md)). Ink `#111827` for text and rules, Paper `#FFFFFF` for the page, Signal Blue `#0057B8` for anything you can act on. Newsreader for headings and reading text, Instrument Sans for labels. Square corners.
+- **ADR-0012: one theme file of named colors and fonts.** Every color and typeface is defined once in `resources/css/app.css` under a role name, so a palette change edits one file. A new architecture test fails if a hex color appears in a page or component; it was seen to fail on the progress bar color, now the primary role.
+
+### Changed
+- **The shelf page** in the editorial style: a large serif masthead, serif titles, authors in small sans, hairline rules between books.
+- **Light only for now.** The app no longer follows the phone's dark mode until a dark palette is chosen and checked. The docs site keeps its own look for now (#27).
+
 ## [0.5.0] - 2026-11-07
 
 The first useful page: `/` lists the books on the shelf, seeded with eight books, built as a thin slice through every layer the architecture describes. Ryan's call: a minimum viable product that later steps widen.
