@@ -25,7 +25,7 @@
 1. No request can sign in with a password: `POST /login` with a real user's correct password is refused. Pinned in Task 1.
 2. A sign-in link works exactly once, including when two requests race, and never after 15 minutes. Pinned in Task 2.
 3. A link preview (a `GET`) never signs anyone in and never uses the link up. Pinned in Task 2.
-4. A signed-out visitor can reach only: the sign-in page, the link page, the passkey sign-in endpoints, `/docs` and `llms.txt`, `/up`, and `.well-known/passkey-endpoints`. Pinned in Task 3 with a walk over every registered route.
+4. A signed-out visitor can reach only: the shelf and the book pages (to read), the sign-in page, the link page, the passkey sign-in endpoints, `/docs` and `llms.txt`, `/up`, and `.well-known/passkey-endpoints`. Pinned in Task 3 with a walk over every registered route.
 5. The command never creates a second user and never prints or stores the raw token anywhere but its own output. Pinned in Task 2.
 
 ---
@@ -43,16 +43,16 @@
 - `User` no longer implements `MustVerifyEmail` or uses `TwoFactorAuthenticatable`.
 - `auth/confirm-password` stays (passkey confirmation uses it) but offers only the passkey.
 
-- [ ] **Step 1: Write `PasskeyOnlyTest`.** `POST /login` with a factory user's correct password leaves the visitor a guest; `GET` of `/forgot-password`, `/reset-password/x`, `/register`, `/two-factor-challenge`, `/email/verify`, `/dashboard` are 404 and `POST /forgot-password`, `POST /reset-password`, `POST /register`, `POST /two-factor-challenge`, `PUT /settings/password`, `DELETE /settings/profile` are 404 or 405; `GET /login` renders `auth/login` and its props do not offer a password reset; `GET /passkeys/login/options` answers 200 for a guest; `POST /user/confirm-password` with the correct password does not confirm (the session has no `auth.password_confirmed_at`); a signed-in user is redirected to `/` from `/login`.
-- [ ] **Step 2: Run it.** Expected: FAIL.
-- [ ] **Step 3: Implement,** removing what the list above names. Keep `tests/Feature/RegistrationClosedTest.php`. Update the login page to one "Sign in with a passkey" action using the existing passkey components.
-- [ ] **Step 4: Run** `composer ci:check` and `npm run build`. Expected: PASS, with no reference left to a removed page or route (`grep` for `two-factor`, `forgot-password`, `reset-password`, `verify-email`, `dashboard` in `resources/js` and `routes`).
-- [ ] **Step 5: Commit** `feat(auth): passkey is the only way to sign in`.
+- [x] **Step 1: Write `PasskeyOnlyTest`.** `POST /login` with a factory user's correct password leaves the visitor a guest; `GET` of `/forgot-password`, `/reset-password/x`, `/register`, `/two-factor-challenge`, `/email/verify`, `/dashboard` are 404 and `POST /forgot-password`, `POST /reset-password`, `POST /register`, `POST /two-factor-challenge`, `PUT /settings/password`, `DELETE /settings/profile` are 404 or 405; `GET /login` renders `auth/login` and its props do not offer a password reset; `GET /passkeys/login/options` answers 200 for a guest; `POST /user/confirm-password` with the correct password does not confirm (the session has no `auth.password_confirmed_at`); a signed-in user is redirected to `/` from `/login`.
+- [x] **Step 2: Run it.** Expected: FAIL.
+- [x] **Step 3: Implement,** removing what the list above names. Keep `tests/Feature/RegistrationClosedTest.php`. Update the login page to one "Sign in with a passkey" action using the existing passkey components.
+- [x] **Step 4: Run** `composer ci:check` and `npm run build`. Expected: PASS, with no reference left to a removed page or route (`grep` for `two-factor`, `forgot-password`, `reset-password`, `verify-email`, `dashboard` in `resources/js` and `routes`).
+- [x] **Step 5: Commit** `feat(auth): passkey is the only way to sign in`.
 
 ### Task 2: The account command and the one-time link
 
 **Files:**
-- Create: `database/migrations/2026_12_05_000002_create_sign_in_links_table.php`, `app/Models/SignInLink.php`, `app/Auth/SignInLinks.php`, `app/Console/Commands/IssueSignInLink.php`, `app/Http/Controllers/Auth/SignInLinkController.php`, `resources/js/pages/auth/sign-in-link.tsx`, `tests/Feature/Auth/SignInLinkTest.php`, `tests/Feature/Auth/IssueSignInLinkCommandTest.php`
+- Create: `database/migrations/2026_12_06_000030_create_sign_in_links_table.php`, `app/Models/SignInLink.php`, `app/Auth/SignInLinks.php`, `app/Console/Commands/IssueSignInLink.php`, `app/Http/Controllers/Auth/SignInLinkController.php`, `resources/js/pages/auth/sign-in-link.tsx`, `tests/Feature/Auth/SignInLinkTest.php`, `tests/Feature/Auth/IssueSignInLinkCommandTest.php`
 - Modify: `routes/web.php`, `app/Providers/FortifyServiceProvider.php` or `AppServiceProvider` (a `sign-in-link` rate limiter, 6 a minute per address)
 
 **Interfaces (produces):**
@@ -63,11 +63,11 @@
 - `show`: renders `auth/sign-in-link` with the token only. It does not say whether the token is good.
 - Command signature `bathys:sign-in-link`; exit code 0 on success, 1 on refusal.
 
-- [ ] **Step 1: Write the tests.** `SignInLinkTest`: `GET` renders the page, leaves the visitor a guest, and leaves `used_at` null; `POST` signs in, marks the link used, sets the confirmation time, redirects to security settings; a second `POST` of the same token is refused and leaves the visitor a guest; an expired link (travel 16 minutes) is refused; an unknown token is refused with the same status and message as a used one; issuing a second link kills the first; the stored `token_hash` is not the token and the token appears nowhere in the table; `redeem` called twice in a row returns the user once then null (the atomic update); a signed-in user redeeming a link gets a new session id; a malformed token is 404; the seventh request in a minute is 429. `IssueSignInLinkCommandTest`: with no users it asks for a name and an email, creates one user with a password that is not blank and that `Hash::check('', ...)` and `Hash::check('password', ...)` reject, and prints a URL matching the route; with one user it asks nothing and prints a link for that user; with two users it exits 1 and creates no link; a bad email is asked again; with no users and `--no-interaction` it exits 1 and creates nothing; the printed token redeems.
-- [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.** Use Laravel Prompts (`text()`) for the questions. The page has a heading, one sentence, and one button that posts with Inertia's form helper.
-- [ ] **Step 4: Run** `composer ci:check`; then on the test database only (`DB_DATABASE=bathys_test DB_URL=` prefix) `php artisan migrate:fresh --force`, `php artisan migrate:rollback --step=1 --force`, `php artisan migrate --force`, each exit 0.
-- [ ] **Step 5: Commit** `feat(auth): a server command that creates the account and issues a one-time sign-in link`, body `Closes #7` and `Closes #8` are NOT used here (the issues close when Ryan has signed in); use `Refs #7, #8`.
+- [x] **Step 1: Write the tests.** `SignInLinkTest`: `GET` renders the page, leaves the visitor a guest, and leaves `used_at` null; `POST` signs in, marks the link used, sets the confirmation time, redirects to security settings; a second `POST` of the same token is refused and leaves the visitor a guest; an expired link (travel 16 minutes) is refused; an unknown token is refused with the same status and message as a used one; issuing a second link kills the first; the stored `token_hash` is not the token and the token appears nowhere in the table; `redeem` called twice in a row returns the user once then null (the atomic update); a signed-in user redeeming a link gets a new session id; a malformed token is 404; the seventh request in a minute is 429. `IssueSignInLinkCommandTest`: with no users it asks for a name and an email, creates one user with a password that is not blank and that `Hash::check('', ...)` and `Hash::check('password', ...)` reject, and prints a URL matching the route; with one user it asks nothing and prints a link for that user; with two users it exits 1 and creates no link; a bad email is asked again; with no users and `--no-interaction` it exits 1 and creates nothing; the printed token redeems.
+- [x] **Step 2: Run them.** Expected: FAIL.
+- [x] **Step 3: Implement.** Use Laravel Prompts (`text()`) for the questions. The page has a heading, one sentence, and one button that posts with Inertia's form helper.
+- [x] **Step 4: Run** `composer ci:check`; then on the test database only (`DB_DATABASE=bathys_test DB_URL=` prefix) `php artisan migrate:fresh --force`, `php artisan migrate:rollback --step=1 --force`, `php artisan migrate --force`, each exit 0.
+- [x] **Step 5: Commit** `feat(auth): a server command that creates the account and issues a one-time sign-in link`, body `Closes #7` and `Closes #8` are NOT used here (the issues close when Ryan has signed in); use `Refs #7, #8`.
 
 ### Task 3: Public to read, private to change; headers, a narrower user prop, and an API limit
 
@@ -94,8 +94,8 @@ Revised December 6, 2026. Ryan chose "public to read": anyone can browse the she
 
 ### Task 4: Docs and release (top-level session)
 
-- [ ] `docs/deployment.md`: the first sign-in and recovery steps, and the two Forge settings to confirm. Spec decisions; roadmap; `CHANGELOG.md`; `README.md`; `package.json`; design status. A new issue for the content security policy.
-- [ ] Review by `reviewer` and `security-reviewer`; fixes landed.
-- [ ] The merge adds a table in production. Ryan asked for sign-in to ship (December 6, 2026).
+- [x] `docs/deployment.md`: the first sign-in and recovery steps, and the two Forge settings to confirm. Spec decisions; roadmap; `CHANGELOG.md`; `README.md`; `package.json`; design status. A new issue for the content security policy.
+- [x] Review by `reviewer` and `security-reviewer`; fixes landed.
+- [x] The merge adds a table in production. Ryan asked for sign-in to ship (December 6, 2026).
 - [ ] Release checklist; confirm the live version, that `/` still lists 49 books for a guest, `/login` loads, and `/api/books` answers 401.
 - [ ] Hand Ryan the setup steps (run the command over SSH, register two passkeys, confirm the Forge settings). #7 and #8 close when he has signed in.
