@@ -29,8 +29,11 @@ security:
 
 tags:
     - name: Books
+      description: The catalog's books, on the shelf or wanted.
     - name: Categories
+      description: The editable list of categories a book can be put in.
     - name: Depth
+      description: The six levels of how deep a book has been read.
 
 paths:
     /books:
@@ -38,7 +41,7 @@ paths:
             tags: [Books]
             operationId: listBooks
             summary: List the shelf or the wishlist
-            description: Books of one status in title order, ignoring case. Filters combine with "and". The whole list is returned; there is no paging.
+            description: Books of one status in title order, ignoring case. Filters combine with "and", and a filter sent blank is ignored. The whole list is returned; there is no paging, sorting, or `include`.
             x-use-case: ListBooks
             parameters:
                 - name: filter[status]
@@ -48,7 +51,7 @@ paths:
                       $ref: '#/components/schemas/BookStatus'
                 - name: filter[category]
                   in: query
-                  description: Only books in this category.
+                  description: Only books in this category. An id no category has gives an empty list, not an error.
                   schema:
                       type: string
                       format: uuid
@@ -218,11 +221,6 @@ paths:
             responses:
                 '201':
                     description: The category was added.
-                    headers:
-                        Location:
-                            description: The new category's address.
-                            schema:
-                                type: string
                     content:
                         application/vnd.api+json:
                             schema:
@@ -300,17 +298,20 @@ components:
         session:
             type: apiKey
             in: cookie
-            name: bathys_session
+            name: bathys-session
             description: >-
-                The session cookie set by passkey sign-in. Requests that change
-                anything must also send Laravel's `X-XSRF-TOKEN` header.
+                The session cookie set by passkey sign-in. A browser on the same
+                site passes Laravel's request-forgery check automatically; any
+                other client sends the `XSRF-TOKEN` cookie's value back as the
+                `X-XSRF-TOKEN` header. A failed check, like an expired session,
+                is answered 401 `unauthenticated`.
 
     parameters:
         Id:
             name: id
             in: path
             required: true
-            description: The resource's id.
+            description: The resource's id. An id that is not a UUID is answered like a missing one, 404 `not_found`.
             schema:
                 type: string
                 format: uuid
@@ -323,22 +324,24 @@ components:
                     schema:
                         $ref: '#/components/schemas/ErrorDocument'
         NotFound:
-            description: There is no such book or category. Also returned when a book is given a category that does not exist.
+            description: There is no such book or category. When a book is given a category that does not exist, the error's `source.pointer` names it (for example `/data/relationships/categories/data/1`); with no pointer, the resource in the address is the one missing.
             content:
                 application/vnd.api+json:
                     schema:
                         $ref: '#/components/schemas/ErrorDocument'
         Conflict:
             description: >-
-                The catalog already holds this. Code `book_already_in_catalog`
+                The catalog already holds this: code `book_already_in_catalog`
                 (the error's `meta.existingBookId` names the book already there)
-                or `category_name_taken`.
+                or `category_name_taken`. Also, as JSON:API requires, a request
+                whose `type` is wrong or whose `id` differs from the address:
+                code `id_mismatch`.
             content:
                 application/vnd.api+json:
                     schema:
                         $ref: '#/components/schemas/ErrorDocument'
         Invalid:
-            description: A value broke a rule (a blank title, a wrong ISBN check digit, a depth of 7). One error per value, each pointing at it.
+            description: A value broke a rule (a blank title, a wrong ISBN check digit, a depth of 7), or the request holds a member this contract does not name. One error per value, each pointing at it.
             content:
                 application/vnd.api+json:
                     schema:
@@ -411,7 +414,7 @@ components:
                     $ref: '#/components/schemas/CategoryLinkage'
 
         CategoryLinkage:
-            description: The categories a book is in, by id. Fetch names from `/categories`.
+            description: The categories a book is in, by id. Fetch names from `/categories`. The order carries no meaning.
             type: object
             required: [data]
             properties:
@@ -432,13 +435,14 @@ components:
                     format: uuid
 
         NewBookDocument:
-            description: What a client sends to add a book. No id; the app assigns one.
+            description: What a client sends to add a book. No id; the app assigns one. Depth and categories are set afterward, with a change. A member not named here is refused with 422.
             type: object
             required: [data]
             properties:
                 data:
                     type: object
                     required: [type, attributes]
+                    additionalProperties: false
                     properties:
                         type:
                             type: string
@@ -446,6 +450,7 @@ components:
                         attributes:
                             type: object
                             required: [title]
+                            additionalProperties: false
                             properties:
                                 title:
                                     $ref: '#/components/schemas/Title'
@@ -459,13 +464,14 @@ components:
                                     $ref: '#/components/schemas/BookStatus'
 
         BookChangeDocument:
-            description: What a client sends to change a book. Only the members sent are changed.
+            description: What a client sends to change a book. Only the members sent are changed. A member not named here is refused with 422.
             type: object
             required: [data]
             properties:
                 data:
                     type: object
                     required: [type, id]
+                    additionalProperties: false
                     properties:
                         type:
                             type: string
@@ -473,9 +479,10 @@ components:
                         id:
                             type: string
                             format: uuid
-                            description: Must match the id in the address.
+                            description: Must match the id in the address, or the answer is 409 `id_mismatch`.
                         attributes:
                             type: object
+                            additionalProperties: false
                             properties:
                                 title:
                                     $ref: '#/components/schemas/Title'
@@ -491,6 +498,7 @@ components:
                                     $ref: '#/components/schemas/DepthValue'
                         relationships:
                             type: object
+                            additionalProperties: false
                             properties:
                                 categories:
                                     $ref: '#/components/schemas/CategoryLinkage'
@@ -512,7 +520,7 @@ components:
         Isbn:
             description: The ISBN in its 13-digit form, or null when the book has none.
             type: [string, 'null']
-            pattern: '^97[89][0-9]{10}$'
+            pattern: '^(978[0-9]|979[1-9])[0-9]{9}$'
 
         IsbnInput:
             description: >-
@@ -523,7 +531,7 @@ components:
             maxLength: 40
 
         CoverUrl:
-            description: An https address for the cover image, or null when the book has none. An http address is stored as https.
+            description: An https address for the cover image, or null when the book has none. An http address is stored as https, and the limit is measured on the stored form.
             type: [string, 'null']
             format: uri
             maxLength: 2000
@@ -531,7 +539,7 @@ components:
         BookStatus:
             type: string
             enum: [shelf, wanted]
-            description: On the shelf (owned) or wanted.
+            description: On the shelf (owned) or wanted. A book added without a status goes on the shelf.
 
         DepthValue:
             type: integer
@@ -575,6 +583,7 @@ components:
         CategoryAttributes:
             type: object
             required: [name]
+            additionalProperties: false
             properties:
                 name:
                     type: string
@@ -589,6 +598,7 @@ components:
                 data:
                     type: object
                     required: [type, attributes]
+                    additionalProperties: false
                     properties:
                         type:
                             type: string
@@ -603,6 +613,7 @@ components:
                 data:
                     type: object
                     required: [type, id, attributes]
+                    additionalProperties: false
                     properties:
                         type:
                             type: string
@@ -610,7 +621,7 @@ components:
                         id:
                             type: string
                             format: uuid
-                            description: Must match the id in the address.
+                            description: Must match the id in the address, or the answer is 409 `id_mismatch`.
                         attributes:
                             $ref: '#/components/schemas/CategoryAttributes'
 
@@ -673,6 +684,7 @@ components:
                     enum:
                         [
                             unauthenticated,
+                            id_mismatch,
                             not_found,
                             book_already_in_catalog,
                             category_name_taken,

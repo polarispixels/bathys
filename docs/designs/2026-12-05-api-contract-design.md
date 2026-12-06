@@ -1,6 +1,6 @@
 # Design: the API contract for Phase 1 (step 1c)
 
-**Status:** Draft, December 5, 2026. Frozen once its plan ships.
+**Status:** Built in v0.9.0 (December 5, 2026) by [its plan](../plans/2026-12-05-api-contract.md), and frozen.
 **Roadmap item:** [Phase 1, step 1c](../roadmap.md#phase-1-catalog)
 **The contract itself:** [`contracts/openapi.yaml`](https://github.com/polarispixels/bathys/blob/main/contracts/openapi.yaml)
 **Builds on:** [the application layer design](2026-12-05-application-layer-design.md) (the use cases each endpoint calls), [ADR-0005](../adr/0005-spec-driven-design-with-an-api-contract.md) (contract first), [ADR-0008](../adr/0008-web-ui-shares-the-api-contract.md) (the web UI shares it)
@@ -37,7 +37,7 @@ All technical, so all recommendations recorded here. The product rules they carr
 | 4 | **Adding a book answers 201 when it made one and 200 when a wanted book moved to the shelf** (spec decision 23). The status code is how a client tells the two apart. A refused repeat is 409 with code `book_already_in_catalog` and the id of the book already there. Step 1e needs `AddBook` to report which happened; it will return a small result value. |
 | 5 | **Depth travels as a number, 0 to 5.** The names and one-line meanings are served by `GET /depth-levels`, read from the `Depth` enum, so the web UI, and later the MCP server, show the same words without copying them. |
 | 6 | **The ISBN comes back in its 13-digit form and goes in as typed.** Input accepts ISBN-10 or ISBN-13 with hyphens or spaces; output is always 13 digits. Two schemas (`IsbnInput`, `Isbn`) say so. |
-| 7 | **Errors are JSON:API error objects with a fixed set of codes:** `unauthenticated` (401), `not_found` (404), `book_already_in_catalog` and `category_name_taken` (409), `invalid_value` (422, one error per bad value, each with a pointer to it). `detail` carries the domain's own message, which is written to be shown to a person. |
+| 7 | **Errors are JSON:API error objects with a fixed set of codes:** `unauthenticated` (401, also a failed request-forgery check), `not_found` (404, also an id that is not a UUID), `book_already_in_catalog`, `category_name_taken`, and `id_mismatch` (409; the last is JSON:API's rule for a `type` or `id` that does not match the address), `invalid_value` (422, one error per bad value, each with a pointer to it; a member the contract does not name is one of these). `detail` carries the domain's own message, which is written to be shown to a person. |
 | 8 | **Every endpoint requires the signed-in session.** There is one user. The shelf page stays public until sign-in exists (spec decision 20); from step 1e nothing is public. |
 | 9 | **`GET /books/{id}` needs a use case that does not exist yet** (`ShowBook`: find or `BookNotFound`). Step 1e adds it with the endpoint. |
 | 10 | **No separate OpenAPI linter for now.** `npm run contract:types` already parses the whole document and fails on a broken reference, and `composer ci:check` fails when the generated types are stale. Step 1e's contract tests check real responses against it. A linter (Redocly CLI or Spectral) can be added if those two leave a gap. |
@@ -62,9 +62,11 @@ List filters on `GET /books`: `filter[status]` (default `shelf`), `filter[catego
 
 ## Edge cases the contract settles
 
-- A `PATCH` that sends several parts and fails on one changes nothing. Step 1e validates every part before calling any use case, and step 1d wraps the calls in one transaction.
+- A `PATCH` that sends several parts and fails on one changes nothing. A missing category or a repeated ISBN can only be found inside a use case, so step 1e adds one `ChangeBook` use case that loads the book once, checks every part, applies them, and saves once ([#37](https://github.com/polarispixels/bathys/issues/37)).
 - `isbn: null` and `coverUrl: null` clear the value; leaving the member out leaves it alone.
-- Giving a book a category id that does not exist is 404, not 422: the value is well formed, the thing is missing.
+- Giving a book a category id that does not exist is 404, not 422: the value is well formed, the thing is missing. The error's pointer names the category, so a client can tell it from a missing book.
+- A filter naming a category that does not exist gives an empty list. A filter sent blank is ignored. Category order on a book carries no meaning.
+- `POST /categories` sends no `Location` header, because there is no address for one category to read.
 - A wanted book moved by `POST /books` keeps its own title and details; the response shows them, so a client can see that what it typed was not used.
 - An unknown filter value (a depth of 7, a status of "lent") is 422 with `source.parameter`.
 

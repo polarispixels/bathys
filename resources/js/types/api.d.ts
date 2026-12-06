@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * List the shelf or the wishlist
-         * @description Books of one status in title order, ignoring case. Filters combine with "and". The whole list is returned; there is no paging.
+         * @description Books of one status in title order, ignoring case. Filters combine with "and", and a filter sent blank is ignored. The whole list is returned; there is no paging, sorting, or `include`.
          */
         get: operations["listBooks"];
         put?: never;
@@ -33,7 +33,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description The resource's id. */
+                /** @description The resource's id. An id that is not a UUID is answered like a missing one, 404 `not_found`. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -82,7 +82,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description The resource's id. */
+                /** @description The resource's id. An id that is not a UUID is answered like a missing one, 404 `not_found`. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -164,7 +164,7 @@ export interface components {
         BookRelationships: {
             categories: components["schemas"]["CategoryLinkage"];
         };
-        /** @description The categories a book is in, by id. Fetch names from `/categories`. */
+        /** @description The categories a book is in, by id. Fetch names from `/categories`. The order carries no meaning. */
         CategoryLinkage: {
             data: components["schemas"]["CategoryIdentifier"][];
         };
@@ -174,7 +174,7 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
-        /** @description What a client sends to add a book. No id; the app assigns one. */
+        /** @description What a client sends to add a book. No id; the app assigns one. Depth and categories are set afterward, with a change. A member not named here is refused with 422. */
         NewBookDocument: {
             data: {
                 /** @constant */
@@ -188,14 +188,14 @@ export interface components {
                 };
             };
         };
-        /** @description What a client sends to change a book. Only the members sent are changed. */
+        /** @description What a client sends to change a book. Only the members sent are changed. A member not named here is refused with 422. */
         BookChangeDocument: {
             data: {
                 /** @constant */
                 type: "books";
                 /**
                  * Format: uuid
-                 * @description Must match the id in the address.
+                 * @description Must match the id in the address, or the answer is 409 `id_mismatch`.
                  */
                 id: string;
                 attributes?: {
@@ -221,11 +221,11 @@ export interface components {
         IsbnInput: string | null;
         /**
          * Format: uri
-         * @description An https address for the cover image, or null when the book has none. An http address is stored as https.
+         * @description An https address for the cover image, or null when the book has none. An http address is stored as https, and the limit is measured on the stored form.
          */
         CoverUrl: string | null;
         /**
-         * @description On the shelf (owned) or wanted.
+         * @description On the shelf (owned) or wanted. A book added without a status goes on the shelf.
          * @enum {string}
          */
         BookStatus: "shelf" | "wanted";
@@ -267,7 +267,7 @@ export interface components {
                 type: "categories";
                 /**
                  * Format: uuid
-                 * @description Must match the id in the address.
+                 * @description Must match the id in the address, or the answer is 409 `id_mismatch`.
                  */
                 id: string;
                 attributes: components["schemas"]["CategoryAttributes"];
@@ -297,7 +297,7 @@ export interface components {
             /** @description The HTTP status as text, for example "422". */
             status: string;
             /** @enum {string} */
-            code: "unauthenticated" | "not_found" | "book_already_in_catalog" | "category_name_taken" | "invalid_value";
+            code: "unauthenticated" | "id_mismatch" | "not_found" | "book_already_in_catalog" | "category_name_taken" | "invalid_value";
             /** @description A short name for the kind of problem. */
             title: string;
             /** @description What went wrong, in plain words, fit to show a person. */
@@ -327,7 +327,7 @@ export interface components {
                 "application/vnd.api+json": components["schemas"]["ErrorDocument"];
             };
         };
-        /** @description There is no such book or category. Also returned when a book is given a category that does not exist. */
+        /** @description There is no such book or category. When a book is given a category that does not exist, the error's `source.pointer` names it (for example `/data/relationships/categories/data/1`); with no pointer, the resource in the address is the one missing. */
         NotFound: {
             headers: {
                 [name: string]: unknown;
@@ -336,7 +336,7 @@ export interface components {
                 "application/vnd.api+json": components["schemas"]["ErrorDocument"];
             };
         };
-        /** @description The catalog already holds this. Code `book_already_in_catalog` (the error's `meta.existingBookId` names the book already there) or `category_name_taken`. */
+        /** @description The catalog already holds this: code `book_already_in_catalog` (the error's `meta.existingBookId` names the book already there) or `category_name_taken`. Also, as JSON:API requires, a request whose `type` is wrong or whose `id` differs from the address: code `id_mismatch`. */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -345,7 +345,7 @@ export interface components {
                 "application/vnd.api+json": components["schemas"]["ErrorDocument"];
             };
         };
-        /** @description A value broke a rule (a blank title, a wrong ISBN check digit, a depth of 7). One error per value, each pointing at it. */
+        /** @description A value broke a rule (a blank title, a wrong ISBN check digit, a depth of 7), or the request holds a member this contract does not name. One error per value, each pointing at it. */
         Invalid: {
             headers: {
                 [name: string]: unknown;
@@ -356,7 +356,7 @@ export interface components {
         };
     };
     parameters: {
-        /** @description The resource's id. */
+        /** @description The resource's id. An id that is not a UUID is answered like a missing one, 404 `not_found`. */
         Id: string;
     };
     requestBodies: never;
@@ -370,7 +370,7 @@ export interface operations {
             query?: {
                 /** @description Which list. Defaults to the shelf. */
                 "filter[status]"?: components["schemas"]["BookStatus"];
-                /** @description Only books in this category. */
+                /** @description Only books in this category. An id no category has gives an empty list, not an error. */
                 "filter[category]"?: string;
                 /** @description Only books at this depth. */
                 "filter[depth]"?: components["schemas"]["DepthValue"];
@@ -441,7 +441,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The resource's id. */
+                /** @description The resource's id. An id that is not a UUID is answered like a missing one, 404 `not_found`. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -466,7 +466,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The resource's id. */
+                /** @description The resource's id. An id that is not a UUID is answered like a missing one, 404 `not_found`. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -489,7 +489,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The resource's id. */
+                /** @description The resource's id. An id that is not a UUID is answered like a missing one, 404 `not_found`. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -552,8 +552,6 @@ export interface operations {
             /** @description The category was added. */
             201: {
                 headers: {
-                    /** @description The new category's address. */
-                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -570,7 +568,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The resource's id. */
+                /** @description The resource's id. An id that is not a UUID is answered like a missing one, 404 `not_found`. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
@@ -593,7 +591,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The resource's id. */
+                /** @description The resource's id. An id that is not a UUID is answered like a missing one, 404 `not_found`. */
                 id: components["parameters"]["Id"];
             };
             cookie?: never;
