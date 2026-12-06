@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Resources\BookResource;
 use App\Http\Resources\CategoryResource;
+use App\Http\Resources\DepthLevelResource;
 use Bathys\Application\ListBooks;
 use Bathys\Application\ListCategories;
+use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Book\Status;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,6 +26,8 @@ final class ShelfController
             'books' => ['data' => BookResource::collection($listBooks->execute(Status::OnShelf))->resolve()],
             // Every category, in name order. The page filters in the browser from these and each book's links.
             'categories' => ['data' => CategoryResource::collection($listCategories->execute())->resolve()],
+            // Each row names its book's depth from these, so the words come from the server.
+            'depthLevels' => ['data' => DepthLevelResource::collection(Depth::cases())->resolve()],
         ]);
     }
 }

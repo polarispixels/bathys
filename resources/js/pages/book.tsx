@@ -1,5 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import BookCover from '@/components/book-cover';
+import DepthPicker from '@/components/depth-picker';
 import SiteFooter from '@/components/site-footer';
 import { home } from '@/routes';
 import type { components } from '@/types/api';
@@ -8,13 +9,20 @@ type Props = {
     book: components['schemas']['BookDocument'];
     categories: components['schemas']['CategoryCollection'];
     depthLevel: { data: components['schemas']['DepthLevelResource'] };
+    depthLevels: components['schemas']['DepthLevelCollection'];
 };
 
 // The reader's own time zone, so "added" is the day it was for them. Pages
 // are rendered in the browser only, so there is no server copy to disagree.
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' });
 
-export default function Book({ book, categories, depthLevel }: Props) {
+export default function Book({
+    book,
+    categories,
+    depthLevel,
+    depthLevels,
+}: Props) {
+    const { auth } = usePage().props;
     const { title, authors, isbn, coverUrl, status, summary, addedAt } =
         book.data.attributes;
     const level = depthLevel.data.attributes;
@@ -58,14 +66,22 @@ export default function Book({ book, categories, depthLevel }: Props) {
                                 {authors.join(', ')}
                             </p>
                         )}
-                        <div className="mt-6">
-                            <p className="font-serif text-xl font-medium">
-                                {level.label}
-                            </p>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                {level.description}
-                            </p>
-                        </div>
+                        {auth.user ? (
+                            <DepthPicker
+                                bookId={book.data.id}
+                                levels={depthLevels}
+                                current={level.value}
+                            />
+                        ) : (
+                            <div className="mt-6">
+                                <p className="font-serif text-xl font-medium">
+                                    {level.label}
+                                </p>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    {level.description}
+                                </p>
+                            </div>
+                        )}
                         {summary && (
                             <div className="mt-6">
                                 {/* Shown as text: React escapes it, and the line breaks are kept. */}

@@ -260,7 +260,7 @@ None at the moment. New questions are added here as they come up.
 
 ## Next Step
 
-Setting a book's depth from its page, then the screens that change the catalog (add, edit, categories, summaries), which need the parked sign-in work (step 1e, part two) shipped first. See [`roadmap.md`](roadmap.md).
+The screens that change the catalog (add, edit, categories, summaries) and the wishlist page. Sign-in is in place, and depth can be set from a book's page. See [`roadmap.md`](roadmap.md).
 
 ---
 

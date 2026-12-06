@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\SignInLinkController;
 use App\Http\Controllers\DocsController;
 use App\Http\Controllers\Web\BookPageController;
+use App\Http\Controllers\Web\SetBookDepthController;
 use App\Http\Controllers\Web\ShelfController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -13,6 +14,7 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', ShelfController::class)->middleware('throttle:60,1')->name('home');
 Route::get('books/{id}', BookPageController::class)->whereUuid('id')->middleware('throttle:60,1')->name('books.show');
+Route::put('books/{id}/depth', SetBookDepthController::class)->whereUuid('id')->middleware(['auth', 'throttle:60,1'])->name('books.depth.update');
 
 // One-time sign-in link. Reachable by a guest and by a signed-in user (a stale
 // session is a normal reason to ask for one), so no `guest` middleware.

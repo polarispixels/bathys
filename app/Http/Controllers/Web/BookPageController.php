@@ -11,6 +11,7 @@ use Bathys\Application\BookNotFound;
 use Bathys\Application\ListCategories;
 use Bathys\Application\ShowBook;
 use Bathys\Domain\Book\BookId;
+use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Category\Category;
 use Bathys\Domain\Category\CategoryId;
 use Inertia\Inertia;
@@ -18,7 +19,7 @@ use Inertia\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * One book's page. The three props go through the same resources the API
+ * One book's page. The four props go through the same resources the API
  * uses (ADR-0008), so the contract covers what this page receives.
  */
 final class BookPageController
@@ -43,6 +44,8 @@ final class BookPageController
             'book' => ['data' => (new BookResource($book))->resolve()],
             'categories' => ['data' => CategoryResource::collection($categories)->resolve()],
             'depthLevel' => ['data' => (new DepthLevelResource($book->depth()))->resolve()],
+            // All six, so the picker shows every level; the same data the API's depth-levels endpoint serves.
+            'depthLevels' => ['data' => DepthLevelResource::collection(Depth::cases())->resolve()],
         ]);
     }
 }
