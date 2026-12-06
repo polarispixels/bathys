@@ -78,12 +78,12 @@ it('keeps the first eight and does not duplicate the six that overlap', function
     }
 });
 
-it('adds every book with no ISBN, no cover of its own (the cover migration adds some), depth 0, no categories, on the shelf', function () {
+it('adds every book with no ISBN, no cover of its own (the cover migration adds some), depth 0, on the shelf, and one or two categories (the categories migration adds them)', function () {
     foreach (shelfBooks() as $book) {
         expect($book->isbn())->toBeNull()
             ->and($book->coverUrl()?->toString() ?? 'https://bathys.polarispixels.com/covers/')->toStartWith('https://bathys.polarispixels.com/covers/')
             ->and($book->depth()->value)->toBe(0)
-            ->and($book->categoryIds())->toBe([])
+            ->and(count($book->categoryIds()))->toBeBetween(1, 2)
             ->and($book->status())->toBe(Status::OnShelf);
     }
 });

@@ -44,6 +44,8 @@ it('refuses a repeat on the real database', function () {
 });
 
 it('removes a category and keeps its books, on the real database', function () {
+    // The first categories come from a migration; this test starts from none.
+    DB::table('categories')->delete();
     $category = app(AddCategory::class)->execute(CategoryName::fromString('Strategy'));
     $one = app(AddBook::class)->execute(Title::fromString('One'))->book();
     $two = app(AddBook::class)->execute(Title::fromString('Two'))->book();
@@ -67,7 +69,7 @@ it('keeps a depth set on a book, on the real database', function () {
     expect($listed->depth())->toBe(Depth::ReadSyntopically);
 });
 
-it('leaves the seeded books as they were, except for the covers the cover migration attaches', function () {
+it('leaves the seeded books as they were, except for the covers, categories, and summaries the later migrations attach', function () {
     $shelf = app(ListBooks::class)->execute(Status::OnShelf);
 
     expect($shelf)->toHaveCount(49);
@@ -75,6 +77,6 @@ it('leaves the seeded books as they were, except for the covers the cover migrat
         expect($book->isbn())->toBeNull()
             ->and($book->coverUrl()?->toString() ?? 'https://bathys.polarispixels.com/covers/')->toStartWith('https://bathys.polarispixels.com/covers/')
             ->and($book->depth())->toBe(Depth::NotYetRead)
-            ->and($book->categoryIds())->toBe([]);
+            ->and(count($book->categoryIds()))->toBeBetween(1, 2);
     }
 });
