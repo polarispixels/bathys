@@ -7,8 +7,12 @@ namespace Tests\Shared;
 use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\Book;
 use Bathys\Domain\Book\BookId;
+use Bathys\Domain\Book\CoverUrl;
+use Bathys\Domain\Book\Depth;
+use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Title;
+use Bathys\Domain\Category\CategoryId;
 use Bathys\Ports\BookRepository;
 
 /**
@@ -20,6 +24,9 @@ use Bathys\Ports\BookRepository;
 trait BookRepositoryContract
 {
     abstract protected function makeRepository(): BookRepository;
+
+    /** A real database refuses a link to a category that is not stored; the in-memory double does not care. */
+    abstract protected function ensureCategoryExists(CategoryId $id): void;
 
     public function test_a_saved_shelf_book_is_listed_with_every_field_intact(): void
     {
@@ -155,5 +162,118 @@ trait BookRepositoryContract
         $repository->save(Book::add(BookId::fromString('00000000-0000-7000-8000-0000000000ae'), Title::fromString('Dune'), $at));
 
         $this->assertCount(2, $repository->all());
+    }
+
+    public function test_isbn_cover_and_depth_survive_a_save(): void
+    {
+        $repository = $this->makeRepository();
+        $id = BookId::fromString('00000000-0000-7000-8000-0000000000c1');
+        $book = Book::add($id, Title::fromString('Dune'), new \DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+        $book->assignIsbn(Isbn::fromString('9780306406157'));
+        $book->changeCover(CoverUrl::fromString('https://covers.openlibrary.org/b/id/1-L.jpg'));
+        $book->setDepth(Depth::ReadAnalytically);
+        $repository->save($book);
+
+        $found = $repository->find($id);
+
+        $this->assertNotNull($found);
+        $this->assertSame('9780306406157', $found->isbn()?->toString());
+        $this->assertSame('https://covers.openlibrary.org/b/id/1-L.jpg', $found->coverUrl()?->toString());
+        $this->assertSame(Depth::ReadAnalytically, $found->depth());
+    }
+
+    public function test_clearing_the_isbn_and_cover_survives_a_save(): void
+    {
+        $repository = $this->makeRepository();
+        $id = BookId::fromString('00000000-0000-7000-8000-0000000000c2');
+        $book = Book::add($id, Title::fromString('Dune'), new \DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+        $book->assignIsbn(Isbn::fromString('9780306406157'));
+        $book->changeCover(CoverUrl::fromString('https://covers.openlibrary.org/b/id/1-L.jpg'));
+        $repository->save($book);
+
+        $book->assignIsbn(null);
+        $book->changeCover(null);
+        $repository->save($book);
+
+        $found = $repository->find($id);
+        $this->assertNotNull($found);
+        $this->assertNull($found->isbn());
+        $this->assertNull($found->coverUrl());
+    }
+
+    public function test_a_books_categories_survive_a_save(): void
+    {
+        $repository = $this->makeRepository();
+        $id = BookId::fromString('00000000-0000-7000-8000-0000000000c3');
+        $first = CategoryId::fromString('00000000-0000-7000-8000-0000000000d1');
+        $second = CategoryId::fromString('00000000-0000-7000-8000-0000000000d2');
+        $this->ensureCategoryExists($first);
+        $this->ensureCategoryExists($second);
+        $book = Book::add($id, Title::fromString('Dune'), new \DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+        $book->categorize($second);
+        $book->categorize($first);
+        $repository->save($book);
+
+        $found = $repository->find($id);
+
+        $this->assertNotNull($found);
+        $this->assertSame([$first->toString(), $second->toString()], self::sortedIds($found));
+    }
+
+    public function test_taking_a_book_out_of_a_category_survives_a_save(): void
+    {
+        $repository = $this->makeRepository();
+        $id = BookId::fromString('00000000-0000-7000-8000-0000000000c4');
+        $first = CategoryId::fromString('00000000-0000-7000-8000-0000000000d1');
+        $second = CategoryId::fromString('00000000-0000-7000-8000-0000000000d2');
+        $this->ensureCategoryExists($first);
+        $this->ensureCategoryExists($second);
+        $book = Book::add($id, Title::fromString('Dune'), new \DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+        $book->categorize($first);
+        $book->categorize($second);
+        $repository->save($book);
+
+        $book->uncategorize($first);
+        $repository->save($book);
+
+        $found = $repository->find($id);
+        $this->assertNotNull($found);
+        $this->assertSame([$second->toString()], self::sortedIds($found));
+    }
+
+    public function test_all_returns_each_book_with_its_own_categories(): void
+    {
+        $repository = $this->makeRepository();
+        $at = new \DateTimeImmutable('2026-11-07T15:04:05+00:00');
+        $first = CategoryId::fromString('00000000-0000-7000-8000-0000000000d1');
+        $second = CategoryId::fromString('00000000-0000-7000-8000-0000000000d2');
+        $this->ensureCategoryExists($first);
+        $this->ensureCategoryExists($second);
+        $a = Book::add(BookId::fromString('00000000-0000-7000-8000-0000000000c5'), Title::fromString('A'), $at);
+        $a->categorize($first);
+        $b = Book::add(BookId::fromString('00000000-0000-7000-8000-0000000000c6'), Title::fromString('B'), $at);
+        $b->categorize($second);
+        $c = Book::add(BookId::fromString('00000000-0000-7000-8000-0000000000c7'), Title::fromString('C'), $at);
+        $repository->save($a);
+        $repository->save($b);
+        $repository->save($c);
+
+        $byTitle = [];
+        foreach ($repository->all() as $book) {
+            $byTitle[$book->title()->toString()] = self::sortedIds($book);
+        }
+
+        $this->assertSame([$first->toString()], $byTitle['A']);
+        $this->assertSame([$second->toString()], $byTitle['B']);
+        $this->assertSame([], $byTitle['C']);
+    }
+
+    /** @return list<string> */
+    private static function sortedIds(Book $book): array
+    {
+        $ids = array_map(static fn (CategoryId $id): string => $id->toString(), $book->categoryIds());
+        sort($ids);
+
+        return $ids;
     }
 }

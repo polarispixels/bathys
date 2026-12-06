@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -18,6 +20,10 @@ use Illuminate\Support\Carbon;
  * @property list<string> $authors
  * @property string $status
  * @property \DateTimeImmutable $added_at
+ * @property string|null $isbn
+ * @property string|null $cover_url
+ * @property int $depth
+ * @property Collection<int, CategoryRecord> $categories
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -29,7 +35,7 @@ final class BookRecord extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['id', 'title', 'authors', 'status', 'added_at'];
+    protected $fillable = ['id', 'title', 'authors', 'status', 'added_at', 'isbn', 'cover_url', 'depth'];
 
     // Writing the UTC offset ("+00:00") with every timestamp keeps the stored
     // instant independent of the database session's time zone.
@@ -43,6 +49,13 @@ final class BookRecord extends Model
         return [
             'authors' => 'array',
             'added_at' => 'immutable_datetime',
+            'depth' => 'integer',
         ];
+    }
+
+    /** @return BelongsToMany<CategoryRecord, $this> */
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(CategoryRecord::class, 'book_category', 'book_id', 'category_id');
     }
 }

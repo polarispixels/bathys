@@ -26,7 +26,8 @@ arch('the core declares strict types')
 
 arch('only the persistence adapter, factories, and seeders use the record models')
     ->expect(['App\Models\BookRecord', 'App\Models\CategoryRecord'])
-    ->toOnlyBeUsedIn(['App\Adapters\Persistence', 'Database\Factories', 'Database\Seeders']);
+    // BookRecord itself may name CategoryRecord: it owns the categories() relationship.
+    ->toOnlyBeUsedIn(['App\Adapters\Persistence', 'App\Models\BookRecord', 'Database\Factories', 'Database\Seeders']);
 
 arch('controllers call use cases, never repositories, adapters, or records')
     ->expect('App\Http\Controllers')
