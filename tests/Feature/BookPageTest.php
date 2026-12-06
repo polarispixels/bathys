@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\BookRecord;
+use Bathys\Application\AddBook;
+use Bathys\Application\AddCategory;
+use Bathys\Application\CategorizeBook;
+use Bathys\Application\SetDepth;
+use Bathys\Domain\Book\Author;
+use Bathys\Domain\Book\CoverUrl;
+use Bathys\Domain\Book\Depth;
+use Bathys\Domain\Book\Isbn;
+use Bathys\Domain\Book\Status;
+use Bathys\Domain\Book\Title;
+use Bathys\Domain\Category\CategoryName;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\Contract;
+use Tests\TestCase;
+
+uses(TestCase::class, RefreshDatabase::class);
+
+beforeEach(function () {
+    // The seed migration puts eight books in the table, outside the test transaction.
+    BookRecord::query()->delete();
+});
+
+it('renders a full book with props in the contract shapes', function () {
+    $book = app(AddBook::class)->execute(
+        Title::fromString('Walden'),
+        [Author::fromString('Henry David Thoreau')],
+        Status::OnShelf,
+        Isbn::fromString('9780691096100'),
+        CoverUrl::fromString('https://covers.openlibrary.org/b/id/1-L.jpg'),
+    )->book();
+    $nature = app(AddCategory::class)->execute(CategoryName::fromString('Nature'));
+    app(CategorizeBook::class)->execute($book->id(), $nature->id());
+    app(SetDepth::class)->execute($book->id(), Depth::ReadAnalytically);
+
+    $this->get('/books/'.$book->id()->toString())->assertOk()->assertInertia(function (Assert $page) use ($book) {
+        $page->component('book')
+            ->where('book.data.id', $book->id()->toString())
+            ->where('book.data.attributes.title', 'Walden')
+            ->where('book.data.attributes.isbn', '9780691096100')
+            ->where('depthLevel.data.attributes.value', Depth::ReadAnalytically->value)
+            ->where('depthLevel.data.attributes.label', Depth::ReadAnalytically->label())
+            ->has('categories.data', 1)
+            ->where('categories.data.0.attributes.name', 'Nature');
+
+        $props = $page->toArray()['props'];
+        Contract::assertMatchesSchema($props['book'], 'BookDocument');
+        Contract::assertMatchesSchema($props['categories'], 'CategoryCollection');
+        Contract::assertMatchesSchema($props['depthLevel']['data'], 'DepthLevelResource');
+    });
+});
+
+it('passes only the categories the book is in, by name', function () {
+    $book = app(AddBook::class)->execute(Title::fromString('Walden'))->book();
+    $add = app(AddCategory::class);
+    $zoology = $add->execute(CategoryName::fromString('Zoology'));
+    $nature = $add->execute(CategoryName::fromString('Nature'));
+    $add->execute(CategoryName::fromString('Economics'));
+    app(CategorizeBook::class)->execute($book->id(), $zoology->id());
+    app(CategorizeBook::class)->execute($book->id(), $nature->id());
+
+    $this->get('/books/'.$book->id()->toString())->assertInertia(fn (Assert $page) => $page
+        ->has('categories.data', 2)
+        ->where('categories.data.0.attributes.name', 'Nature')
+        ->where('categories.data.1.attributes.name', 'Zoology'));
+});
+
+it('renders a book that has only a title', function () {
+    $book = app(AddBook::class)->execute(Title::fromString('Walden'))->book();
+
+    $this->get('/books/'.$book->id()->toString())->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('book')
+        ->where('book.data.attributes.isbn', null)
+        ->where('book.data.attributes.coverUrl', null)
+        ->where('book.data.attributes.authors', [])
+        ->where('book.data.attributes.depth', 0)
+        ->where('depthLevel.data.attributes.value', 0)
+        ->has('categories.data', 0));
+});
+
+it('renders a wanted book', function () {
+    $book = app(AddBook::class)->execute(Title::fromString('Emma'), [], Status::Wanted)->book();
+
+    $this->get('/books/'.$book->id()->toString())->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('book.data.attributes.status', 'wanted'));
+});
+
+it('answers 404 for an unknown id', function () {
+    $this->get('/books/0199a000-0000-7000-8000-000000000001')->assertNotFound();
+});
+
+it('answers 404 for a malformed id', function () {
+    $this->get('/books/not-a-uuid')->assertNotFound();
+});
+
+it('rate limits the book page', function () {
+    $book = app(AddBook::class)->execute(Title::fromString('Walden'))->book();
+
+    $this->get('/books/'.$book->id()->toString())->assertHeader('X-RateLimit-Limit', '60');
+});

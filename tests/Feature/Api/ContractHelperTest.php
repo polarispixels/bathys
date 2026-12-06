@@ -108,3 +108,22 @@ it('rejects an operation id the contract does not have', function () {
     expect(fn () => Contract::assertResponseMatches(contractHelperResponse(200, []), 'nope'))
         ->toThrow(AssertionFailedError::class, 'nope');
 });
+
+it('checks a bare value against a named schema', function () {
+    Contract::assertMatchesSchema(contractHelperBook()['data'], 'BookResource');
+    Contract::assertMatchesSchema(contractHelperBook(), 'BookDocument');
+    $this->addToAssertionCount(1);
+});
+
+it('rejects a value missing a required member of a named schema', function () {
+    $body = contractHelperBook();
+    unset($body['data']['attributes']['depth']);
+
+    expect(fn () => Contract::assertMatchesSchema($body, 'BookDocument'))
+        ->toThrow(AssertionFailedError::class, 'depth');
+});
+
+it('rejects a schema name the contract does not have', function () {
+    expect(fn () => Contract::assertMatchesSchema([], 'NoSuchSchema'))
+        ->toThrow(AssertionFailedError::class, 'NoSuchSchema');
+});

@@ -29,6 +29,9 @@ it('rejects anything that is not a web address for an image host', fn (string $b
         "https://example.com/\u{202E}gpj.exe",
         "https://ex\u{00AD}ample.com/x.jpg",
         'https://пример.com/x.jpg',
+        'https://169.254.169.254\\.example.com/x',
+        'https://example.com/a\\b.jpg',
+        'https://example.com/a^b.jpg',
     ])
     ->throws(InvalidCoverUrl::class);
 
