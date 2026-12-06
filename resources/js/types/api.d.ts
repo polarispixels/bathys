@@ -299,8 +299,11 @@ export interface components {
         Error: {
             /** @description The HTTP status as text, for example "422". */
             status: string;
-            /** @enum {string} */
-            code: "unauthenticated" | "id_mismatch" | "server_error" | "rate_limited" | "not_found" | "book_already_in_catalog" | "category_name_taken" | "invalid_value";
+            /**
+             * @description A stable word for the kind of problem. `request_refused` covers any refusal this contract does not name (a body that is too large, a forbidden action); the HTTP status says which.
+             * @enum {string}
+             */
+            code: "unauthenticated" | "id_mismatch" | "server_error" | "rate_limited" | "request_refused" | "not_found" | "book_already_in_catalog" | "category_name_taken" | "invalid_value";
             /** @description A short name for the kind of problem. */
             title: string;
             /** @description What went wrong, in plain words, fit to show a person. */
