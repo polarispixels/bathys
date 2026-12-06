@@ -17,7 +17,7 @@ it('adds a book on the shelf with an id from the generator and the clock time', 
         ->and($book->addedAt()->format(DATE_ATOM))->toBe('2026-11-07T15:04:05+00:00')
         ->and($book->isOnShelf())->toBeTrue()
         ->and($book->authors())->toHaveCount(1)
-        ->and($repo->onShelf())->toHaveCount(1);
+        ->and($repo->all())->toHaveCount(1);
 });
 
 it('adds a book with no authors', function () {
@@ -25,5 +25,5 @@ it('adds a book with no authors', function () {
     $clock = new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00'));
     $book = (new AddBook($repo, new SequentialIdGenerator, $clock))->execute(Title::fromString('Dune'));
     expect($book->authors())->toBe([])
-        ->and($repo->onShelf())->toHaveCount(1);
+        ->and($repo->all())->toHaveCount(1);
 });

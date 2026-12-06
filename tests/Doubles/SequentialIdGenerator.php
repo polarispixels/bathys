@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Doubles;
 
 use Bathys\Domain\Book\BookId;
+use Bathys\Domain\Category\CategoryId;
 use Bathys\Ports\IdGenerator;
 
 /**
@@ -16,10 +17,20 @@ final class SequentialIdGenerator implements IdGenerator
 {
     private int $counter = 0;
 
+    private int $categoryCounter = 0;
+
     public function nextBookId(): BookId
     {
         $this->counter++;
 
         return BookId::fromString(sprintf('00000000-0000-7000-8000-%012d', $this->counter));
+    }
+
+    /** Categories count separately from books, so adding one never shifts a book's id. */
+    public function nextCategoryId(): CategoryId
+    {
+        $this->categoryCounter++;
+
+        return CategoryId::fromString(sprintf('00000000-0000-7000-9000-%012d', $this->categoryCounter));
     }
 }

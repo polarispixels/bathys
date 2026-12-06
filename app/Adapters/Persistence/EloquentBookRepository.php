@@ -6,6 +6,7 @@ namespace App\Adapters\Persistence;
 
 use App\Models\BookRecord;
 use Bathys\Domain\Book\Book;
+use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\Status;
 use Bathys\Ports\BookRepository;
 
@@ -24,6 +25,28 @@ final class EloquentBookRepository implements BookRepository
         $record = BookRecord::query()->find($id) ?? new BookRecord(['id' => $id]);
 
         $this->mapper->fill($record, $book)->save();
+    }
+
+    public function find(BookId $id): ?Book
+    {
+        $record = BookRecord::query()->find($id->toString());
+
+        return $record === null ? null : $this->mapper->toDomain($record);
+    }
+
+    public function remove(BookId $id): void
+    {
+        BookRecord::query()->whereKey($id->toString())->delete();
+    }
+
+    public function all(): array
+    {
+        return array_values(
+            BookRecord::query()
+                ->get()
+                ->map(fn (BookRecord $record): Book => $this->mapper->toDomain($record))
+                ->all(),
+        );
     }
 
     public function onShelf(): array

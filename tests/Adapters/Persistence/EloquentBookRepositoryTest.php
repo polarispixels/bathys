@@ -50,7 +50,7 @@ final class EloquentBookRepositoryTest extends TestCase
             $at,
         ));
 
-        $listed = $repository->onShelf();
+        $listed = $repository->all();
 
         $this->assertCount(1, $listed);
         $this->assertSame($at->getTimestamp(), $listed[0]->addedAt()->getTimestamp());
