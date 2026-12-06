@@ -41,11 +41,11 @@
 - Contract: `summary` in the Book attributes schema, `type: [string, 'null']`, `maxLength: 2000`, in `required`; not added to any request body. `info.version` 0.4.0.
 - `books.summary` text nullable.
 
-- [ ] Tests: `SummaryTest` (trims, refuses empty, refuses 2001 characters, accepts 2000, refuses a control character, keeps a line break, keeps `<b>` unchanged); a `Book` test for `summarize` and clearing; `test_a_summary_survives_a_save` and `test_clearing_a_summary_survives_a_save` in `BookRepositoryContract`; the resource and contract tests show `summary` (null and set).
-- [ ] Run the Core and Adapters suites. Expected: FAIL.
-- [ ] Contract, generated types, domain, migration, record, mapper, resource.
-- [ ] `composer ci:check`. Expected: PASS.
-- [ ] Commit `feat(catalog): a book carries a summary`.
+- [x] Tests: `SummaryTest` (trims, refuses empty, refuses 2001 characters, accepts 2000, refuses a control character, keeps a line break, keeps `<b>` unchanged); a `Book` test for `summarize` and clearing; `test_a_summary_survives_a_save` and `test_clearing_a_summary_survives_a_save` in `BookRepositoryContract`; the resource and contract tests show `summary` (null and set).
+- [x] Run the Core and Adapters suites. Expected: FAIL.
+- [x] Contract, generated types, domain, migration, record, mapper, resource.
+- [x] `composer ci:check`. Expected: PASS.
+- [x] Commit `feat(catalog): a book carries a summary`.
 
 ### Task 2: Load the approved categories and summaries
 
@@ -57,11 +57,11 @@
 
 The data is the approved table (49 entries: title, one or two category names, a summary or null), copied exactly into a private constant with single-quoted strings.
 
-- [ ] Tests: after migrations there are 14 categories with the names in the design, 56 links, 41 books with a summary and 8 without; every book is in one or two categories; every book loads through `ListBooks`, so every summary passes `Summary`; `The $100 Startup` is in `Entrepreneurship`; `up()` again changes nothing; a category named `technology` created first is reused (still 14, one named `technology`); a book given its own summary and an extra category first keeps both; no column of `books` other than `summary` and `updated_at` changes.
-- [ ] Run. Expected: FAIL.
-- [ ] Implement: category ids are UUID v7; names matched with `lower(trim(name)) = lower(?)`; titles with `lower(trim(title)) = lower(?)`; links inserted with `insertOrIgnore`; summaries set only `whereNull('summary')`.
-- [ ] `composer ci:check`. Expected: PASS.
-- [ ] Commit `feat(data): the first categories and summaries`.
+- [x] Tests: after migrations there are 14 categories with the names in the design, 56 links, 41 books with a summary and 8 without; every book is in one or two categories; every book loads through `ListBooks`, so every summary passes `Summary`; `The $100 Startup` is in `Entrepreneurship`; `up()` again changes nothing; a category named `technology` created first is reused (still 14, one named `technology`); a book given its own summary and an extra category first keeps both; no column of `books` other than `summary` and `updated_at` changes.
+- [x] Run. Expected: FAIL.
+- [x] Implement: category ids are UUID v7; names matched with `lower(trim(name)) = lower(?)`; titles with `lower(trim(title)) = lower(?)`; links inserted with `insertOrIgnore`; summaries set only `whereNull('summary')`.
+- [x] `composer ci:check`. Expected: PASS.
+- [x] Commit `feat(data): the first categories and summaries`.
 
 ### Task 3: The shelf filter and the summary on the page
 
@@ -71,12 +71,12 @@ The data is the approved table (49 entries: title, one or two category names, a 
 
 **Interfaces:** `ShelfController` adds prop `categories` (`ListCategories` through `CategoryResource`, same shape the book page uses), checked against the contract in the test.
 
-- [ ] Tests: the shelf page has a `categories` prop matching the contract schema with 14 entries; the book page's `book` prop carries `summary`.
-- [ ] Shelf: chips ("All" first, then categories by name, each with its count) as buttons with `aria-pressed`, wrapping on a phone; the list shows books in the chosen category; a line says how many are shown; an empty result says so; each row lists its category names in small type. The choice lives in `?category=<id>` (read on load, written with `history.replaceState` or Inertia's equivalent without a server visit); an unknown id means all.
-- [ ] Book page: the summary as a paragraph with "Summary drafted by Claude." in small muted type under it; nothing when there is none. Each category name links to `/?category=<id>`.
-- [ ] `npm run build`; open both pages on a local server and confirm the data is there.
-- [ ] `composer ci:check`. Expected: PASS.
-- [ ] Commit `feat(web): filter the shelf by category, and a summary on each book's page`.
+- [x] Tests: the shelf page has a `categories` prop matching the contract schema with 14 entries; the book page's `book` prop carries `summary`.
+- [x] Shelf: chips ("All" first, then categories by name, each with its count) as buttons with `aria-pressed`, wrapping on a phone; the list shows books in the chosen category; a line says how many are shown; an empty result says so; each row lists its category names in small type. The choice lives in `?category=<id>` (read on load, written with `history.replaceState` or Inertia's equivalent without a server visit); an unknown id means all.
+- [x] Book page: the summary as a paragraph with "Summary drafted by Claude." in small muted type under it; nothing when there is none. Each category name links to `/?category=<id>`.
+- [x] `npm run build`; open both pages on a local server and confirm the data is there.
+- [x] `composer ci:check`. Expected: PASS.
+- [x] Commit `feat(web): filter the shelf by category, and a summary on each book's page`.
 
 ### Task 4: Review and release (top-level session)
 

@@ -15,7 +15,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' });
 
 export default function Book({ book, categories, depthLevel }: Props) {
     const { appVersion } = usePage().props;
-    const { title, authors, isbn, coverUrl, status, addedAt } =
+    const { title, authors, isbn, coverUrl, status, summary, addedAt } =
         book.data.attributes;
     const level = depthLevel.data.attributes;
     const added = new Date(addedAt);
@@ -66,14 +66,31 @@ export default function Book({ book, categories, depthLevel }: Props) {
                                 {level.description}
                             </p>
                         </div>
+                        {summary && (
+                            <div className="mt-6">
+                                {/* Shown as text: React escapes it, and the line breaks are kept. */}
+                                <p className="font-serif text-lg leading-snug text-pretty whitespace-pre-line">
+                                    {summary}
+                                </p>
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    Summary drafted by Claude.
+                                </p>
+                            </div>
+                        )}
                         {categories.data.length > 0 && (
                             <ul className="mt-6 flex flex-wrap gap-2">
                                 {categories.data.map((category) => (
-                                    <li
-                                        key={category.id}
-                                        className="border border-border px-2 py-0.5 text-xs text-muted-foreground"
-                                    >
-                                        {category.attributes.name}
+                                    <li key={category.id}>
+                                        <Link
+                                            href={home({
+                                                query: {
+                                                    category: category.id,
+                                                },
+                                            })}
+                                            className="inline-block border border-border px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                        >
+                                            {category.attributes.name}
+                                        </Link>
                                     </li>
                                 ))}
                             </ul>

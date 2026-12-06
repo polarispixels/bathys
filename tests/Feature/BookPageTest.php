@@ -15,6 +15,7 @@ use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryName;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\Contract;
 use Tests\TestCase;
@@ -79,8 +80,21 @@ it('renders a book that has only a title', function () {
         ->where('book.data.attributes.coverUrl', null)
         ->where('book.data.attributes.authors', [])
         ->where('book.data.attributes.depth', 0)
+        ->where('book.data.attributes.summary', null)
         ->where('depthLevel.data.attributes.value', 0)
         ->has('categories.data', 0));
+});
+
+it('passes the summary as plain text, markup and all, in the contract shape', function () {
+    $book = app(AddBook::class)->execute(Title::fromString('Walden'))->book();
+    $text = "A year at the pond.\nUses <b>bold</b> & \"quotes\".";
+    DB::table('books')->where('id', $book->id()->toString())->update(['summary' => $text]);
+
+    $this->get('/books/'.$book->id()->toString())->assertOk()->assertInertia(function (Assert $page) use ($text) {
+        $page->where('book.data.attributes.summary', $text);
+
+        Contract::assertMatchesSchema($page->toArray()['props']['book'], 'BookDocument');
+    });
 });
 
 it('renders a wanted book', function () {

@@ -1,14 +1,64 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import BookCover from '@/components/book-cover';
+import CategoryChips from '@/components/category-chips';
+import type { Chip } from '@/components/category-chips';
 import { show } from '@/routes/books';
 import type { components } from '@/types/api';
 
 type Props = {
     books: components['schemas']['BookCollection'];
+    categories: components['schemas']['CategoryCollection'];
 };
 
-export default function Shelf({ books }: Props) {
-    const { appVersion } = usePage().props;
+export default function Shelf({ books, categories }: Props) {
+    const page = usePage();
+    const { appVersion } = page.props;
+    const pageUrl = page.url;
+
+    // The address is the one source of truth, so the first render (and the
+    // back button from a book page) shows the same filtered list. An id that
+    // matches no category means "all", never an empty page.
+    const wanted = new URLSearchParams(pageUrl.split('?')[1] ?? '').get(
+        'category',
+    );
+    const selectedId =
+        categories.data.find((category) => category.id === wanted)?.id ?? null;
+
+    const names = new Map(
+        categories.data.map((category) => [
+            category.id,
+            category.attributes.name,
+        ]),
+    );
+    const categoryIdsOf = (book: (typeof books.data)[number]): string[] =>
+        book.relationships.categories.data.map((link) => link.id);
+
+    const chips: Chip[] = [
+        { id: null, label: 'All', count: books.data.length },
+        ...categories.data.map((category) => ({
+            id: category.id,
+            label: category.attributes.name,
+            count: books.data.filter((book) =>
+                categoryIdsOf(book).includes(category.id),
+            ).length,
+        })),
+    ];
+
+    const shown =
+        selectedId === null
+            ? books.data
+            : books.data.filter((book) =>
+                  categoryIdsOf(book).includes(selectedId),
+              );
+
+    // A client-side visit: the address changes, nothing is asked of the server.
+    const choose = (id: string | null) => {
+        router.replace({
+            url: id === null ? '/' : `/?category=${encodeURIComponent(id)}`,
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
 
     return (
         <>
@@ -26,13 +76,34 @@ export default function Shelf({ books }: Props) {
                         books wanted, with how deep each one has been read.
                     </p>
                 </header>
+                {categories.data.length > 0 && books.data.length > 0 && (
+                    <div className="mt-6">
+                        <CategoryChips
+                            chips={chips}
+                            selectedId={selectedId}
+                            onSelect={choose}
+                        />
+                        <p
+                            className="mt-4 text-sm text-muted-foreground"
+                            aria-live="polite"
+                        >
+                            {selectedId === null
+                                ? `Showing all ${books.data.length} books`
+                                : `Showing ${shown.length} of ${books.data.length} books in ${names.get(selectedId)}`}
+                        </p>
+                    </div>
+                )}
                 {books.data.length === 0 ? (
                     <p className="mt-8 font-serif text-lg">
                         No books on the shelf yet.
                     </p>
+                ) : shown.length === 0 ? (
+                    <p className="mt-8 font-serif text-lg">
+                        No books in this category yet.
+                    </p>
                 ) : (
-                    <ol className="divide-y divide-border border-b border-border">
-                        {books.data.map((book) => (
+                    <ol className="mt-2 divide-y divide-border border-b border-border">
+                        {shown.map((book) => (
                             <li key={book.id}>
                                 <Link
                                     href={show(book.id)}
@@ -52,6 +123,13 @@ export default function Shelf({ books }: Props) {
                                                 {book.attributes.authors.join(
                                                     ', ',
                                                 )}
+                                            </span>
+                                        )}
+                                        {categoryIdsOf(book).length > 0 && (
+                                            <span className="mt-1 block text-xs text-muted-foreground">
+                                                {categoryIdsOf(book)
+                                                    .map((id) => names.get(id))
+                                                    .join(', ')}
                                             </span>
                                         )}
                                     </span>

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web;
 
 use App\Http\Resources\BookResource;
+use App\Http\Resources\CategoryResource;
 use Bathys\Application\ListBooks;
+use Bathys\Application\ListCategories;
 use Bathys\Domain\Book\Status;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,10 +18,12 @@ use Inertia\Response;
  */
 final class ShelfController
 {
-    public function __invoke(ListBooks $listBooks): Response
+    public function __invoke(ListBooks $listBooks, ListCategories $listCategories): Response
     {
         return Inertia::render('shelf', [
             'books' => ['data' => BookResource::collection($listBooks->execute(Status::OnShelf))->resolve()],
+            // Every category, in name order. The page filters in the browser from these and each book's links.
+            'categories' => ['data' => CategoryResource::collection($listCategories->execute())->resolve()],
         ]);
     }
 }
