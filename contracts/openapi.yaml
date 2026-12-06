@@ -670,7 +670,14 @@ components:
                     description: The HTTP status as text, for example "422".
                 code:
                     type: string
-                    enum: [unauthenticated, not_found, book_already_in_catalog, category_name_taken, invalid_value]
+                    enum:
+                        [
+                            unauthenticated,
+                            not_found,
+                            book_already_in_catalog,
+                            category_name_taken,
+                            invalid_value,
+                        ]
                 title:
                     type: string
                     description: A short name for the kind of problem.
