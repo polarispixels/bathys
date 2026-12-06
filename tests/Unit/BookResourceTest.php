@@ -10,6 +10,7 @@ use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Status;
+use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryId;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ it('serializes a book with an ISBN, a cover, a depth, and categories', function 
             CategoryId::fromString('33333333-3333-4333-8333-333333333333'),
         ],
         Depth::ReadAnalytically,
+        Summary::fromString('A <b>practical</b> guide to reading.'),
     );
 
     expect((new BookResource($book))->toArray(Request::create('/')))->toBe([
@@ -41,6 +43,7 @@ it('serializes a book with an ISBN, a cover, a depth, and categories', function 
             'coverUrl' => 'https://example.com/cover.jpg',
             'status' => 'shelf',
             'depth' => 4,
+            'summary' => 'A <b>practical</b> guide to reading.',
             'addedAt' => '2026-01-02T03:04:05+00:00',
         ],
         'relationships' => [
@@ -50,4 +53,14 @@ it('serializes a book with an ISBN, a cover, a depth, and categories', function 
             ]],
         ],
     ]);
+});
+
+it('serializes a missing summary as null', function () {
+    $book = Book::add(
+        BookId::fromString('11111111-1111-4111-8111-111111111111'),
+        Title::fromString('Dune'),
+        new DateTimeImmutable('2026-01-02 03:04:05', new DateTimeZone('UTC')),
+    );
+
+    expect((new BookResource($book))->toArray(Request::create('/'))['attributes']['summary'])->toBeNull();
 });

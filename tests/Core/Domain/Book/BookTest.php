@@ -9,6 +9,7 @@ use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Status;
+use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryId;
 
@@ -221,4 +222,16 @@ it('drops repeated categories given to the constructor too', function () {
 
     expect(array_map(fn (CategoryId $id) => $id->toString(), $book->categoryIds()))
         ->toBe(['0192b4d8-7a3c-7e1f-9b2a-000000000001', '0192b4d8-7a3c-7e1f-9b2a-000000000002']);
+});
+
+it('starts with no summary, takes one, and gives it up', function () {
+    $book = plainBook();
+    expect($book->summary())->toBeNull();
+
+    $summary = Summary::fromString('A science fiction novel about a desert planet.');
+    $book->summarize($summary);
+    expect($book->summary()->equals($summary))->toBeTrue();
+
+    $book->summarize(null);
+    expect($book->summary())->toBeNull();
 });

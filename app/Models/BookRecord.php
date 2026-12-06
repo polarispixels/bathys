@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $isbn
  * @property string|null $cover_url
  * @property int $depth
+ * @property string|null $summary
  * @property Collection<int, CategoryRecord> $categories
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -35,7 +36,7 @@ final class BookRecord extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['id', 'title', 'authors', 'status', 'added_at', 'isbn', 'cover_url', 'depth'];
+    protected $fillable = ['id', 'title', 'authors', 'status', 'added_at', 'isbn', 'cover_url', 'depth', 'summary'];
 
     // Writing the UTC offset ("+00:00") with every timestamp keeps the stored
     // instant independent of the database session's time zone.

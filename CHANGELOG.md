@@ -6,6 +6,43 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-06
+
+Categories, a filter on the shelf, and a summary for each book.
+
+### Added
+- **A book can carry a summary:** two or three plain sentences on what it is about. A `Summary` value object in the core, a `books.summary` column, and a read-only `summary` attribute in the API contract (now 0.4.0).
+- **The first 14 categories and 41 summaries,** drafted by Claude and approved by Ryan, loaded by a data migration. Eight books have no summary, because Claude could not verify what they hold. Each book's page says "Summary drafted by Claude."
+- **A category filter on the shelf:** a row of chips with counts above the list. The choice is kept in the address, so the back button from a book returns to the same list. Each row shows its book's categories.
+- A book's categories on its page link to the shelf filtered to that category.
+
+## [0.13.0] - 2026-12-06
+
+Covers.
+
+### Added
+- **Covers for 31 of the 49 books,** on each book's page and as a small thumbnail on every row of the shelf. The other 18 keep the placeholder.
+- The images ship with the app in `public/covers/`. They are Open Library's cover for each work, fetched once on December 6, 2026 at one request a second with a contact in the User-Agent, checked by eye, and resized. A page never loads a cover from another site (spec decision 27).
+- A data migration that attaches each cover to its book by title, leaving any book that already has a cover alone.
+- A `BookCover` component shared by the shelf and the book page.
+
+## [0.12.0] - 2026-12-06
+
+Something to look at: a page for each book, and Ryan's real shelf.
+
+### Added
+- **A page for every book** at `/books/{id}`, linked from the shelf: the cover (a placeholder until covers arrive), title, authors, how deep it has been read and what that level means, categories, ISBN, shelf or wanted, and the date added. Public for now, like the shelf.
+- **Ryan's shelf list:** 41 more books, 49 in all, loaded by a migration that only inserts and skips a title already there.
+- `Contract::assertMatchesSchema`, so page props are checked against the contract too.
+- The [design](docs/designs/2026-12-05-book-page-design.md) and [plan](docs/plans/2026-12-05-book-page.md).
+
+### Changed
+- Each row of the shelf is a link, with hover and keyboard focus styles.
+- The roadmap order: this part of step 1f came before sign-in, at Ryan's request (spec decision 26). Passkey sign-in is built on a branch and parked.
+
+### Fixed
+- A cover address may no longer contain a backslash, which a browser and the server read differently (#40).
+
 ## [0.11.0] - 2026-12-05
 
 The API endpoints (roadmap step 1e, part one). The site looks the same; the catalog can now be read and changed over HTTP by a signed-in session. No account exists in production yet, so nobody can reach them until sign-in ships.

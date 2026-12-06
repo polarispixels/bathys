@@ -155,6 +155,7 @@ export interface components {
             coverUrl: components["schemas"]["CoverUrl"];
             status: components["schemas"]["BookStatus"];
             depth: components["schemas"]["DepthValue"];
+            summary: components["schemas"]["Summary"];
             /**
              * Format: date-time
              * @description When the book entered the catalog, in UTC (RFC 3339). Never set by a client.
@@ -224,6 +225,8 @@ export interface components {
          * @description An https address for the cover image, or null when the book has none. An http address is stored as https, and the limit is measured on the stored form.
          */
         CoverUrl: string | null;
+        /** @description A few plain sentences about what the book is about, or null when it has none. Plain text with line breaks allowed. A client must show it as text, never as markup. Read only, since no request body carries it yet. */
+        Summary: string | null;
         /**
          * @description On the shelf (owned) or wanted. A book added without a status goes on the shelf.
          * @enum {string}

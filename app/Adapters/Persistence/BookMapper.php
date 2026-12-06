@@ -13,6 +13,7 @@ use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Status;
+use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryId;
 
@@ -52,6 +53,7 @@ final class BookMapper
             $record->cover_url === null ? null : CoverUrl::fromString($record->cover_url),
             $categoryIds,
             Depth::from($record->depth),
+            $record->summary === null ? null : Summary::fromString($record->summary),
         );
     }
 
@@ -65,6 +67,7 @@ final class BookMapper
             'isbn' => $book->isbn()?->toString(),
             'cover_url' => $book->coverUrl()?->toString(),
             'depth' => $book->depth()->value,
+            'summary' => $book->summary()?->toString(),
         ]);
 
         return $record;

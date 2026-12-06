@@ -7,12 +7,15 @@ use Bathys\Application\AddCategory;
 use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Category\CategoryName;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Contract;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
 beforeEach(function () {
+    // A migration loads the first categories; these tests start from none.
+    DB::table('categories')->delete();
     $this->actingAs(User::factory()->create());
 });
 

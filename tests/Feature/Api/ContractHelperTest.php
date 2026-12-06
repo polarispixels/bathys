@@ -38,6 +38,7 @@ function contractHelperBook(): array
             'coverUrl' => null,
             'status' => 'shelf',
             'depth' => 2,
+            'summary' => null,
             'addedAt' => '2026-12-05T10:00:00+00:00',
         ],
         'relationships' => ['categories' => ['data' => []]],
@@ -55,6 +56,16 @@ it('rejects a book document missing a required attribute', function () {
 
     expect(fn () => Contract::assertResponseMatches(contractHelperResponse(200, $body), 'showBook'))
         ->toThrow(AssertionFailedError::class, 'depth');
+});
+
+it('accepts a summary, and rejects one that is not a string or null', function () {
+    $body = contractHelperBook();
+    $body['data']['attributes']['summary'] = 'A woodland year.';
+    Contract::assertResponseMatches(contractHelperResponse(200, $body), 'showBook');
+
+    $body['data']['attributes']['summary'] = 7;
+    expect(fn () => Contract::assertResponseMatches(contractHelperResponse(200, $body), 'showBook'))
+        ->toThrow(AssertionFailedError::class, '/data/attributes/summary');
 });
 
 it('rejects an isbn that is a number', function () {
@@ -107,4 +118,23 @@ it('accepts an empty 204 and rejects a 204 with a body', function () {
 it('rejects an operation id the contract does not have', function () {
     expect(fn () => Contract::assertResponseMatches(contractHelperResponse(200, []), 'nope'))
         ->toThrow(AssertionFailedError::class, 'nope');
+});
+
+it('checks a bare value against a named schema', function () {
+    Contract::assertMatchesSchema(contractHelperBook()['data'], 'BookResource');
+    Contract::assertMatchesSchema(contractHelperBook(), 'BookDocument');
+    $this->addToAssertionCount(1);
+});
+
+it('rejects a value missing a required member of a named schema', function () {
+    $body = contractHelperBook();
+    unset($body['data']['attributes']['depth']);
+
+    expect(fn () => Contract::assertMatchesSchema($body, 'BookDocument'))
+        ->toThrow(AssertionFailedError::class, 'depth');
+});
+
+it('rejects a schema name the contract does not have', function () {
+    expect(fn () => Contract::assertMatchesSchema([], 'NoSuchSchema'))
+        ->toThrow(AssertionFailedError::class, 'NoSuchSchema');
 });

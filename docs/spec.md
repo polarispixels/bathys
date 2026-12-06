@@ -2,7 +2,7 @@
 
 **Document Type:** Project Spec
 **Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
-**Version:** 0.8
+**Version:** 0.10
 **Last Updated:** December 5, 2026
 **Owner:** Ryan Grissinger
 **Related:** [Architecture Decision Records](adr/README.md)
@@ -82,6 +82,7 @@ Bathys has a second purpose: it is a **teaching codebase**. The repository is me
 | Cover | No | An image URL, usually from the metadata lookup |
 | Status | Yes | **On the shelf** or **Wanted**. Defaults to on the shelf. |
 | Categories | No | Zero or more, from Ryan's editable list |
+| Summary | No | Two or three plain sentences on what the book is about (decision 28) |
 | Depth | Yes | Level 0 to 5 (below). Defaults to 0. |
 
 **Categories** are an editable list, never hardcoded. Ryan can add, rename, and remove them. Removing a category takes it off its books; it never removes the books.
@@ -246,6 +247,10 @@ Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the 
 | 22 | Does the API contract (step 1c) wait for Ryan's review? | **No.** Work continues into step 1d without a checkpoint; Ryan may review the contract afterward on the docs site. |
 | 23 | What happens when a book is added whose ISBN is already in the catalog? | **A wanted book becomes owned; any other repeat is refused.** Adding a book to the shelf when the same ISBN is on the wishlist moves that entry to the shelf, with its details kept, and makes no second entry. Adding a book that is already on the shelf, or wanting one already owned or already wanted, is refused and names the book already there. Books without an ISBN are never compared. |
 | 24 | Are printed-music numbers (979-0, ISMN) accepted as ISBNs? | **No.** Only true book ISBNs are accepted; a score's barcode gets the "not a valid ISBN" message ([#34](https://github.com/polarispixels/bathys/issues/34)). |
+| 25 | How does Ryan sign in? | **With a passkey and nothing else** (December 5, 2026). No password, reset email, or two-factor code. A command on the server creates the account and issues a one-time sign-in link. Built on a branch and parked until the screens that need it. |
+| 26 | What comes first, sign-in or something to look at? | **Something to look at** (December 5, 2026). Ryan opened the live site and expected more books and a page for each. A page for every book shipped before sign-in, still public, and his shelf list (47 titles) was loaded: one entry per title, editions and extra copies not recorded, shelf numbers dropped, the first eight books kept. |
+| 27 | Where do covers come from? | **Fetched once on the server and kept by Bathys,** never loaded from another site by a page (the lesson of the return-of project, whose address Open Library blocked on November 20, 2026). Fetching is paced, names a contact, runs only when started by hand, and never retries a refusal. The first 31 covers were fetched on December 6, 2026 by Claude from Ryan's machine and committed to the repository (his choice), with his email as the contact. |
+| 28 | How do books get classified and described? | **A summary on each book, and a shelf that filters by category.** Ryan, December 6, 2026: "as I look at these books I'm hungry for some classification and some kind of summary." A summary says what the book is about, not why Ryan owns it. Claude drafted the first 14 categories and 41 summaries and Ryan approved them; where Claude could not verify a book, the summary is empty. The page says a summary was drafted by Claude. The shelf filters by category (chips), not grouped under headings. Ryan can still rename, add, and remove categories once the editing screens exist. |
 
 ## Open Questions
 
@@ -255,11 +260,17 @@ None at the moment. New questions are added here as they come up.
 
 ## Next Step
 
-Phase 1, step 1e, part two: passkey-only sign-in for the one user, the command that creates the account, and the recovery path. The endpoints (part one) are built. See [`roadmap.md`](roadmap.md).
+The screens that change the catalog (add, edit, categories, summaries), which need the parked sign-in work (step 1e, part two) shipped first. See [`roadmap.md`](roadmap.md).
 
 ---
 
 ## Version History
+
+**v0.10 (December 6, 2026)**
+- Decision 28: a book has a summary; Claude drafted the first categories and summaries and Ryan approved them; the shelf filters by category.
+
+**v0.9 (December 5, 2026)**
+- Decisions 25 to 27: passkey-only sign-in; a page for each book and Ryan's shelf list before sign-in; covers fetched once and kept.
 
 **v0.8 (December 5, 2026)**
 - Decisions 23 and 24: adding a book whose ISBN is already in the catalog moves a wanted book to the shelf and refuses any other repeat; printed-music numbers (979-0) are not ISBNs.

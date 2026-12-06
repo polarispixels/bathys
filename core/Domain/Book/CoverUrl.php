@@ -25,10 +25,13 @@ final readonly class CoverUrl
         $trimmed = preg_replace('/^\s+|\s+$/u', '', $url);
 
         // Printable ASCII only, and none of the characters that can break out of
-        // an HTML attribute or that a URL never needs raw.
+        // an HTML attribute or that a URL never needs raw. A backslash is one of
+        // them: a browser reads it as a slash in a web address, PHP does not, so
+        // the two would disagree about the host. In the single-quoted PHP string
+        // below, four backslashes reach the regex as two, which match one.
         if ($trimmed === null
             || preg_match('/\A[\x21-\x7E]+\z/', $trimmed) !== 1
-            || preg_match('/["<>\\^`{|}]/', $trimmed) === 1) {
+            || preg_match('/["<>\\\\^`{|}]/', $trimmed) === 1) {
             throw InvalidCoverUrl::notAnHttpsUrl($url);
         }
 

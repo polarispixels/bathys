@@ -29,14 +29,16 @@ final class EloquentBookRepositoryTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * The seed migration puts the first shelf in the table, outside the test
-     * transaction. These tests need an empty repository, so clear it first.
+     * The seed migrations put the first shelf and its categories in the tables,
+     * outside the test transaction. These tests need an empty repository, so
+     * clear both first.
      */
     protected function setUp(): void
     {
         parent::setUp();
 
         BookRecord::query()->delete();
+        CategoryRecord::query()->delete();
     }
 
     protected function makeRepository(): BookRepository

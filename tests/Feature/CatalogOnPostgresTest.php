@@ -22,7 +22,7 @@ use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
-// The first shelf is seeded by a migration, so every test starts with eight books.
+// The first shelf is seeded by a migration, so every test starts with 49 books (the first eight, then the shelf list).
 
 it('moves a wanted book to the shelf when it is added again, on the real database', function () {
     $add = app(AddBook::class);
@@ -44,6 +44,8 @@ it('refuses a repeat on the real database', function () {
 });
 
 it('removes a category and keeps its books, on the real database', function () {
+    // The first categories come from a migration; this test starts from none.
+    DB::table('categories')->delete();
     $category = app(AddCategory::class)->execute(CategoryName::fromString('Strategy'));
     $one = app(AddBook::class)->execute(Title::fromString('One'))->book();
     $two = app(AddBook::class)->execute(Title::fromString('Two'))->book();
@@ -67,14 +69,14 @@ it('keeps a depth set on a book, on the real database', function () {
     expect($listed->depth())->toBe(Depth::ReadSyntopically);
 });
 
-it('leaves the seeded books as they were', function () {
+it('leaves the seeded books as they were, except for the covers, categories, and summaries the later migrations attach', function () {
     $shelf = app(ListBooks::class)->execute(Status::OnShelf);
 
-    expect($shelf)->toHaveCount(8);
+    expect($shelf)->toHaveCount(49);
     foreach ($shelf as $book) {
         expect($book->isbn())->toBeNull()
-            ->and($book->coverUrl())->toBeNull()
+            ->and($book->coverUrl()?->toString() ?? 'https://bathys.polarispixels.com/covers/')->toStartWith('https://bathys.polarispixels.com/covers/')
             ->and($book->depth())->toBe(Depth::NotYetRead)
-            ->and($book->categoryIds())->toBe([]);
+            ->and(count($book->categoryIds()))->toBeBetween(1, 2);
     }
 });
