@@ -44,12 +44,4 @@ final class InMemoryBookRepository implements BookRepository
     {
         return array_values(array_map(static fn (Book $book): Book => clone $book, $this->books));
     }
-
-    public function onShelf(): array
-    {
-        return array_values(array_map(
-            static fn (Book $book): Book => clone $book,
-            array_filter($this->books, static fn (Book $book): bool => $book->isOnShelf()),
-        ));
-    }
 }

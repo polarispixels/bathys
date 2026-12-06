@@ -30,11 +30,4 @@ interface BookRepository
      * @return list<Book>
      */
     public function all(): array;
-
-    /**
-     * Books whose status is on the shelf. The order is not specified.
-     *
-     * @return list<Book>
-     */
-    public function onShelf(): array;
 }

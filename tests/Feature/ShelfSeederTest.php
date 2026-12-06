@@ -5,10 +5,11 @@ declare(strict_types=1);
 use App\Models\BookRecord;
 use App\Models\User;
 use Bathys\Application\AddBook;
-use Bathys\Application\ListShelf;
+use Bathys\Application\ListBooks;
 use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\Book;
 use Bathys\Domain\Book\BookId;
+use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Title;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -19,7 +20,7 @@ uses(TestCase::class, RefreshDatabase::class);
 // so each test below starts with the eight books already present.
 
 it('seeds the eight books through the use case', function () {
-    $shelf = app(ListShelf::class)->execute();
+    $shelf = app(ListBooks::class)->execute(Status::OnShelf);
     $titles = array_map(fn (Book $book): string => $book->title()->toString(), $shelf);
 
     expect($shelf)->toHaveCount(8)
@@ -32,7 +33,7 @@ it('seeds the eight books through the use case', function () {
 });
 
 it('gives migration-inserted books a valid id and a UTC added-at', function () {
-    foreach (app(ListShelf::class)->execute() as $book) {
+    foreach (app(ListBooks::class)->execute(Status::OnShelf) as $book) {
         expect(BookId::fromString($book->id()->toString()))->toBeInstanceOf(BookId::class)
             ->and($book->addedAt()->getOffset())->toBe(0);
     }
@@ -45,7 +46,7 @@ it('is idempotent', function () {
     $this->seed();
     $this->seed();
 
-    expect(app(ListShelf::class)->execute())->toHaveCount(8);
+    expect(app(ListBooks::class)->execute(Status::OnShelf))->toHaveCount(8);
 });
 
 it('does not create the development user', function () {
@@ -60,7 +61,7 @@ it('treats a book with different authors as a different book', function () {
 
     $this->seed();
 
-    $shelf = app(ListShelf::class)->execute();
+    $shelf = app(ListBooks::class)->execute(Status::OnShelf);
     $goodToGreat = array_filter($shelf, fn (Book $book): bool => $book->title()->toString() === 'Good to Great');
 
     expect($shelf)->toHaveCount(9)

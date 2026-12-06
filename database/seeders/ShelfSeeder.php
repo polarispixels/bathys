@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use Bathys\Application\AddBook;
-use Bathys\Application\ListShelf;
+use Bathys\Application\ListBooks;
 use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\Book;
+use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Title;
 use Illuminate\Database\Seeder;
 
@@ -35,13 +36,13 @@ class ShelfSeeder extends Seeder
         ['title' => 'Secrets of Closing the Sale', 'authors' => ['Zig Ziglar']],
     ];
 
-    public function run(ListShelf $listShelf, AddBook $addBook): void
+    public function run(ListBooks $listBooks, AddBook $addBook): void
     {
         foreach (self::BOOKS as $entry) {
             $title = Title::fromString($entry['title']);
             $authors = array_map(Author::fromString(...), $entry['authors']);
 
-            foreach ($listShelf->execute() as $book) {
+            foreach ($listBooks->execute(Status::OnShelf) as $book) {
                 if ($this->isSameBook($book, $title, $authors)) {
                     continue 2;
                 }

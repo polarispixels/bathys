@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web;
 
 use App\Http\Resources\BookResource;
-use Bathys\Application\ListShelf;
+use Bathys\Application\ListBooks;
+use Bathys\Domain\Book\Status;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,10 +16,10 @@ use Inertia\Response;
  */
 final class ShelfController
 {
-    public function __invoke(ListShelf $listShelf): Response
+    public function __invoke(ListBooks $listBooks): Response
     {
         return Inertia::render('shelf', [
-            'books' => ['data' => BookResource::collection($listShelf->execute())->resolve()],
+            'books' => ['data' => BookResource::collection($listBooks->execute(Status::OnShelf))->resolve()],
         ]);
     }
 }
