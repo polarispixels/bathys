@@ -82,8 +82,8 @@ final class ApiErrorRenderer
     /**
      * Any other HTTP exception (a throttle, a body that is too large) keeps its
      * own status and headers, such as Retry-After. The contract's code list has
-     * no word for most statuses, so those use `invalid_value` (a refused
-     * request) or `server_error`. The message is never passed on.
+     * no word for most statuses, so those use `request_refused` (any 4xx
+     * it does not name) or `server_error`. The message is never passed on.
      */
     private function fromHttpException(HttpExceptionInterface $e): JsonResponse
     {
@@ -92,7 +92,7 @@ final class ApiErrorRenderer
         $error = match (true) {
             $status === 429 => new ApiError(429, 'rate_limited', 'Too many requests', 'Wait a moment, then try again.'),
             $status >= 500 => new ApiError($status, 'server_error', 'Server error', 'Something went wrong on the server.'),
-            default => new ApiError($status, 'invalid_value', Response::$statusTexts[$status] ?? 'Request refused', 'The server could not accept this request.'),
+            default => new ApiError($status, 'request_refused', Response::$statusTexts[$status] ?? 'Request refused', 'The server could not accept this request.'),
         };
 
         $response = JsonApiResponse::errors([$error], $status);

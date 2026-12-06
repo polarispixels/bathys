@@ -29,8 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['sidebar_state']);
 
-        // Global, so the API, the docs, and error responses carry the headers too.
-        $middleware->append(SecurityHeaders::class);
+        // Global and first, so the API, the docs, and every response (even a maintenance page or a 413 from an earlier middleware) carry the headers.
+        $middleware->prepend(SecurityHeaders::class);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,

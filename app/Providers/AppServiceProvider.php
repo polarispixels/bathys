@@ -31,12 +31,12 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * The API allows 120 requests a minute for each signed-in user, or for each
-     * address when nobody is signed in.
+     * The API allows 120 requests a minute for each signed-in user. Authentication
+     * runs before this limiter, so a guest never reaches it on /api.
      */
     protected function configureRateLimiting(): void
     {
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by((string) $request->user()->getAuthIdentifier()));
     }
 
     /**

@@ -177,6 +177,17 @@ it('renders a status the contract does not name as an error document, not a 500'
     $response = $this->postJson('/api/_too_large')->assertStatus(413);
 
     expect($response->headers->get('Content-Type'))->toBe('application/vnd.api+json')
-        ->and($response->json('errors.0.status'))->toBe('413');
+        ->and($response->json('errors.0.status'))->toBe('413')
+        ->and($response->json('errors.0.code'))->toBe('request_refused');
+    Contract::assertMatchesSchema($response->json(), 'ErrorDocument');
+});
+
+it('answers a forbidden action with the request_refused code', function () {
+    $this->actingAs(User::factory()->create());
+    Route::middleware('web')->post('/api/_forbidden', fn () => abort(403));
+
+    $response = $this->postJson('/api/_forbidden')->assertForbidden();
+
+    expect($response->json('errors.0.code'))->toBe('request_refused');
     Contract::assertMatchesSchema($response->json(), 'ErrorDocument');
 });

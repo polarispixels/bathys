@@ -77,3 +77,11 @@ it('sends a signed-in user from the sign-in page to the shelf', function () {
 
     $this->actingAs($user)->get('/login')->assertRedirect('/');
 });
+
+it('limits passkey sign-in attempts by address, however the credential id changes', function () {
+    foreach (range(1, 10) as $attempt) {
+        $this->postJson('/passkeys/login', ['credential' => ['id' => "guess-{$attempt}"]]);
+    }
+
+    $this->postJson('/passkeys/login', ['credential' => ['id' => 'guess-11']])->assertStatus(429);
+});

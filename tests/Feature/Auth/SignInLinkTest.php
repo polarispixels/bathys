@@ -5,7 +5,6 @@ use App\Models\SignInLink;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -18,10 +17,6 @@ function issueToken(User $user): string
 }
 
 const NO_LONGER_GOOD = 'This sign-in link is no longer good. Ask for a new one.';
-
-beforeEach(function () {
-    RateLimiter::clear('sign-in-link');
-});
 
 it('shows the page on GET without signing in or using the link up', function () {
     $user = User::factory()->create();
@@ -145,6 +140,32 @@ it('gives a signed-in visitor a new session id when they redeem a link', functio
         ->assertRedirect(route('security.edit'));
 
     expect(session()->getId())->not->toBe($before);
+});
+
+it('treats redeeming a link as recovery: other sessions end, the remember token and CSRF token change', function () {
+    config(['session.driver' => 'database']);
+    $user = User::factory()->create(['remember_token' => 'old-remember-token']);
+    $token = issueToken($user);
+
+    $table = config('session.table');
+    DB::table($table)->insert([
+        'id' => 'stolen-session', 'user_id' => $user->id, 'ip_address' => '203.0.113.9',
+        'user_agent' => 'thief', 'payload' => '', 'last_activity' => time(),
+    ]);
+    DB::table($table)->insert([
+        'id' => 'someone-else', 'user_id' => User::factory()->create()->id, 'ip_address' => '203.0.113.10',
+        'user_agent' => 'other', 'payload' => '', 'last_activity' => time(),
+    ]);
+
+    $this->startSession();
+    $csrfBefore = csrf_token();
+
+    $this->post(route('sign-in-link.store', $token))->assertRedirect(route('security.edit'));
+
+    expect(DB::table($table)->where('id', 'stolen-session')->exists())->toBeFalse()
+        ->and(DB::table($table)->where('id', 'someone-else')->exists())->toBeTrue()
+        ->and($user->fresh()->remember_token)->not->toBe('old-remember-token')
+        ->and(session()->token())->not->toBe($csrfBefore);
 });
 
 it('answers 404 for a malformed token', function (string $token) {

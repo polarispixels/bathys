@@ -38,10 +38,10 @@ function publicRouteNames(): array
     ];
 }
 
-/** Routes the framework registers without a name or that only exist in some environments. */
+/** Routes the framework registers without a name. */
 function publicRouteUris(): array
 {
-    return ['up', 'storage/{path}'];
+    return ['up'];
 }
 
 function isPublicRoute(RoutingRoute $route): bool
@@ -94,8 +94,7 @@ it('lets a guest change nothing: every public route that writes is a sign-in rou
             continue;
         }
 
-        // The framework's signed-URL upload for the local disk (PUT storage/{path}) refuses an unsigned request.
-        $allowed = in_array($route->getName(), $signIn, true) || $route->uri() === 'storage/{path}';
+        $allowed = in_array($route->getName(), $signIn, true);
         expect($allowed)->toBeTrue('Public route '.implode('|', $writes).' /'.$route->uri().' changes things.');
     }
 });

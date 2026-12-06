@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\AccountRecovery;
 use App\Auth\SignInLinks;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +26,7 @@ class SignInLinkController extends Controller
     /**
      * Use the link up and sign in. Unknown, used, and expired tokens all get the same answer.
      */
-    public function store(string $token, SignInLinks $links): RedirectResponse
+    public function store(string $token, SignInLinks $links, AccountRecovery $recovery): RedirectResponse
     {
         $user = $links->redeem($token);
 
@@ -37,6 +38,11 @@ class SignInLinkController extends Controller
 
         Auth::login($user);
         session()->regenerate();
+        session()->regenerateToken();
+
+        // A link is the recovery path, for a lost or stolen device too. Everything
+        // an earlier holder of this account could still use ends here.
+        $recovery->endOtherSessions($user, session()->getId());
 
         // A fresh sign-in counts as a recent confirmation, so the user can
         // register a passkey even though they have none to confirm with yet.
