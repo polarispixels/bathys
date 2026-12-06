@@ -11,7 +11,7 @@ openapi: 3.1.0
 
 info:
     title: Bathys API
-    version: 0.2.0
+    version: 0.3.0
     description: >-
         A personal book catalog: the shelf, the wishlist, categories, and one
         rating per book (how deep it has been read, on Adler's levels).
@@ -81,6 +81,8 @@ paths:
                                 $ref: '#/components/schemas/BookCollection'
                 '401':
                     $ref: '#/components/responses/Unauthenticated'
+                '500':
+                    $ref: '#/components/responses/ServerError'
                 '422':
                     $ref: '#/components/responses/Invalid'
         post:
@@ -119,6 +121,8 @@ paths:
                                 $ref: '#/components/schemas/BookDocument'
                 '401':
                     $ref: '#/components/responses/Unauthenticated'
+                '500':
+                    $ref: '#/components/responses/ServerError'
                 '409':
                     $ref: '#/components/responses/Conflict'
                 '422':
@@ -141,6 +145,8 @@ paths:
                                 $ref: '#/components/schemas/BookDocument'
                 '401':
                     $ref: '#/components/responses/Unauthenticated'
+                '500':
+                    $ref: '#/components/responses/ServerError'
                 '404':
                     $ref: '#/components/responses/NotFound'
         patch:
@@ -171,6 +177,8 @@ paths:
                                 $ref: '#/components/schemas/BookDocument'
                 '401':
                     $ref: '#/components/responses/Unauthenticated'
+                '500':
+                    $ref: '#/components/responses/ServerError'
                 '404':
                     $ref: '#/components/responses/NotFound'
                 '409':
@@ -187,6 +195,8 @@ paths:
                     description: The book is gone.
                 '401':
                     $ref: '#/components/responses/Unauthenticated'
+                '500':
+                    $ref: '#/components/responses/ServerError'
                 '404':
                     $ref: '#/components/responses/NotFound'
 
@@ -206,6 +216,8 @@ paths:
                                 $ref: '#/components/schemas/CategoryCollection'
                 '401':
                     $ref: '#/components/responses/Unauthenticated'
+                '500':
+                    $ref: '#/components/responses/ServerError'
         post:
             tags: [Categories]
             operationId: addCategory
@@ -227,6 +239,8 @@ paths:
                                 $ref: '#/components/schemas/CategoryDocument'
                 '401':
                     $ref: '#/components/responses/Unauthenticated'
+                '500':
+                    $ref: '#/components/responses/ServerError'
                 '409':
                     $ref: '#/components/responses/Conflict'
                 '422':
@@ -256,6 +270,8 @@ paths:
                                 $ref: '#/components/schemas/CategoryDocument'
                 '401':
                     $ref: '#/components/responses/Unauthenticated'
+                '500':
+                    $ref: '#/components/responses/ServerError'
                 '404':
                     $ref: '#/components/responses/NotFound'
                 '409':
@@ -273,6 +289,8 @@ paths:
                     description: The category is gone.
                 '401':
                     $ref: '#/components/responses/Unauthenticated'
+                '500':
+                    $ref: '#/components/responses/ServerError'
                 '404':
                     $ref: '#/components/responses/NotFound'
 
@@ -292,6 +310,8 @@ paths:
                                 $ref: '#/components/schemas/DepthLevelCollection'
                 '401':
                     $ref: '#/components/responses/Unauthenticated'
+                '500':
+                    $ref: '#/components/responses/ServerError'
 
 components:
     securitySchemes:
@@ -319,6 +339,12 @@ components:
     responses:
         Unauthenticated:
             description: Not signed in.
+            content:
+                application/vnd.api+json:
+                    schema:
+                        $ref: '#/components/schemas/ErrorDocument'
+        ServerError:
+            description: Something unexpected went wrong. Code `server_error`, with no detail about the cause.
             content:
                 application/vnd.api+json:
                     schema:
@@ -685,6 +711,7 @@ components:
                         [
                             unauthenticated,
                             id_mismatch,
+                            server_error,
                             not_found,
                             book_already_in_catalog,
                             category_name_taken,

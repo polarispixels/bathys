@@ -297,7 +297,7 @@ export interface components {
             /** @description The HTTP status as text, for example "422". */
             status: string;
             /** @enum {string} */
-            code: "unauthenticated" | "id_mismatch" | "not_found" | "book_already_in_catalog" | "category_name_taken" | "invalid_value";
+            code: "unauthenticated" | "id_mismatch" | "server_error" | "not_found" | "book_already_in_catalog" | "category_name_taken" | "invalid_value";
             /** @description A short name for the kind of problem. */
             title: string;
             /** @description What went wrong, in plain words, fit to show a person. */
@@ -320,6 +320,15 @@ export interface components {
     responses: {
         /** @description Not signed in. */
         Unauthenticated: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+            };
+        };
+        /** @description Something unexpected went wrong. Code `server_error`, with no detail about the cause. */
+        ServerError: {
             headers: {
                 [name: string]: unknown;
             };
@@ -396,6 +405,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             422: components["responses"]["Invalid"];
+            500: components["responses"]["ServerError"];
         };
     };
     addBook: {
@@ -434,6 +444,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
+            500: components["responses"]["ServerError"];
         };
     };
     showBook: {
@@ -459,6 +470,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["ServerError"];
         };
     };
     removeBook: {
@@ -482,6 +494,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["ServerError"];
         };
     };
     changeBook: {
@@ -513,6 +526,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
+            500: components["responses"]["ServerError"];
         };
     };
     listCategories: {
@@ -534,6 +548,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["ServerError"];
         };
     };
     addCategory: {
@@ -561,6 +576,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
+            500: components["responses"]["ServerError"];
         };
     };
     removeCategory: {
@@ -584,6 +600,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["ServerError"];
         };
     };
     renameCategory: {
@@ -615,6 +632,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
+            500: components["responses"]["ServerError"];
         };
     };
     listDepthLevels: {
@@ -636,6 +654,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["ServerError"];
         };
     };
 }

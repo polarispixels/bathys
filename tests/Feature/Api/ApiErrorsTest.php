@@ -93,5 +93,5 @@ it('hides the details of an unexpected failure, even with debug on', function ()
     foreach (['secret', 'RuntimeException', 'trace', 'file', '/home'] as $leak) {
         expect($body)->not->toContain($leak);
     }
-    // The contract lists no 500, so there is nothing to assert it against.
+    Contract::assertResponseMatches($response, 'showBook');
 });
