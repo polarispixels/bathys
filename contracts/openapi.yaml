@@ -4,24 +4,352 @@ openapi: 3.1.0
 # and tests check that the application matches it. The web UI's Inertia props
 # use the same schemas (ADR-0008), and resources/js/types/api.d.ts is generated
 # from this file with `npm run contract:types`; CI fails if that file is stale.
+#
+# How to read it: `paths` lists what a client can ask for, and
+# `components.schemas` describes the shapes that travel. Each path names the
+# use case in core/Application/ that does the work (`x-use-case`).
 
 info:
     title: Bathys API
-    version: 0.1.0
+    version: 0.2.0
     description: >-
         A personal book catalog: the shelf, the wishlist, categories, and one
         rating per book (how deep it has been read, on Adler's levels).
-        Responses follow JSON:API (https://jsonapi.org).
+        Requests and responses follow JSON:API (https://jsonapi.org), with the
+        media type `application/vnd.api+json`. The endpoints arrive in step
+        1e; until then this document describes what they will be, and the
+        book schema describes what the home page already receives.
 
 servers:
     - url: https://bathys.polarispixels.com/api
 
-# No endpoints yet. The first one, GET /books, arrives with step 1e. Until
-# then the schemas below describe what the home page receives as Inertia props.
-paths: {}
+# Every endpoint needs the signed-in session (one user, passkey sign-in).
+security:
+    - session: []
+
+tags:
+    - name: Books
+      description: The catalog's books, on the shelf or wanted.
+    - name: Categories
+      description: The editable list of categories a book can be put in.
+    - name: Depth
+      description: The six levels of how deep a book has been read.
+
+paths:
+    /books:
+        get:
+            tags: [Books]
+            operationId: listBooks
+            summary: List the shelf or the wishlist
+            description: Books of one status in title order, ignoring case. Filters combine with "and", and a filter sent blank is ignored. The whole list is returned; there is no paging, sorting, or `include`.
+            x-use-case: ListBooks
+            parameters:
+                - name: filter[status]
+                  in: query
+                  description: Which list. Defaults to the shelf.
+                  schema:
+                      $ref: '#/components/schemas/BookStatus'
+                - name: filter[category]
+                  in: query
+                  description: Only books in this category. An id no category has gives an empty list, not an error.
+                  schema:
+                      type: string
+                      format: uuid
+                - name: filter[depth]
+                  in: query
+                  description: Only books at this depth.
+                  schema:
+                      $ref: '#/components/schemas/DepthValue'
+                - name: filter[author]
+                  in: query
+                  description: Only books by this author. The whole name, matched exactly.
+                  schema:
+                      type: string
+                      maxLength: 200
+                - name: filter[text]
+                  in: query
+                  description: Only books with this text in the title or in an author's name, ignoring case.
+                  schema:
+                      type: string
+                      maxLength: 200
+            responses:
+                '200':
+                    description: The books, possibly none.
+                    content:
+                        application/vnd.api+json:
+                            schema:
+                                $ref: '#/components/schemas/BookCollection'
+                '401':
+                    $ref: '#/components/responses/Unauthenticated'
+                '422':
+                    $ref: '#/components/responses/Invalid'
+        post:
+            tags: [Books]
+            operationId: addBook
+            summary: Add a book
+            description: >-
+                Only a title is required. If the ISBN is already in the catalog
+                (spec decision 23): a wanted book added for the shelf moves to the
+                shelf and comes back with 200, its own details kept; any other
+                repeat is refused with 409.
+            x-use-case: AddBook
+            requestBody:
+                required: true
+                content:
+                    application/vnd.api+json:
+                        schema:
+                            $ref: '#/components/schemas/NewBookDocument'
+            responses:
+                '201':
+                    description: The book was added.
+                    headers:
+                        Location:
+                            description: The new book's address.
+                            schema:
+                                type: string
+                    content:
+                        application/vnd.api+json:
+                            schema:
+                                $ref: '#/components/schemas/BookDocument'
+                '200':
+                    description: The book was already wanted and has moved to the shelf. No new book was made.
+                    content:
+                        application/vnd.api+json:
+                            schema:
+                                $ref: '#/components/schemas/BookDocument'
+                '401':
+                    $ref: '#/components/responses/Unauthenticated'
+                '409':
+                    $ref: '#/components/responses/Conflict'
+                '422':
+                    $ref: '#/components/responses/Invalid'
+
+    /books/{id}:
+        parameters:
+            - $ref: '#/components/parameters/Id'
+        get:
+            tags: [Books]
+            operationId: showBook
+            summary: One book
+            x-use-case: ShowBook
+            responses:
+                '200':
+                    description: The book.
+                    content:
+                        application/vnd.api+json:
+                            schema:
+                                $ref: '#/components/schemas/BookDocument'
+                '401':
+                    $ref: '#/components/responses/Unauthenticated'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+        patch:
+            tags: [Books]
+            operationId: changeBook
+            summary: Change a book
+            description: >-
+                Send only what changes. Title, authors, ISBN, and cover are
+                edited together (EditBook fills in the ones not sent); `status`
+                moves the book between the shelf and the wishlist (MoveBook);
+                `depth` sets how deep it has been read (SetDepth); the
+                `categories` relationship, when sent, replaces the book's whole
+                category list (CategorizeBook and UncategorizeBook). Send `null`
+                to clear the ISBN or the cover.
+            x-use-case: EditBook, MoveBook, SetDepth, CategorizeBook, UncategorizeBook
+            requestBody:
+                required: true
+                content:
+                    application/vnd.api+json:
+                        schema:
+                            $ref: '#/components/schemas/BookChangeDocument'
+            responses:
+                '200':
+                    description: The book after the change.
+                    content:
+                        application/vnd.api+json:
+                            schema:
+                                $ref: '#/components/schemas/BookDocument'
+                '401':
+                    $ref: '#/components/responses/Unauthenticated'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '409':
+                    $ref: '#/components/responses/Conflict'
+                '422':
+                    $ref: '#/components/responses/Invalid'
+        delete:
+            tags: [Books]
+            operationId: removeBook
+            summary: Remove a book
+            x-use-case: RemoveBook
+            responses:
+                '204':
+                    description: The book is gone.
+                '401':
+                    $ref: '#/components/responses/Unauthenticated'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+
+    /categories:
+        get:
+            tags: [Categories]
+            operationId: listCategories
+            summary: List the categories
+            description: Every category in name order, ignoring case.
+            x-use-case: ListCategories
+            responses:
+                '200':
+                    description: The categories, possibly none.
+                    content:
+                        application/vnd.api+json:
+                            schema:
+                                $ref: '#/components/schemas/CategoryCollection'
+                '401':
+                    $ref: '#/components/responses/Unauthenticated'
+        post:
+            tags: [Categories]
+            operationId: addCategory
+            summary: Add a category
+            description: A name is used once, ignoring case and spacing; a repeat is refused with 409.
+            x-use-case: AddCategory
+            requestBody:
+                required: true
+                content:
+                    application/vnd.api+json:
+                        schema:
+                            $ref: '#/components/schemas/NewCategoryDocument'
+            responses:
+                '201':
+                    description: The category was added.
+                    content:
+                        application/vnd.api+json:
+                            schema:
+                                $ref: '#/components/schemas/CategoryDocument'
+                '401':
+                    $ref: '#/components/responses/Unauthenticated'
+                '409':
+                    $ref: '#/components/responses/Conflict'
+                '422':
+                    $ref: '#/components/responses/Invalid'
+
+    /categories/{id}:
+        parameters:
+            - $ref: '#/components/parameters/Id'
+        patch:
+            tags: [Categories]
+            operationId: renameCategory
+            summary: Rename a category
+            description: Changing only the capitalization of its own name is allowed.
+            x-use-case: RenameCategory
+            requestBody:
+                required: true
+                content:
+                    application/vnd.api+json:
+                        schema:
+                            $ref: '#/components/schemas/CategoryChangeDocument'
+            responses:
+                '200':
+                    description: The category after the change.
+                    content:
+                        application/vnd.api+json:
+                            schema:
+                                $ref: '#/components/schemas/CategoryDocument'
+                '401':
+                    $ref: '#/components/responses/Unauthenticated'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '409':
+                    $ref: '#/components/responses/Conflict'
+                '422':
+                    $ref: '#/components/responses/Invalid'
+        delete:
+            tags: [Categories]
+            operationId: removeCategory
+            summary: Remove a category
+            description: Takes the category off its books. No book is removed.
+            x-use-case: RemoveCategory
+            responses:
+                '204':
+                    description: The category is gone.
+                '401':
+                    $ref: '#/components/responses/Unauthenticated'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+
+    /depth-levels:
+        get:
+            tags: [Depth]
+            operationId: listDepthLevels
+            summary: The six depth levels, with their names
+            description: Read from the domain's Depth enum, so every client shows the same words.
+            x-use-case: none (reads the Depth enum)
+            responses:
+                '200':
+                    description: Levels 0 to 5, in order.
+                    content:
+                        application/vnd.api+json:
+                            schema:
+                                $ref: '#/components/schemas/DepthLevelCollection'
+                '401':
+                    $ref: '#/components/responses/Unauthenticated'
 
 components:
+    securitySchemes:
+        session:
+            type: apiKey
+            in: cookie
+            name: bathys-session
+            description: >-
+                The session cookie set by passkey sign-in. A browser on the same
+                site passes Laravel's request-forgery check automatically; any
+                other client sends the `XSRF-TOKEN` cookie's value back as the
+                `X-XSRF-TOKEN` header. A failed check, like an expired session,
+                is answered 401 `unauthenticated`.
+
+    parameters:
+        Id:
+            name: id
+            in: path
+            required: true
+            description: The resource's id. An id that is not a UUID is answered like a missing one, 404 `not_found`.
+            schema:
+                type: string
+                format: uuid
+
+    responses:
+        Unauthenticated:
+            description: Not signed in.
+            content:
+                application/vnd.api+json:
+                    schema:
+                        $ref: '#/components/schemas/ErrorDocument'
+        NotFound:
+            description: There is no such book or category. When a book is given a category that does not exist, the error's `source.pointer` names it (for example `/data/relationships/categories/data/1`); with no pointer, the resource in the address is the one missing.
+            content:
+                application/vnd.api+json:
+                    schema:
+                        $ref: '#/components/schemas/ErrorDocument'
+        Conflict:
+            description: >-
+                The catalog already holds this: code `book_already_in_catalog`
+                (the error's `meta.existingBookId` names the book already there)
+                or `category_name_taken`. Also, as JSON:API requires, a request
+                whose `type` is wrong or whose `id` differs from the address:
+                code `id_mismatch`.
+            content:
+                application/vnd.api+json:
+                    schema:
+                        $ref: '#/components/schemas/ErrorDocument'
+        Invalid:
+            description: A value broke a rule (a blank title, a wrong ISBN check digit, a depth of 7), or the request holds a member this contract does not name. One error per value, each pointing at it.
+            content:
+                application/vnd.api+json:
+                    schema:
+                        $ref: '#/components/schemas/ErrorDocument'
+
     schemas:
+        # ---- Books ----------------------------------------------------------
+
         BookCollection:
             description: A JSON:API document holding a list of books.
             type: object
@@ -32,10 +360,18 @@ components:
                     items:
                         $ref: '#/components/schemas/BookResource'
 
+        BookDocument:
+            description: A JSON:API document holding one book.
+            type: object
+            required: [data]
+            properties:
+                data:
+                    $ref: '#/components/schemas/BookResource'
+
         BookResource:
             description: A JSON:API resource object for one book.
             type: object
-            required: [type, id, attributes]
+            required: [type, id, attributes, relationships]
             properties:
                 type:
                     type: string
@@ -46,26 +382,333 @@ components:
                     description: Assigned by the app (UUID v7), never by the client.
                 attributes:
                     $ref: '#/components/schemas/BookAttributes'
+                relationships:
+                    $ref: '#/components/schemas/BookRelationships'
 
         BookAttributes:
             type: object
-            required: [title, authors, status, addedAt]
+            required: [title, authors, isbn, coverUrl, status, depth, addedAt]
             properties:
                 title:
-                    type: string
-                    minLength: 1
-                    description: As printed on the cover, without the subtitle. The only required field when adding a book.
+                    $ref: '#/components/schemas/Title'
                 authors:
-                    type: array
-                    description: Author names in cover order. May be empty.
-                    items:
-                        type: string
-                        minLength: 1
+                    $ref: '#/components/schemas/Authors'
+                isbn:
+                    $ref: '#/components/schemas/Isbn'
+                coverUrl:
+                    $ref: '#/components/schemas/CoverUrl'
                 status:
-                    type: string
-                    enum: [shelf, wanted]
-                    description: On the shelf (owned) or wanted.
+                    $ref: '#/components/schemas/BookStatus'
+                depth:
+                    $ref: '#/components/schemas/DepthValue'
                 addedAt:
                     type: string
                     format: date-time
-                    description: When the book entered the catalog, in UTC (RFC 3339).
+                    description: When the book entered the catalog, in UTC (RFC 3339). Never set by a client.
+
+        BookRelationships:
+            type: object
+            required: [categories]
+            properties:
+                categories:
+                    $ref: '#/components/schemas/CategoryLinkage'
+
+        CategoryLinkage:
+            description: The categories a book is in, by id. Fetch names from `/categories`. The order carries no meaning.
+            type: object
+            required: [data]
+            properties:
+                data:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/CategoryIdentifier'
+
+        CategoryIdentifier:
+            type: object
+            required: [type, id]
+            properties:
+                type:
+                    type: string
+                    const: categories
+                id:
+                    type: string
+                    format: uuid
+
+        NewBookDocument:
+            description: What a client sends to add a book. No id; the app assigns one. Depth and categories are set afterward, with a change. A member not named here is refused with 422.
+            type: object
+            required: [data]
+            properties:
+                data:
+                    type: object
+                    required: [type, attributes]
+                    additionalProperties: false
+                    properties:
+                        type:
+                            type: string
+                            const: books
+                        attributes:
+                            type: object
+                            required: [title]
+                            additionalProperties: false
+                            properties:
+                                title:
+                                    $ref: '#/components/schemas/Title'
+                                authors:
+                                    $ref: '#/components/schemas/Authors'
+                                isbn:
+                                    $ref: '#/components/schemas/IsbnInput'
+                                coverUrl:
+                                    $ref: '#/components/schemas/CoverUrl'
+                                status:
+                                    $ref: '#/components/schemas/BookStatus'
+
+        BookChangeDocument:
+            description: What a client sends to change a book. Only the members sent are changed. A member not named here is refused with 422.
+            type: object
+            required: [data]
+            properties:
+                data:
+                    type: object
+                    required: [type, id]
+                    additionalProperties: false
+                    properties:
+                        type:
+                            type: string
+                            const: books
+                        id:
+                            type: string
+                            format: uuid
+                            description: Must match the id in the address, or the answer is 409 `id_mismatch`.
+                        attributes:
+                            type: object
+                            additionalProperties: false
+                            properties:
+                                title:
+                                    $ref: '#/components/schemas/Title'
+                                authors:
+                                    $ref: '#/components/schemas/Authors'
+                                isbn:
+                                    $ref: '#/components/schemas/IsbnInput'
+                                coverUrl:
+                                    $ref: '#/components/schemas/CoverUrl'
+                                status:
+                                    $ref: '#/components/schemas/BookStatus'
+                                depth:
+                                    $ref: '#/components/schemas/DepthValue'
+                        relationships:
+                            type: object
+                            additionalProperties: false
+                            properties:
+                                categories:
+                                    $ref: '#/components/schemas/CategoryLinkage'
+
+        Title:
+            type: string
+            minLength: 1
+            maxLength: 500
+            description: As printed on the cover. The only required field when adding a book.
+
+        Authors:
+            type: array
+            description: Author names in cover order. May be empty.
+            items:
+                type: string
+                minLength: 1
+                maxLength: 200
+
+        Isbn:
+            description: The ISBN in its 13-digit form, or null when the book has none.
+            type: [string, 'null']
+            pattern: '^(978[0-9]|979[1-9])[0-9]{9}$'
+
+        IsbnInput:
+            description: >-
+                An ISBN-10 or ISBN-13 as typed or scanned, with or without
+                hyphens and spaces, or null for none. It is checked and stored
+                in its 13-digit form.
+            type: [string, 'null']
+            maxLength: 40
+
+        CoverUrl:
+            description: An https address for the cover image, or null when the book has none. An http address is stored as https, and the limit is measured on the stored form.
+            type: [string, 'null']
+            format: uri
+            maxLength: 2000
+
+        BookStatus:
+            type: string
+            enum: [shelf, wanted]
+            description: On the shelf (owned) or wanted. A book added without a status goes on the shelf.
+
+        DepthValue:
+            type: integer
+            enum: [0, 1, 2, 3, 4, 5]
+            description: How deep the book has been read, on Adler's levels. 0 is not yet read. Names come from `/depth-levels`.
+
+        # ---- Categories -----------------------------------------------------
+
+        CategoryCollection:
+            description: A JSON:API document holding a list of categories.
+            type: object
+            required: [data]
+            properties:
+                data:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/CategoryResource'
+
+        CategoryDocument:
+            description: A JSON:API document holding one category.
+            type: object
+            required: [data]
+            properties:
+                data:
+                    $ref: '#/components/schemas/CategoryResource'
+
+        CategoryResource:
+            description: A JSON:API resource object for one category.
+            type: object
+            required: [type, id, attributes]
+            properties:
+                type:
+                    type: string
+                    const: categories
+                id:
+                    type: string
+                    format: uuid
+                attributes:
+                    $ref: '#/components/schemas/CategoryAttributes'
+
+        CategoryAttributes:
+            type: object
+            required: [name]
+            additionalProperties: false
+            properties:
+                name:
+                    type: string
+                    minLength: 1
+                    maxLength: 100
+                    description: Shown as typed. Matched ignoring case and spacing, so a name is used once.
+
+        NewCategoryDocument:
+            type: object
+            required: [data]
+            properties:
+                data:
+                    type: object
+                    required: [type, attributes]
+                    additionalProperties: false
+                    properties:
+                        type:
+                            type: string
+                            const: categories
+                        attributes:
+                            $ref: '#/components/schemas/CategoryAttributes'
+
+        CategoryChangeDocument:
+            type: object
+            required: [data]
+            properties:
+                data:
+                    type: object
+                    required: [type, id, attributes]
+                    additionalProperties: false
+                    properties:
+                        type:
+                            type: string
+                            const: categories
+                        id:
+                            type: string
+                            format: uuid
+                            description: Must match the id in the address, or the answer is 409 `id_mismatch`.
+                        attributes:
+                            $ref: '#/components/schemas/CategoryAttributes'
+
+        # ---- Depth ----------------------------------------------------------
+
+        DepthLevelCollection:
+            type: object
+            required: [data]
+            properties:
+                data:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/DepthLevelResource'
+
+        DepthLevelResource:
+            type: object
+            required: [type, id, attributes]
+            properties:
+                type:
+                    type: string
+                    const: depth-levels
+                id:
+                    type: string
+                    description: The level as text, "0" to "5" (JSON:API ids are strings).
+                attributes:
+                    type: object
+                    required: [value, label, description]
+                    properties:
+                        value:
+                            $ref: '#/components/schemas/DepthValue'
+                        label:
+                            type: string
+                            description: The level's name in the spec's words, for example "Analytical (partial)".
+                        description:
+                            type: string
+                            description: One line on what the level means.
+
+        # ---- Errors ---------------------------------------------------------
+
+        ErrorDocument:
+            description: A JSON:API error document.
+            type: object
+            required: [errors]
+            properties:
+                errors:
+                    type: array
+                    minItems: 1
+                    items:
+                        $ref: '#/components/schemas/Error'
+
+        Error:
+            type: object
+            required: [status, code, title]
+            properties:
+                status:
+                    type: string
+                    description: The HTTP status as text, for example "422".
+                code:
+                    type: string
+                    enum:
+                        [
+                            unauthenticated,
+                            id_mismatch,
+                            not_found,
+                            book_already_in_catalog,
+                            category_name_taken,
+                            invalid_value,
+                        ]
+                title:
+                    type: string
+                    description: A short name for the kind of problem.
+                detail:
+                    type: string
+                    description: What went wrong, in plain words, fit to show a person.
+                source:
+                    type: object
+                    properties:
+                        pointer:
+                            type: string
+                            description: Where in the request the bad value is, for example `/data/attributes/isbn`.
+                        parameter:
+                            type: string
+                            description: The query parameter at fault, for example `filter[depth]`.
+                meta:
+                    type: object
+                    properties:
+                        existingBookId:
+                            type: string
+                            format: uuid
+                            description: With `book_already_in_catalog`, the book already there.
