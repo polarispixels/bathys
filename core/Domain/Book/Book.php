@@ -36,6 +36,7 @@ final class Book
         private ?CoverUrl $coverUrl = null,
         array $categoryIds = [],
         private Depth $depth = Depth::NotYetRead,
+        private ?Summary $summary = null,
     ) {
         $this->authors = self::withoutRepeatedAuthors($authors);
         $this->categoryIds = self::withoutRepeatedCategories($categoryIds);
@@ -71,6 +72,12 @@ final class Book
     public function changeCover(?CoverUrl $coverUrl): void
     {
         $this->coverUrl = $coverUrl;
+    }
+
+    /** Sets the summary, or clears it with null. A book may have none. */
+    public function summarize(?Summary $summary): void
+    {
+        $this->summary = $summary;
     }
 
     /** Moves the book to the shelf; everything else about it is untouched. Already there is fine. */
@@ -173,6 +180,11 @@ final class Book
     public function depth(): Depth
     {
         return $this->depth;
+    }
+
+    public function summary(): ?Summary
+    {
+        return $this->summary;
     }
 
     public function isOnShelf(): bool

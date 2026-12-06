@@ -11,7 +11,7 @@ openapi: 3.1.0
 
 info:
     title: Bathys API
-    version: 0.3.0
+    version: 0.4.0
     description: >-
         A personal book catalog: the shelf, the wishlist, categories, and one
         rating per book (how deep it has been read, on Adler's levels).
@@ -413,7 +413,17 @@ components:
 
         BookAttributes:
             type: object
-            required: [title, authors, isbn, coverUrl, status, depth, addedAt]
+            required:
+                [
+                    title,
+                    authors,
+                    isbn,
+                    coverUrl,
+                    status,
+                    depth,
+                    summary,
+                    addedAt,
+                ]
             properties:
                 title:
                     $ref: '#/components/schemas/Title'
@@ -427,6 +437,8 @@ components:
                     $ref: '#/components/schemas/BookStatus'
                 depth:
                     $ref: '#/components/schemas/DepthValue'
+                summary:
+                    $ref: '#/components/schemas/Summary'
                 addedAt:
                     type: string
                     format: date-time
@@ -562,6 +574,12 @@ components:
             description: An https address for the cover image, or null when the book has none. An http address is stored as https, and the limit is measured on the stored form.
             type: [string, 'null']
             format: uri
+            maxLength: 2000
+
+        Summary:
+            description: >-
+                A few plain sentences about what the book is about, or null when it has none. Plain text with line breaks allowed. A client must show it as text, never as markup. Read only, since no request body carries it yet.
+            type: [string, 'null']
             maxLength: 2000
 
         BookStatus:

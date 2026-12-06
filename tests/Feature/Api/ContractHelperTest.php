@@ -38,6 +38,7 @@ function contractHelperBook(): array
             'coverUrl' => null,
             'status' => 'shelf',
             'depth' => 2,
+            'summary' => null,
             'addedAt' => '2026-12-05T10:00:00+00:00',
         ],
         'relationships' => ['categories' => ['data' => []]],
@@ -55,6 +56,16 @@ it('rejects a book document missing a required attribute', function () {
 
     expect(fn () => Contract::assertResponseMatches(contractHelperResponse(200, $body), 'showBook'))
         ->toThrow(AssertionFailedError::class, 'depth');
+});
+
+it('accepts a summary, and rejects one that is not a string or null', function () {
+    $body = contractHelperBook();
+    $body['data']['attributes']['summary'] = 'A woodland year.';
+    Contract::assertResponseMatches(contractHelperResponse(200, $body), 'showBook');
+
+    $body['data']['attributes']['summary'] = 7;
+    expect(fn () => Contract::assertResponseMatches(contractHelperResponse(200, $body), 'showBook'))
+        ->toThrow(AssertionFailedError::class, '/data/attributes/summary');
 });
 
 it('rejects an isbn that is a number', function () {
