@@ -1,6 +1,6 @@
 # Design: say how deeply a book has been read, from its page
 
-**Status:** Approved by Ryan on December 6, 2026. Built by [its plan](../plans/2026-12-06-set-depth.md).
+**Status:** Approved by Ryan on December 6, 2026. Built in v0.16.0 by [its plan](../plans/2026-12-06-set-depth.md).
 **Roadmap item:** [Phase 1, step 1f](../roadmap.md#phase-1-catalog)
 **Builds on:** [the book page design](2026-12-05-book-page-design.md), [the passkey sign-in design](2026-12-05-passkey-sign-in-design.md), [ADR-0008](../adr/0008-web-ui-shares-the-api-contract.md)
 

@@ -6,6 +6,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-06
+
+Say how deeply a book has been read.
+
+### Added
+- **Set a book's depth from its page.** Signed in, the page lists the six levels with what each means; one tap sets the level. A visitor sees the current level only.
+- **The shelf shows a book's depth** on its row once it is above "not yet read."
+- `PUT /books/{id}/depth`, behind sign-in, calling the same `SetDepth` use case the API uses.
+
 ## [0.15.0] - 2026-12-06
 
 Sign-in. The shelf stays public to read; changing anything needs Ryan's passkey.
