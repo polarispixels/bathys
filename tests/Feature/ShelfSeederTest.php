@@ -17,9 +17,14 @@ use Tests\TestCase;
 uses(TestCase::class, RefreshDatabase::class);
 
 // RefreshDatabase runs every migration, and one of them seeds the first shelf,
-// so each test below starts with the eight books already present.
+// so each test below starts with the first eight books already present, plus
+// the shelf list that a later migration loads (49 in all).
 
 it('seeds the eight books through the use case', function () {
+    // Start from empty so the seeder itself, not the migrations, does the seeding.
+    BookRecord::query()->delete();
+    $this->seed();
+
     $shelf = app(ListBooks::class)->execute(Status::OnShelf);
     $titles = array_map(fn (Book $book): string => $book->title()->toString(), $shelf);
 

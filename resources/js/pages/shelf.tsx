@@ -1,4 +1,5 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { show } from '@/routes/books';
 import type { components } from '@/types/api';
 
 type Props = {
@@ -31,15 +32,20 @@ export default function Shelf({ books }: Props) {
                 ) : (
                     <ol className="divide-y divide-border border-b border-border">
                         {books.data.map((book) => (
-                            <li key={book.id} className="py-4">
-                                <p className="font-serif text-xl leading-snug font-medium text-pretty">
-                                    {book.attributes.title}
-                                </p>
-                                {book.attributes.authors.length > 0 && (
-                                    <p className="mt-1 text-sm text-muted-foreground">
-                                        {book.attributes.authors.join(', ')}
-                                    </p>
-                                )}
+                            <li key={book.id}>
+                                <Link
+                                    href={show(book.id)}
+                                    className="-mx-3 block px-3 py-4 hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                                >
+                                    <span className="block font-serif text-xl leading-snug font-medium text-pretty">
+                                        {book.attributes.title}
+                                    </span>
+                                    {book.attributes.authors.length > 0 && (
+                                        <span className="mt-1 block text-sm text-muted-foreground">
+                                            {book.attributes.authors.join(', ')}
+                                        </span>
+                                    )}
+                                </Link>
                             </li>
                         ))}
                     </ol>

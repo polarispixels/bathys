@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DocsController;
+use App\Http\Controllers\Web\BookPageController;
 use App\Http\Controllers\Web\ShelfController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', ShelfController::class)->middleware('throttle:60,1')->name('home');
+Route::get('books/{id}', BookPageController::class)->whereUuid('id')->middleware('throttle:60,1')->name('books.show');
 
 // Public documentation site. Stateless (no session, CSRF, or cookies), so the
 // responses are cacheable and a crawler cannot create session rows.

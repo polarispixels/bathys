@@ -73,6 +73,34 @@ final class Contract
         }
     }
 
+    /**
+     * Checks any value (for example an Inertia page prop, which is not an HTTP
+     * response) against `#/components/schemas/<name>`.
+     */
+    public static function assertMatchesSchema(mixed $value, string $schemaName): void
+    {
+        self::load();
+
+        Assert::assertIsArray(
+            self::at(self::$document ?? [], ['components', 'schemas', $schemaName]),
+            "The contract has no schema named \"{$schemaName}\".",
+        );
+
+        // Opis wants objects, not arrays, so the value makes a round trip through JSON.
+        $data = json_decode((string) json_encode($value), false);
+        $pointer = ['components', 'schemas', $schemaName];
+        $result = self::validator()->validate($data, (object) ['$ref' => self::BASE.'#'.self::fragment($pointer)]);
+
+        if (! $result->isValid()) {
+            $lines = [];
+            foreach ((new ErrorFormatter)->formatKeyed($result->error()) as $path => $messages) {
+                $lines[] = ($path === '' || $path === '/' ? '(value)' : $path).': '.implode('; ', (array) $messages);
+            }
+
+            Assert::fail("The value does not match schema {$schemaName}:\n".implode("\n", $lines));
+        }
+    }
+
     private static function validator(): Validator
     {
         if (self::$validator === null) {
