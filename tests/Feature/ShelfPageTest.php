@@ -46,6 +46,16 @@ it('passes the 14 categories in name order, in the contract shape, and every boo
     });
 });
 
+it('passes all six depth levels in order, in the contract shape', function () {
+    $this->get('/')->assertOk()->assertInertia(function (Assert $page) {
+        $page->has('depthLevels.data', 6);
+
+        $levels = $page->toArray()['props']['depthLevels'];
+        expect(array_column(array_column($levels['data'], 'attributes'), 'value'))->toBe([0, 1, 2, 3, 4, 5]);
+        Contract::assertMatchesSchema($levels, 'DepthLevelCollection');
+    });
+});
+
 it('shows the whole shelf when the category in the address is not one it knows', function (string $query) {
     // The browser does the filtering and ignores a value it cannot match.
     // The server must never trip over the parameter either.

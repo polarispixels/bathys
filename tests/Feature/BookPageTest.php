@@ -56,6 +56,18 @@ it('renders a full book with props in the contract shapes', function () {
     });
 });
 
+it('passes all six depth levels in order, in the contract shape', function () {
+    $book = app(AddBook::class)->execute(Title::fromString('Walden'))->book();
+
+    $this->get('/books/'.$book->id()->toString())->assertOk()->assertInertia(function (Assert $page) {
+        $page->has('depthLevels.data', 6);
+
+        $levels = $page->toArray()['props']['depthLevels'];
+        expect(array_map(fn (array $level): int => $level['attributes']['value'], $levels['data']))->toBe([0, 1, 2, 3, 4, 5]);
+        Contract::assertMatchesSchema($levels, 'DepthLevelCollection');
+    });
+});
+
 it('passes only the categories the book is in, by name', function () {
     $book = app(AddBook::class)->execute(Title::fromString('Walden'))->book();
     $add = app(AddCategory::class);

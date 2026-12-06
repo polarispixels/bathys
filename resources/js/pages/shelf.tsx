@@ -9,9 +9,10 @@ import type { components } from '@/types/api';
 type Props = {
     books: components['schemas']['BookCollection'];
     categories: components['schemas']['CategoryCollection'];
+    depthLevels: components['schemas']['DepthLevelCollection'];
 };
 
-export default function Shelf({ books, categories }: Props) {
+export default function Shelf({ books, categories, depthLevels }: Props) {
     const page = usePage();
     const pageUrl = page.url;
 
@@ -28,6 +29,12 @@ export default function Shelf({ books, categories }: Props) {
         categories.data.map((category) => [
             category.id,
             category.attributes.name,
+        ]),
+    );
+    const depthNames = new Map(
+        depthLevels.data.map((level) => [
+            level.attributes.value,
+            level.attributes.label,
         ]),
     );
     const categoryIdsOf = (book: (typeof books.data)[number]): string[] =>
@@ -122,6 +129,13 @@ export default function Shelf({ books, categories }: Props) {
                                             <span className="mt-1 block text-sm text-muted-foreground">
                                                 {book.attributes.authors.join(
                                                     ', ',
+                                                )}
+                                            </span>
+                                        )}
+                                        {book.attributes.depth > 0 && (
+                                            <span className="mt-1 block text-xs text-muted-foreground">
+                                                {depthNames.get(
+                                                    book.attributes.depth,
                                                 )}
                                             </span>
                                         )}
