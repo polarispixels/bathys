@@ -69,30 +69,33 @@
 - [ ] **Step 4: Run** `composer ci:check`; then on the test database only (`DB_DATABASE=bathys_test DB_URL=` prefix) `php artisan migrate:fresh --force`, `php artisan migrate:rollback --step=1 --force`, `php artisan migrate --force`, each exit 0.
 - [ ] **Step 5: Commit** `feat(auth): a server command that creates the account and issues a one-time sign-in link`, body `Closes #7` and `Closes #8` are NOT used here (the issues close when Ryan has signed in); use `Refs #7, #8`.
 
-### Task 3: A private catalog, headers, a narrower user prop, and an API limit
+### Task 3: Public to read, private to change; headers, a narrower user prop, and an API limit
+
+Revised December 6, 2026. Ryan chose "public to read": anyone can browse the shelf and the book pages, and only he, signed in, can change anything. The original task made `/` private.
 
 **Files:**
 - Create: `app/Http/Middleware/SecurityHeaders.php`, `tests/Feature/SecurityHeadersTest.php`, `tests/Feature/PublicSurfaceTest.php`
-- Modify: `contracts/openapi.yaml` is edited by the top-level session before this task (a 429 response with a `rate_limited` code); `bootstrap/app.php`, `routes/web.php`, `routes/api.php`, `app/Http/Api/ApiErrorRenderer.php`, `app/Http/Middleware/HandleInertiaRequests.php`, `resources/js/types` for the shared user, `tests/Feature/ShelfPageTest.php`, `tests/Feature/Api/ApiErrorsTest.php`
+- Modify: `bootstrap/app.php`, `routes/api.php`, `app/Http/Api/ApiErrorRenderer.php`, `app/Http/Middleware/HandleInertiaRequests.php`, `resources/js/types` for the shared user, `resources/js/pages/shelf.tsx`, `resources/js/pages/book.tsx`, `tests/Feature/Api/ApiErrorsTest.php`. The contract already has the 429 response and the `rate_limited` code (0.5.0).
 
 **Interfaces (produces):**
-- `/` requires `auth`. A guest is redirected to `/login`.
-- `SecurityHeaders` appended to the global middleware stack so it covers web, API, docs, and error responses.
+- `/` and `/books/{id}` stay public. Every route that changes anything, and all of `/api`, requires `auth`.
+- `SecurityHeaders` appended to the global middleware stack so it covers web, API, docs, and error responses: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`.
 - Shared prop `auth.user` is `null` or exactly `{id, name, email}`.
 - API routes carry `throttle:api`; limiter `api` is 120 a minute keyed by user id, or by address for a guest.
 - `ApiErrorRenderer`: any `HttpExceptionInterface` not already mapped is answered with its own status and headers; 429 has code `rate_limited`; statuses the contract does not name still render as an error document.
+- The footer of the shelf and the book page: a guest sees a "Sign in" link to `/login`; a signed-in user sees their name and a "Sign out" button (a POST to `logout`).
 
-- [ ] **Step 1: Write the tests.** `PublicSurfaceTest`: walk every registered route (`Route::getRoutes()`), skip a fixed allowlist by name (`login`, `passkey.login-options`, `passkey.login`, `sign-in-link.show`, `sign-in-link.store`, `docs.*`, `well-known.passkeys`, the health route, `storage.local*` if present), and assert every other route's gathered middleware contains `auth` (or `auth:web`); assert the allowlist entries all exist, so a renamed route cannot hide. `ShelfPageTest`: existing tests sign in first; a guest is redirected to `/login`. `SecurityHeadersTest`: the three headers on `/login`, on `/docs`, on a 404, and on an `/api/books` 401. A test that the shared `auth.user` has exactly the keys `id`, `name`, `email`. `ApiErrorsTest`: the 121st signed-in request in a minute is 429 `rate_limited` with a `Retry-After` header and matches the contract; a `PostTooLargeException` thrown for an `/api` request renders 413 as an error document, not 500.
+- [ ] **Step 1: Write the tests.** `PublicSurfaceTest`: walk every registered route (`Route::getRoutes()`), skip a fixed allowlist by name (`home`, `books.show`, `login`, the passkey login routes, `sign-in-link.show`, `sign-in-link.store`, `docs.*`, the passkeys well-known route, the health route, `storage.local*` if present), and assert every other route's gathered middleware contains `auth` (or `auth:web`); assert the allowlist entries all exist, so a renamed route cannot hide; assert every allowlisted route that is not GET or HEAD is one of the sign-in routes. `SecurityHeadersTest`: the three headers on `/`, `/login`, `/docs`, a 404, and an `/api/books` 401. A test that the shared `auth.user` is null for a guest and has exactly the keys `id`, `name`, `email` when signed in, on `/` and on a book page. `ApiErrorsTest`: the 121st signed-in request in a minute is 429 `rate_limited` with a `Retry-After` header and matches the contract; a `PostTooLargeException` thrown for an `/api` request renders 413 as an error document, not 500.
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: See the route walk fail once:** remove `auth` from `/` temporarily, run `PublicSurfaceTest`, restore. Report the failing line.
+- [ ] **Step 4: See the route walk fail once:** remove `auth` from one settings route temporarily, run `PublicSurfaceTest`, restore. Report the failing line.
 - [ ] **Step 5: Run** `composer ci:check` and `npm run build`. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(security): a private catalog, security headers, and an API rate limit`, body `Closes #24`, `Refs #40`.
+- [ ] **Step 6: Commit** `feat(security): public to read and private to change, security headers, and an API rate limit`, body `Closes #24`, `Refs #40`.
 
 ### Task 4: Docs and release (top-level session)
 
-- [ ] `docs/deployment.md`: the first sign-in and recovery steps, and the two Forge settings to confirm. Spec decision 20 marked as ended; roadmap; `CHANGELOG.md` `[0.12.0]`; `README.md`; `package.json`; design status. A new issue for the content security policy.
+- [ ] `docs/deployment.md`: the first sign-in and recovery steps, and the two Forge settings to confirm. Spec decisions; roadmap; `CHANGELOG.md`; `README.md`; `package.json`; design status. A new issue for the content security policy.
 - [ ] Review by `reviewer` and `security-reviewer`; fixes landed.
-- [ ] Ask Ryan before merging: the merge adds a table in production and makes the shelf private.
-- [ ] Release checklist; confirm the live version reads 0.12.0, `/` redirects a guest to the sign-in page, and `/api/books` answers 401.
+- [ ] The merge adds a table in production. Ryan asked for sign-in to ship (December 6, 2026).
+- [ ] Release checklist; confirm the live version, that `/` still lists 49 books for a guest, `/login` loads, and `/api/books` answers 401.
 - [ ] Hand Ryan the setup steps (run the command over SSH, register two passkeys, confirm the Forge settings). #7 and #8 close when he has signed in.

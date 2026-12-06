@@ -76,7 +76,7 @@ The token is 64 random characters. The redeem route is rate limited (6 a minute 
 - A link opened while already signed in: it still works (recovery on a device with a stale session), and replaces the session.
 - `POST /login` with any email and password: refused, same message every time.
 - The old password reset, two-factor, verification, and registration addresses: 404.
-- A signed-out request to `/api/...`: still a 401 document. A signed-out request to `/`: redirected to the sign-in page.
+- A signed-out request to `/api/...`: still a 401 document. A signed-out request to `/` or a book's page: served as before. **Public to read, private to change** (Ryan, December 6, 2026); this replaces the earlier plan to put the shelf behind sign-in.
 
 ## Production data
 
