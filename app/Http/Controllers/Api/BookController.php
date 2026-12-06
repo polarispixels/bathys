@@ -10,12 +10,12 @@ use App\Http\Api\ReadsBookFilter;
 use App\Http\Api\ReadsNewBook;
 use App\Http\Resources\BookResource;
 use Bathys\Application\AddBook;
+use Bathys\Application\CategoryNotFound;
 use Bathys\Application\ChangeBook;
 use Bathys\Application\ListBooks;
 use Bathys\Application\RemoveBook;
 use Bathys\Application\ShowBook;
 use Bathys\Domain\Book\BookId;
-use Bathys\Domain\Category\CategoryId;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -62,14 +62,13 @@ final class BookController
     {
         $read = $reader->read($request, $id);
 
-        // If a category turns out not to exist, the renderer needs to know where in the list it was sent.
-        $request->attributes->set(
-            ReadsBookChange::SENT_CATEGORIES,
-            array_map(static fn (CategoryId $categoryId): string => $categoryId->toString(), $read['categoryIds']),
-        );
-
         // The id comes from the address. The body's id was only checked against it.
-        $book = $changeBook->execute(BookId::fromString($id), $read['changes']);
+        try {
+            $book = $changeBook->execute(BookId::fromString($id), $read->changes);
+        } catch (CategoryNotFound $e) {
+            // Only the reader knows where in the body the missing category was sent.
+            throw $read->categoryNotFound($e);
+        }
 
         return JsonApiResponse::data(['data' => (new BookResource($book))->resolve()]);
     }

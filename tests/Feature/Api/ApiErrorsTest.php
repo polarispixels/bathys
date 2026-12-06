@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Models\BookRecord;
 use App\Models\User;
 use Bathys\Domain\Book\Book;
 use Bathys\Domain\Book\BookId;
 use Bathys\Ports\BookRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\Contract;
 use Tests\TestCase;
@@ -94,4 +96,51 @@ it('hides the details of an unexpected failure, even with debug on', function ()
         expect($body)->not->toContain($leak);
     }
     Contract::assertResponseMatches($response, 'showBook');
+});
+
+it('does not report routine refusals to the log, but still reports a real failure', function () use ($apiErrorsId) {
+    Exceptions::fake();
+    $this->actingAs(User::factory()->create());
+
+    $this->getJson("/api/books/{$apiErrorsId}")->assertNotFound();
+    $this->postJson('/api/categories', ['data' => ['type' => 'categories', 'attributes' => ['name' => 'Nature']]]);
+    $this->postJson('/api/categories', ['data' => ['type' => 'categories', 'attributes' => ['name' => 'Nature']]])->assertStatus(409);
+    $this->postJson('/api/categories', ['data' => ['type' => 'categories', 'attributes' => ['name' => '']]])->assertStatus(422);
+
+    Exceptions::assertNothingReported();
+
+    $this->app->bind(BookRepository::class, fn () => throw new RuntimeException('boom'));
+    $this->getJson("/api/books/{$apiErrorsId}")->assertStatus(500);
+
+    Exceptions::assertReported(RuntimeException::class);
+});
+
+it('has exactly ten API routes, each behind the web group and auth', function () {
+    $routes = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($route) => str_starts_with((string) $route->getName(), 'api.'));
+
+    expect($routes)->toHaveCount(10);
+
+    foreach ($routes as $route) {
+        expect($route->gatherMiddleware())->toContain('web', 'auth');
+    }
+});
+
+it('refuses a cross-site write to /api even with a session, and creates nothing', function () {
+    // Laravel skips its forgery check when the environment is "testing". Without
+    // this line the test would pass even if the check were removed.
+    $this->app['env'] = 'local';
+    $this->actingAs(User::factory()->create());
+    $before = BookRecord::query()->count();
+
+    $response = $this->call('POST', '/api/books', [], [], [], [
+        'CONTENT_TYPE' => 'application/vnd.api+json',
+        'HTTP_ACCEPT' => 'application/vnd.api+json',
+        'HTTP_SEC_FETCH_SITE' => 'cross-site',
+    ], json_encode(['data' => ['type' => 'books', 'attributes' => ['title' => 'Forged']]]));
+
+    $response->assertStatus(401);
+    expect($response->json('errors.0.code'))->toBe('unauthenticated')
+        ->and(BookRecord::query()->count())->toBe($before);
+    Contract::assertResponseMatches($response, 'addBook');
 });

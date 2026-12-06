@@ -45,11 +45,9 @@ final class ApiErrorRenderer
             ], 401);
         }
 
-        if ($e instanceof CategoryNotFound) {
-            return $this->categoryNotFound($e, $request);
-        }
-
-        if ($e instanceof BookNotFound) {
+        // A category missing from a book's list is rethrown by the controller as an InvalidDocument with
+        // a pointer; one missing from the address (a rename or delete) has nothing to point at.
+        if ($e instanceof BookNotFound || $e instanceof CategoryNotFound) {
             return $this->notFound($e->getMessage());
         }
 
@@ -73,27 +71,6 @@ final class ApiErrorRenderer
         return JsonApiResponse::errors([
             new ApiError(500, 'server_error', 'Server error', 'Something went wrong on the server.'),
         ], 500);
-    }
-
-    /**
-     * A category missing from the address has no pointer. One missing from a
-     * book's category list is pointed at by its position in the list as sent,
-     * which the book controller leaves on the request.
-     */
-    private function categoryNotFound(CategoryNotFound $e, Request $request): JsonResponse
-    {
-        $sent = $request->attributes->get(ReadsBookChange::SENT_CATEGORIES);
-        $index = is_array($sent) ? array_search($e->categoryId()->toString(), $sent, true) : false;
-
-        return JsonApiResponse::errors([
-            new ApiError(
-                404,
-                'not_found',
-                'Not found',
-                $e->getMessage(),
-                pointer: $index === false ? null : "/data/relationships/categories/data/{$index}",
-            ),
-        ], 404);
     }
 
     private function notFound(string $detail): JsonResponse

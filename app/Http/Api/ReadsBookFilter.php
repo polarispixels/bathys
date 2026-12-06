@@ -10,6 +10,7 @@ use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Book\Status;
 use Bathys\Domain\Category\CategoryId;
 use Bathys\Domain\InvalidValue;
+use Bathys\Domain\Text;
 use Illuminate\Http\Request;
 
 /**
@@ -20,7 +21,7 @@ use Illuminate\Http\Request;
  */
 final class ReadsBookFilter
 {
-    private const TEXT_MAX_LENGTH = 200;
+    public const TEXT_MAX_LENGTH = 200;
 
     /**
      * @return array{status: Status, filter: BookFilter}
@@ -56,9 +57,7 @@ final class ReadsBookFilter
                     'depth' => $depth = (preg_match('/\A[0-9]+\z/', $value) === 1 ? Depth::tryFrom((int) $value) : null)
                         ?? throw new \DomainException('The depth must be a whole number from 0 to 5.'),
                     'author' => $author = Author::fromString($value),
-                    'text' => $text = mb_strlen($value) <= self::TEXT_MAX_LENGTH
-                        ? $value
-                        : throw new \DomainException('The text can be at most '.self::TEXT_MAX_LENGTH.' characters.'),
+                    'text' => $text = $this->text($value),
                 };
             } catch (InvalidValue|\DomainException $e) {
                 $errors[] = $this->invalid("filter[{$name}]", $e->getMessage());
@@ -70,6 +69,25 @@ final class ReadsBookFilter
         }
 
         return ['status' => $status, 'filter' => new BookFilter($category, $depth, $author, $text)];
+    }
+
+    /**
+     * BookFilter cleans its text and throws on bad characters. Doing the same
+     * here, inside the caller's try, pins the error to filter[text] and means
+     * building the filter afterwards cannot throw.
+     *
+     * @throws InvalidValue
+     * @throws \DomainException
+     */
+    private function text(string $value): string
+    {
+        if (mb_strlen($value) > self::TEXT_MAX_LENGTH) {
+            throw new \DomainException('The text can be at most '.self::TEXT_MAX_LENGTH.' characters.');
+        }
+
+        Text::normalize($value);
+
+        return $value;
     }
 
     private function invalid(string $parameter, string $detail): ApiError

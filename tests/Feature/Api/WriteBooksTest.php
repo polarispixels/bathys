@@ -330,11 +330,14 @@ it('answers 409 for another book\'s isbn and changes nothing', function () {
 
 it('answers 409 id_mismatch for a different id, a wrong type, and checks before values', function (array $data, string $pointer) {
     $id = app(AddBook::class)->execute(Title::fromString('Old title'))->book()->id()->toString();
+    // 'SAME' stands for the real id, so a case that means to be wrong in one way is wrong in only that way.
+    $data = array_map(fn (mixed $value) => $value === 'SAME' ? $id : $value, $data);
 
     // The title is blank too: the mismatch must win over the bad value.
     $response = writeBooksSend($this, 'PATCH', "/api/books/{$id}", ['data' => [...$data, 'attributes' => ['title' => '']]])->assertStatus(409);
 
-    expect($response->json('errors.0.code'))->toBe('id_mismatch')
+    expect($response->json('errors'))->toHaveCount(1)
+        ->and($response->json('errors.0.code'))->toBe('id_mismatch')
         ->and($response->json('errors.0.source.pointer'))->toBe($pointer);
     Contract::assertResponseMatches($response, 'changeBook');
     expect(writeBooksStored($id)->title()->toString())->toBe('Old title');

@@ -98,6 +98,9 @@ it('answers 422 with the parameter for a bad filter', function (string $query, s
     'depth text' => ['filter[depth]=deep', 'filter[depth]'],
     'status lent' => ['filter[status]=lent', 'filter[status]'],
     'category not a uuid' => ['filter[category]=nope', 'filter[category]'],
+    'text that is not UTF-8' => ['filter[text]=%FF', 'filter[text]'],
+    'text with a control character' => ['filter[text]=%01abc', 'filter[text]'],
+    'text with a bidi override' => ['filter[text]=%E2%80%AEabc', 'filter[text]'],
 ]);
 
 it('shows one book with its categories', function () {

@@ -14,24 +14,22 @@ use Illuminate\Http\Request;
  * so "not sent" and "sent as null" stay different (null clears the ISBN or the
  * cover). The id used is always the address's; the body's must only agree.
  *
- * It also returns the category ids in the order they were sent, so the error
- * renderer can point at `/data/relationships/categories/data/N` when one is missing.
+ * The result also remembers the category ids in the order sent, so the
+ * controller can point at the right one if a category turns out to be missing.
  */
 final class ReadsBookChange extends ReadsDocument
 {
     use ReadsBookAttributes;
 
-    /** The request attribute the controller sets so ApiErrorRenderer can find the sent ids. */
-    public const SENT_CATEGORIES = 'api.sent_category_ids';
+    /** The contract's `CategoryLinkage.data.maxItems`; ContractLimitsTest keeps them equal. */
+    public const MAX_CATEGORIES = 100;
 
     private const ATTRIBUTES = ['title', 'authors', 'isbn', 'coverUrl', 'status', 'depth'];
 
     /**
-     * @return array{changes: BookChanges, categoryIds: list<CategoryId>}
-     *
      * @throws InvalidDocument
      */
-    public function read(Request $request, string $addressId): array
+    public function read(Request $request, string $addressId): ReadBookChange
     {
         $data = $this->readData($request, 'books', $addressId);
 
@@ -77,7 +75,7 @@ final class ReadsBookChange extends ReadsDocument
             $changes = $changes->withCategories($categoryIds);
         }
 
-        return ['changes' => $changes, 'categoryIds' => $categoryIds ?? []];
+        return new ReadBookChange($changes, $categoryIds ?? []);
     }
 
     /**
@@ -96,6 +94,12 @@ final class ReadsBookChange extends ReadsDocument
 
         if (! is_array($linkage->data ?? null)) {
             $errors[] = $this->invalid("{$base}/data", 'The categories need a "data" member holding a list.');
+
+            return null;
+        }
+
+        if (count($linkage->data) > self::MAX_CATEGORIES) {
+            $errors[] = $this->invalid("{$base}/data", 'A book can be in at most '.self::MAX_CATEGORIES.' categories.');
 
             return null;
         }

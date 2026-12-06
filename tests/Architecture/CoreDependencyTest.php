@@ -29,6 +29,6 @@ arch('only the persistence adapter, factories, and seeders use the record models
     // BookRecord itself may name CategoryRecord: it owns the categories() relationship.
     ->toOnlyBeUsedIn(['App\Adapters\Persistence', 'App\Models\BookRecord', 'Database\Factories', 'Database\Seeders']);
 
-arch('controllers call use cases, never repositories, adapters, or records')
-    ->expect('App\Http\Controllers')
+arch('the HTTP layer (controllers, readers, resources, middleware) calls use cases, never repositories, adapters, or records')
+    ->expect('App\Http')
     ->not->toUse(['App\Models\BookRecord', 'App\Models\CategoryRecord', 'Bathys\Ports', 'App\Adapters']);

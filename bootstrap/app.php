@@ -1,7 +1,13 @@
 <?php
 
 use App\Http\Api\ApiErrorRenderer;
+use App\Http\Api\InvalidDocument;
 use App\Http\Middleware\HandleInertiaRequests;
+use Bathys\Application\BookAlreadyInCatalog;
+use Bathys\Application\BookNotFound;
+use Bathys\Application\CategoryNameTaken;
+use Bathys\Application\CategoryNotFound;
+use Bathys\Domain\InvalidValue;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -31,6 +37,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // These are the API answering "no" to a request, not failures: a log line with a trace for each would bury the real errors.
+        $exceptions->dontReport([
+            InvalidDocument::class,
+            BookNotFound::class,
+            CategoryNotFound::class,
+            BookAlreadyInCatalog::class,
+            CategoryNameTaken::class,
+            InvalidValue::class,
+        ]);
 
         // Every exception under /api becomes the contract's error document. Returning null leaves other requests alone.
         $exceptions->render(fn (Throwable $e, Request $request) => (new ApiErrorRenderer)->render($e, $request));

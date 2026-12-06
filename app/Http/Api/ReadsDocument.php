@@ -59,7 +59,13 @@ abstract class ReadsDocument
         return $data;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * The members of a decoded JSON object. The `(string)` cast is only a
+     * promise to the reader: PHP turns an array key like "0" back into an int,
+     * so a name read from this array's keys must be cast again where it is used.
+     *
+     * @return array<string, mixed>
+     */
     protected function members(\stdClass $object): array
     {
         $members = [];
@@ -88,9 +94,11 @@ abstract class ReadsDocument
             }
         }
 
-        foreach (array_keys($members) as $name) {
+        foreach (array_keys($members) as $key) {
+            $name = (string) $key;
+
             if (! in_array($name, $allowed, true)) {
-                $errors[] = $this->invalid($pointer.'/'.$this->escape($name), "The member \"{$name}\" is not part of this API.");
+                $errors[] = $this->invalid($pointer.'/'.$this->escape($name), 'The member '.$this->shown($name).' is not part of this API.');
             }
         }
 
@@ -125,8 +133,29 @@ abstract class ReadsDocument
         return new ApiError(422, 'invalid_value', 'Invalid value', $detail, pointer: $pointer);
     }
 
-    protected function escape(string $name): string
+    /** A pointer segment: escaped per RFC 6901, and made safe and short like any name we echo (see shown()). */
+    protected function escape(string|int $name): string
     {
-        return str_replace(['~', '/'], ['~0', '~1'], $name);
+        return str_replace(['~', '/'], ['~0', '~1'], $this->safe((string) $name));
+    }
+
+    /**
+     * A client-chosen name, quoted for an error message. The name is the
+     * client's, so it must not carry line breaks (forged log lines), bidi
+     * controls (text that reads differently than it is), or a megabyte.
+     * Bathys\Domain\InvalidValue::quote() does this for values, but it is
+     * protected and lives in the core, which the adapter does not extend.
+     */
+    protected function shown(string $name): string
+    {
+        return '"'.$this->safe($name).'"';
+    }
+
+    private function safe(string $name): string
+    {
+        // \p{Cc} are control characters, \p{Cf} format characters, which include the bidi overrides.
+        $clean = preg_replace('/[\p{Cc}\p{Cf}]/u', '', $name) ?? '';
+
+        return mb_strlen($clean) > 100 ? mb_substr($clean, 0, 100).'...' : $clean;
     }
 }
