@@ -6,6 +6,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Changed
+- The top-level model in `CLAUDE.md` and `docs/ai-tooling.md` is now Claude Fable 5.2 (was 5.1), with its lower price ($8 / $40 per million tokens) and the cost comparisons that follow from it.
+
 ## [0.6.0] - 2026-12-05
 
 The first visual style. Bathys now looks like a page made for reading instead of the starter kit's grays.

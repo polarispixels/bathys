@@ -1,6 +1,6 @@
 # AI Tooling
 
-**Status:** Adopted November 7, 2026. Drafted in a Claude Desktop conversation, then reviewed in Claude Code: plugin names and the `claude plugin` commands were checked against the installed marketplace, and model IDs, prices, and effort defaults against the Claude API reference, all on that date. Re-verify quarterly (next review: February 2027, tracked in [#13](https://github.com/polarispixels/bathys/issues/13)); this field moves fast.
+**Status:** Adopted November 7, 2026. Drafted in a Claude Desktop conversation, then reviewed in Claude Code: plugin names and the `claude plugin` commands were checked against the installed marketplace, and model IDs, prices, and effort defaults against the Claude API reference, all on that date. The top-level model moved from Fable 5.1 to Fable 5.2 on December 5, 2026, and its price was rechecked then. Re-verify quarterly (next review: February 2027, tracked in [#13](https://github.com/polarispixels/bathys/issues/13)); this field moves fast.
 
 This document says which model, plugin, skill, and MCP server Claude uses for each phase and concern of building Bathys, and why. It is written to be copied. Other projects should adopt its principles, model routing, and structure unchanged, then swap the rows that are specific to Laravel and Forge.
 
@@ -27,23 +27,23 @@ Claude Code sets two dials independently: the **model** (`/model`) and the **eff
 
 | Work | Model | Effort | Why |
 |---|---|---|---|
-| Top-level session: brainstorming, design docs, ADRs, plans, contract review, branch review, ship judgment | Claude Fable 5.1 | high (its default); medium for routine back-and-forth | These passes decide the outcome. Fable 5.1 is built for demanding reasoning and long agentic work. |
-| Hardest design or debugging passes | Claude Fable 5.1 | xhigh, for that pass only | Raise effort for the step that needs it, then drop back |
-| Implementing one plan task, test-first | Claude Sonnet 5.5 subagent (`implementer`) | medium | A precise brief and its own test loop; about a fifth of Fable's price per token |
+| Top-level session: brainstorming, design docs, ADRs, plans, contract review, branch review, ship judgment | Claude Fable 5.2 | high (its default); medium for routine back-and-forth | These passes decide the outcome. Fable 5.2 is built for demanding reasoning and long agentic work. |
+| Hardest design or debugging passes | Claude Fable 5.2 | xhigh, for that pass only | Raise effort for the step that needs it, then drop back |
+| Implementing one plan task, test-first | Claude Sonnet 5.5 subagent (`implementer`) | medium | A precise brief and its own test loop; a quarter of Fable's price per token |
 | An implementation task Sonnet has failed twice | Claude Opus 5.5 subagent | high | Escalate one step, not straight to Fable |
-| Independent code review of a branch | Claude Opus 5.5 subagent (`reviewer`) | high | A different model from the one that orchestrated the work, at under half of Fable's price |
-| Security review | Claude Opus 5.5 subagent (`security-reviewer`) | high | Same reasons as code review: a second model's eyes, at under half of Fable's price. (Both Fable 5.1 and Opus 5.5 run safety classifiers that can decline some cybersecurity content; if a legitimate review is declined, narrow it to the diff and say what the code is for.) |
+| Independent code review of a branch | Claude Opus 5.5 subagent (`reviewer`) | high | A different model from the one that orchestrated the work, at half of Fable's price |
+| Security review | Claude Opus 5.5 subagent (`security-reviewer`) | high | Same reasons as code review: a second model's eyes, at half of Fable's price. (Both Fable 5.2 and Opus 5.5 run safety classifiers that can decline some cybersecurity content; if a legitimate review is declined, narrow it to the diff and say what the code is for.) |
 | Searches, renames, doc-sync sweeps, changelog checks, log triage | Claude Haiku 5.5 subagent (`scout`) | low | Mechanical work; verbose output stays in the subagent's own context |
 
-Prices on November 7, 2026, per million tokens (input / output): Fable 5.1 $10 / $50, Opus 5.5 $4 / $20, Sonnet 5.5 $2 / $10, Haiku 5.5 $0.10 / $0.50 for prompts up to 100K tokens. Effort defaults differ by model: `high` on Fable 5.1 and Sonnet 5.5, `medium` on Opus 5.5 and Haiku 5.5, so subagent definitions always set effort explicitly.
+Prices per million tokens (input / output), Fable's checked December 5, 2026 and the rest November 7, 2026: Fable 5.2 $8 / $40 (Fable 5.1 was $10 / $50), Opus 5.5 $4 / $20, Sonnet 5.5 $2 / $10, Haiku 5.5 $0.10 / $0.50 for prompts up to 100K tokens. Effort defaults differ by model: `high` on Fable 5.2 and Sonnet 5.5, `medium` on Opus 5.5 and Haiku 5.5, so subagent definitions always set effort explicitly.
 
-### Running Fable 5.1 as the top-level model
+### Running Fable 5.2 as the top-level model
 
-- **Keep the prompt cache warm.** Fable 5.1 cache reads cost 2.5% of the input price, so a long session on a stable prefix is far cheaper than its list price suggests. Batch changes to CLAUDE.md, plugins, and subagent definitions at the end of a session (they take effect in the next one anyway); Claude Code warns that a plugin change can invalidate the prompt cache.
+- **Keep the prompt cache warm.** Fable 5.2 cache reads cost 2.5% of the input price, so a long session on a stable prefix is far cheaper than its list price suggests. Batch changes to CLAUDE.md, plugins, and subagent definitions at the end of a session (they take effect in the next one anyway); Claude Code warns that a plugin change can invalidate the prompt cache.
 - **Ultracode stays off by default.** It runs xhigh and gives Claude standing permission to launch multi-agent workflows on its own, and every subagent it starts inherits the session's effort. Turn it on for a single task by including the keyword `ultracode` in the prompt, never as a session default.
-- **Counter its documented habits in CLAUDE.md.** Anthropic lists behavior changes in Fable 5.1 that show up in a coding session. Each has a one-line counter:
+- **Counter its documented habits in CLAUDE.md.** Anthropic listed behavior changes in Fable 5.1 that show up in a coding session, and the counters stay in place for Fable 5.2. Each has a one-line counter:
 
-| Fable 5.1 tends to | Line for CLAUDE.md |
+| Fable tends to | Line for CLAUDE.md |
 |---|---|
 | Rewrite a whole file for a small change | "Make targeted edits; don't rewrite a whole file to change part of it." |
 | Make one tool call per turn where several were independent | "Batch independent reads, searches, and test runs into one turn." |
@@ -180,9 +180,9 @@ Later, when their step arrives: `security-guidance` (1e), `typescript-lsp`, `fro
 
 ---
 
-## Sources (checked November 7, 2026)
+## Sources (checked November 7, 2026; the Fable 5.2 page December 5, 2026)
 
-- [Models overview](https://platform.claude.com/docs/en/models/overview) and [What's new in Claude Fable 5.1](https://platform.claude.com/docs/en/models/fable-5-1/whats-new-fable-5-1)
+- [Models overview](https://platform.claude.com/docs/en/models/overview) and [What's new in Claude Fable 5.2](https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2)
 - [Install and manage plugins](https://code.claude.com/docs/en/discover-plugins) and [Workflows and ultracode](https://code.claude.com/docs/en/workflows)
 - [Subagent configuration](https://stevekinney.com/courses/ai-development-setup/subagent-configuration/llms.txt)
 - [Superpowers listing](https://www.claudepluginhub.com/plugins/obra-superpowers-2) and [PHP LSP](https://claude.com/plugins/php-lsp)
