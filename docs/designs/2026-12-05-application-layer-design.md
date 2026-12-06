@@ -1,6 +1,6 @@
 # Design: the application layer (Phase 1, step 1b)
 
-**Status:** Draft, December 5, 2026. Frozen once its plan ships.
+**Status:** Built in v0.8.0 (December 5, 2026) by [its plan](../plans/2026-12-05-application-layer.md), and frozen.
 **Roadmap item:** [Phase 1, step 1b](../roadmap.md#phase-1-catalog)
 **Spec:** [The Book](../spec.md#the-book), [Depth](../spec.md#depth), [Adding Books](../spec.md#adding-books)
 **Builds on:** [the domain core design](2026-11-07-domain-core-design.md) (the rules), [the shelf slice design](2026-11-07-shelf-slice-design.md) (the first ports and use cases), [ADR-0003](../adr/0003-hexagonal-architecture.md), [ADR-0004](../adr/0004-pragmatic-persistence.md)

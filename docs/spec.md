@@ -90,7 +90,7 @@ Bathys has a second purpose: it is a **teaching codebase**. The repository is me
 
 **Authors** are names as printed on the cover, in cover order. "Everything by this author" is a filter on the name; authors are not records of their own (see [Later](#later)).
 
-**Category names** match ignoring case and surrounding spaces: "Fiction", "fiction", and " Fiction " are one category, shown with the capitalization it was first typed with.
+**Category names** match ignoring case and surrounding spaces: "Fiction", "fiction", and " Fiction " are one category, shown with the capitalization it was first typed with. Renaming a category is how its capitalization changes ("fiction" to "Fiction" is a rename like any other).
 
 ---
 
@@ -255,7 +255,7 @@ None at the moment. New questions are added here as they come up.
 
 ## Next Step
 
-Phase 1, step 1b: the application layer (ports, in-memory doubles, and the use cases that add, edit, move, categorize, and list books), test-first. See [`roadmap.md`](roadmap.md).
+Phase 1, step 1c: the OpenAPI contract for the Phase 1 resources (books and categories), then step 1d, persistence for the fields the core already has. See [`roadmap.md`](roadmap.md).
 
 ---
 

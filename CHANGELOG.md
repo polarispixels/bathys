@@ -6,6 +6,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-05
+
+The application layer (roadmap step 1b): everything Ryan can do with the catalog now exists as a use case, tested without a database. The site looks the same; the screens and endpoints that call these come in later steps.
+
+### Added
+- **Book use cases:** `AddBook` (now with status, ISBN, and cover), `EditBook`, `RemoveBook`, `MoveBook`, and `SetDepth`.
+- **Category use cases:** `AddCategory`, `RenameCategory`, `RemoveCategory`, `ListCategories`, `CategorizeBook`, and `UncategorizeBook`. A category name is used once, ignoring case and spacing. Removing a category takes it off its books and removes no book.
+- **`ListBooks` with `BookFilter`:** the shelf or the wishlist in title order, narrowed by category, depth, author, or text found in a title or an author's name.
+- **A `CategoryRepository` port,** `find`, `remove`, and `all` on `BookRepository`, and category ids from `IdGenerator`.
+- **Spec decisions 23 and 24** (spec v0.8), with the [design](docs/designs/2026-12-05-application-layer-design.md) and [plan](docs/plans/2026-12-05-application-layer.md) for this step.
+
+### Changed
+- **Adding a book that is already in the catalog** (same ISBN): a wanted book added for the shelf moves to the shelf; any other repeat is refused and names the book already there (decision 23).
+- **Printed-music numbers (979-0) are no longer accepted as ISBNs** (decision 24, #34).
+- `ListBooks` replaces `ListShelf`; the shelf page calls it and shows the same books.
+- The in-memory test doubles copy on save and on read, so a use case that forgets to save fails its test (#23).
+
 ## [0.7.0] - 2026-12-05
 
 The domain core is complete (roadmap step 1a). Nothing on the site changes yet: these are the rules later steps save, serve, and show.
