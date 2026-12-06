@@ -6,6 +6,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-05
+
+The API contract for Phase 1 (roadmap step 1c), written before any endpoint exists.
+
+### Added
+- **`contracts/openapi.yaml` describes ten operations:** list, add, show, change, and remove a book; list, add, rename, and remove a category; and list the six depth levels. Each names the use case that does the work and the errors it can return ([design](docs/designs/2026-12-05-api-contract-design.md), [plan](docs/plans/2026-12-05-api-contract.md)).
+- **The domain's limits in the contract:** a title 500 characters, an author name 200, a category name 100, a cover address 2,000, depth 0 to 5. A new architecture test fails if the contract and the domain disagree (closes #22).
+
+### Changed
+- **The book shape is complete:** ISBN, cover, depth, and categories join title, authors, status, and the added time. The shelf page's props carry the full shape now; the new members are empty until step 1d stores them.
+- No separate OpenAPI linter was added; `docs/ai-tooling.md` records why.
+
 ## [0.8.0] - 2026-12-05
 
 The application layer (roadmap step 1b): everything Ryan can do with the catalog now exists as a use case, tested without a database. The site looks the same; the screens and endpoints that call these come in later steps.

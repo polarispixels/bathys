@@ -33,7 +33,7 @@
 
 - [x] Write the paths, schemas, responses, and security scheme per the design.
 - [x] `npm run contract:types`, then `npm run types:check`. Expected: both pass.
-- [ ] Commit `feat(contract): the Phase 1 endpoints and shapes`.
+- [x] Commit `feat(contract): the Phase 1 endpoints and shapes`.
 
 ### Task 2: `BookResource` emits the full book shape, and the limits are pinned
 
@@ -62,17 +62,17 @@
 ]
 ```
 
-- [ ] **Step 1: Write the tests.**
+- [x] **Step 1: Write the tests.**
   - In `ShelfPageTest.php`: `it('gives each book every member the contract requires')`. Add a book through `AddBook`, request `/`, and assert with Inertia's `AssertableInertia` that `books.data.0` has `attributes.isbn` (null), `attributes.coverUrl` (null), `attributes.depth` (0), and `relationships.categories.data` (an empty list), alongside the members it already checks.
   - `tests/Unit/BookResourceTest.php` (create): `it('serializes a book with an ISBN, a cover, a depth, and categories')`. Build a domain `Book` by hand with all four set (two categories), resolve `(new BookResource($book))->resolve()`, and assert the whole array with `toBe`, attributes in the order above.
   - `tests/Architecture/ContractLimitsTest.php`: `it('states the same limits in the contract as in the domain')`. Parse `contracts/openapi.yaml` with `Symfony\Component\Yaml\Yaml::parseFile` and assert `components.schemas.Title.maxLength` is `Title::MAX_LENGTH`, `Authors.items.maxLength` is `Author::MAX_LENGTH`, `CategoryAttributes.properties.name.maxLength` is `CategoryName::MAX_LENGTH`, `CoverUrl.maxLength` is `CoverUrl::MAX_LENGTH`, `DepthValue.enum` equals the `Depth` case values, and `BookStatus.enum` equals the `Status` case values. If `symfony/yaml` is not installed (`composer show symfony/yaml`), stop and report instead of adding a dependency.
-- [ ] **Step 2: Run** the three files. Expected: the two resource tests FAIL (members missing); the limits test PASSES already (the contract was written with the right numbers). To prove the limits test bites, change `Title.maxLength` in the contract to 501, see it fail, and change it back.
-- [ ] **Step 3: Implement** the wider `toArray()` with a matching array-shape PHPDoc.
-- [ ] **Step 4: Run** `composer ci:check`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): the book resource carries the contract's full book shape`, body `Closes #22`.
+- [x] **Step 2: Run** the three files. Expected: the two resource tests FAIL (members missing); the limits test PASSES already (the contract was written with the right numbers). To prove the limits test bites, change `Title.maxLength` in the contract to 501, see it fail, and change it back.
+- [x] **Step 3: Implement** the wider `toArray()` with a matching array-shape PHPDoc.
+- [x] **Step 4: Run** `composer ci:check`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): the book resource carries the contract's full book shape`, body `Closes #22`.
 
 ### Task 3: Docs and release (top-level session)
 
-- [ ] Roadmap row 1c to `done v0.9.0`; `CHANGELOG.md` `[0.9.0]`; `package.json` to `0.9.0`; design status; spec "Next Step"; `docs/ai-tooling.md` linter open item.
-- [ ] Whole-branch review by `reviewer`; fixes landed.
-- [ ] Release checklist from CLAUDE.md; confirm the live version reads 0.9.0 and `/` still lists eight books.
+- [x] Roadmap row 1c to `done v0.9.0`; `CHANGELOG.md` `[0.9.0]`; `package.json` to `0.9.0`; design status; spec "Next Step"; `docs/ai-tooling.md` linter open item.
+- [x] Whole-branch review by `reviewer`; fixes landed.
+- [x] Release checklist from CLAUDE.md; confirm the live version reads 0.9.0 and `/` still lists eight books.

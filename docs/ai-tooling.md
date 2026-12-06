@@ -104,7 +104,7 @@ Enabled at project scope from the start, because every phase uses them.
 | Design docs and plans | now | `superpowers:writing-plans` | Fable, high | Every plan has Global Constraints and Review Focus. Split a stage when one plan would make a branch too long to review well. |
 | Domain core, test-first | 1a | `superpowers:subagent-driven-development` with `test-driven-development`; `implementer` | Sonnet, medium | `php artisan test --compact --testsuite=Core` boots no framework, so each loop takes seconds |
 | Application layer and ports | 1b | Same as 1a | Sonnet, medium | The shared repository suite runs against both the in-memory and the Eloquent implementations |
-| API contract | 1c | Fable drafts `contracts/openapi.yaml`; Ryan reviews | Fable, high | Add an OpenAPI linter (Redocly CLI or Spectral) as a composer script; choose at 1c |
+| API contract | 1c | Fable drafts `contracts/openapi.yaml`; Ryan reviews | Fable, high | No separate linter for now; type generation parses the contract and contract tests arrive in 1e |
 | Persistence and schema | 1d | Boost `database-schema` and `search-docs` | Sonnet, medium; Fable reviews migrations | Tables follow the domain model, never the reverse ([ADR-0004](adr/0004-pragmatic-persistence.md)) |
 | Database efficiency | 1d | `Model::preventLazyLoading()` outside production; Boost `database-query`; Postgres MCP Pro locally, once real queries exist | Opus, high, for query analysis | Postgres MCP Pro gives EXPLAIN plans and index advice but needs the `pg_stat_statements` and `hypopg` extensions, and its upstream development has slowed. Local database only, restricted mode. |
 | Endpoints and authentication | 1e | superpowers lifecycle; Boost `fortify-development` skill | Sonnet, medium; `security-reviewer` on every auth change | Passkeys, single user, no registration |
@@ -174,7 +174,7 @@ Later, when their step arrives: `security-guidance` (1e), `typescript-lsp`, `fro
 
 - **Confirm that superpowers dispatches to the named subagents** ([#14](https://github.com/polarispixels/bathys/issues/14)). After the first 1a task, check the transcript for the subagent's model. If superpowers spawns its own general-purpose agents, add a line to the plan's Global Constraints naming `implementer`.
 - **Quarterly review** of this document ([#13](https://github.com/polarispixels/bathys/issues/13)), next in February 2027.
-- **OpenAPI linter:** choose at step 1c.
+- **OpenAPI linter:** not added at step 1c. Type generation already parses the whole contract, and step 1e's contract tests check real responses against it ([design, decision 10](designs/2026-12-05-api-contract-design.md)). Revisit if those leave a gap.
 - **Monitoring service:** ADR at step 1e.
 - **Vision provider for shelf-photo import:** deferred with the feature ([spec, Later](spec.md#later)). If it returns, choose the provider in an ADR before any code, using Anthropic's Claude API skill for the adapter.
 

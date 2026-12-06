@@ -255,7 +255,7 @@ None at the moment. New questions are added here as they come up.
 
 ## Next Step
 
-Phase 1, step 1c: the OpenAPI contract for the Phase 1 resources (books and categories), then step 1d, persistence for the fields the core already has. See [`roadmap.md`](roadmap.md).
+Phase 1, step 1d: persistence for the fields the core already has (ISBN, cover, depth, categories), then step 1e, the endpoints and passkey sign-in. See [`roadmap.md`](roadmap.md).
 
 ---
 
