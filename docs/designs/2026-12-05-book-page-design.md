@@ -1,6 +1,6 @@
 # Design: a page for each book
 
-**Status:** Draft, December 5, 2026. Frozen once its plan ships.
+**Status:** Built in v0.12.0 (December 6, 2026) by [its plan](../plans/2026-12-05-book-page.md), and frozen.
 **Roadmap item:** [Phase 1, step 1f](../roadmap.md#phase-1-catalog), pulled forward
 **Builds on:** [the shelf slice design](2026-11-07-shelf-slice-design.md), [ADR-0008](../adr/0008-web-ui-shares-the-api-contract.md) (page props share the API's shapes)
 
@@ -35,6 +35,14 @@ It jumps the roadmap's order on purpose. Sign-in (step 1e, part two) is built on
 | 5 | **A cover is shown only as an image element** with `referrerPolicy="no-referrer"`, lazy loading, and the title as its alternative text. A cover address is never put into CSS. |
 | 6 | **Cover addresses may not contain a backslash.** The security review of the endpoints found that `https://169.254.169.254\.example.com/x` was accepted, and that a browser and PHP read its host differently. Now that covers are about to be shown, `CoverUrl` refuses a backslash ([#40](https://github.com/polarispixels/bathys/issues/40)). |
 | 7 | **The shelf row is one link** around the title, with the authors beside it, big enough to tap on a phone. |
+
+## Loading Ryan's list
+
+The same release loads the list of books Ryan sent on December 5, 2026, with a data migration that only inserts (`2026_12_05_000010_load_the_shelf_list.php`): 47 titles, of which six were already among the first eight, so 41 are added. His choices: one entry per title (four editions of one book are one entry; extra copies are not recorded), shelf numbers dropped, the first eight kept. A title already present, in any capitalization, is skipped.
+
+## What looking at it changed
+
+The tests passed with two faults only a browser showed: the page was wrapped in the starter kit's sidebar layout, and the date added was printed in UTC, a day ahead for an evening in Ohio. The page now uses the shelf's bare layout and the reader's own time zone.
 
 ## Tests
 

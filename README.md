@@ -40,7 +40,7 @@ The architecture is deliberately more structured than a typical Laravel app. Whe
 
 ## Status
 
-**v0.11.0 is live** at https://bathys.polarispixels.com: the home page lists the books on the shelf, seeded with eight books, built as a thin slice through every layer of the architecture. The documentation site is at https://bathys.polarispixels.com/docs. Public registration is closed. Merges to `main` deploy automatically once CI passes. The domain core, the application layer, the API contract, persistence, and the API endpoints (steps 1a to 1d and the first part of 1e) are complete; next is passkey sign-in, the rest of step 1e. See [`docs/roadmap.md`](docs/roadmap.md).
+**v0.12.0 is live** at https://bathys.polarispixels.com: the home page lists the 49 books on Ryan's shelf, and each links to its own page. The documentation site is at https://bathys.polarispixels.com/docs. Public registration is closed. Merges to `main` deploy automatically once CI passes. The domain core, the application layer, the API contract, persistence, and the API endpoints (steps 1a to 1d and the first part of 1e) are complete; passkey sign-in (the rest of step 1e) is built and parked while the screens catch up; next is covers. See [`docs/roadmap.md`](docs/roadmap.md).
 
 Docs: https://bathys.polarispixels.com/docs, rendered from this repository's `docs/` folder.
 

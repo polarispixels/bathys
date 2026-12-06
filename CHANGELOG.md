@@ -6,6 +6,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-06
+
+Something to look at: a page for each book, and Ryan's real shelf.
+
+### Added
+- **A page for every book** at `/books/{id}`, linked from the shelf: the cover (a placeholder until covers arrive), title, authors, how deep it has been read and what that level means, categories, ISBN, shelf or wanted, and the date added. Public for now, like the shelf.
+- **Ryan's shelf list:** 41 more books, 49 in all, loaded by a migration that only inserts and skips a title already there.
+- `Contract::assertMatchesSchema`, so page props are checked against the contract too.
+- The [design](docs/designs/2026-12-05-book-page-design.md) and [plan](docs/plans/2026-12-05-book-page.md).
+
+### Changed
+- Each row of the shelf is a link, with hover and keyboard focus styles.
+- The roadmap order: this part of step 1f came before sign-in, at Ryan's request (spec decision 26). Passkey sign-in is built on a branch and parked.
+
+### Fixed
+- A cover address may no longer contain a backslash, which a browser and the server read differently (#40).
+
 ## [0.11.0] - 2026-12-05
 
 The API endpoints (roadmap step 1e, part one). The site looks the same; the catalog can now be read and changed over HTTP by a signed-in session. No account exists in production yet, so nobody can reach them until sign-in ships.
