@@ -22,6 +22,7 @@ use Bathys\Domain\Category\CategoryName;
 use Tests\Doubles\FixedClock;
 use Tests\Doubles\InMemoryBookRepository;
 use Tests\Doubles\InMemoryCategoryRepository;
+use Tests\Doubles\RecordingEnrichmentRequests;
 use Tests\Doubles\SequentialIdGenerator;
 
 /** @return array{InMemoryBookRepository, InMemoryCategoryRepository, AddBook, AddCategory, ChangeBook} */
@@ -34,7 +35,7 @@ function changeBookWorld(): array
     return [
         $books,
         $categories,
-        new AddBook($books, $ids, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00'))),
+        new AddBook($books, $ids, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')), new RecordingEnrichmentRequests),
         new AddCategory($categories, $ids),
         new ChangeBook($books, $categories),
     ];

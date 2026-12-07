@@ -14,6 +14,7 @@ use Bathys\Domain\Category\CategoryName;
 use Tests\Doubles\FixedClock;
 use Tests\Doubles\InMemoryBookRepository;
 use Tests\Doubles\InMemoryCategoryRepository;
+use Tests\Doubles\RecordingEnrichmentRequests;
 use Tests\Doubles\SequentialIdGenerator;
 
 function categorizeBookSetup(): array
@@ -21,7 +22,7 @@ function categorizeBookSetup(): array
     $books = new InMemoryBookRepository;
     $categories = new InMemoryCategoryRepository;
     $ids = new SequentialIdGenerator;
-    $book = (new AddBook($books, $ids, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00'))))->execute(Title::fromString('Dune'))->book();
+    $book = (new AddBook($books, $ids, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')), new RecordingEnrichmentRequests))->execute(Title::fromString('Dune'))->book();
     $category = (new AddCategory($categories, $ids))->execute(CategoryName::fromString('Fiction'));
 
     return [$books, $categories, $book->id(), $category->id()];

@@ -9,11 +9,12 @@ use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\Title;
 use Tests\Doubles\FixedClock;
 use Tests\Doubles\InMemoryBookRepository;
+use Tests\Doubles\RecordingEnrichmentRequests;
 use Tests\Doubles\SequentialIdGenerator;
 
 it('removes the book', function () {
     $repo = new InMemoryBookRepository;
-    $add = new AddBook($repo, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')));
+    $add = new AddBook($repo, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')), new RecordingEnrichmentRequests);
     $gone = $add->execute(Title::fromString('Gone'))->book();
     $stays = $add->execute(Title::fromString('Stays'))->book();
 

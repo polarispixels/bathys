@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Adapters\Enrichment;
+
+use Bathys\Domain\Book\Author;
+use Bathys\Domain\Book\BookId;
+use Bathys\Domain\Book\CoverUrl;
+use Bathys\Domain\Book\Isbn;
+use Bathys\Domain\Book\Title;
+use Bathys\Domain\Text;
+use Bathys\Ports\CoverLibrary;
+use Bathys\Ports\FoundCover;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+
+/**
+ * Finds a cover (and, when needed, an ISBN) on Open Library, copies the image onto our own
+ * disk, and returns the address we serve it from. We copy it so the page never
+ * depends on another site being up, and so a cover can't change under us.
+ *
+ * Open Library asks callers to identify themselves, so every request carries a
+ * User-Agent with a contact address. With no contact configured we make no
+ * request at all. The contact is never logged.
+ */
+final class OpenLibraryCovers implements CoverLibrary
+{
+    private const SEARCH_URL = 'https://openlibrary.org/search.json';
+
+    private const COVER_URL = 'https://covers.openlibrary.org/b/id/%d-L.jpg?default=false';
+
+    private const EDITION_URL = 'https://openlibrary.org/books/%s.json';
+
+    private const MAX_COVER_BYTES = 2 * 1024 * 1024;
+
+    public function __construct(
+        private string $contact,
+        private string $appUrl,
+        private string $appVersion,
+    ) {}
+
+    public function coverFor(BookId $id, Title $title, array $authors, ?Isbn $isbn, bool $wantCover = true): ?FoundCover
+    {
+        // Nothing to do, and a title alone matches the wrong book too often.
+        if (trim($this->contact) === '' || $authors === [] || (! $wantCover && $isbn !== null)) {
+            return null;
+        }
+
+        try {
+            return $this->find($id, $title, $authors, $isbn, $wantCover);
+        } catch (Throwable $e) {
+            Log::warning('Cover lookup failed.', ['book' => $id->toString(), 'exception' => $e::class]);
+
+            return null;
+        }
+    }
+
+    /**
+     * @param  non-empty-list<Author>  $authors
+     */
+    private function find(BookId $id, Title $title, array $authors, ?Isbn $isbn, bool $wantCover): ?FoundCover
+    {
+        $search = $this->request()->get(self::SEARCH_URL, [
+            'title' => $title->toString(),
+            'author' => $authors[0]->toString(),
+            'fields' => 'title,author_name,cover_i,cover_edition_key',
+            'limit' => 5,
+        ]);
+
+        if (! $search->successful()) {
+            return null;
+        }
+
+        $doc = $this->firstMatch($search->json('docs') ?? [], $title, $authors);
+        if ($doc === null) {
+            return null;
+        }
+
+        $coverUrl = null;
+        if ($wantCover) {
+            $bytes = $this->downloadCover($doc['cover_i']);
+            if ($bytes === null) {
+                return null;
+            }
+
+            $path = 'covers/'.$id->toString().'.jpg';
+            Storage::disk('public')->put($path, $bytes);
+            $coverUrl = CoverUrl::fromString(rtrim($this->appUrl, '/').'/storage/'.$path);
+        }
+
+        $foundIsbn = $isbn === null ? $this->isbnOfEdition($doc['cover_edition_key'] ?? null) : null;
+
+        return $coverUrl === null && $foundIsbn === null ? null : new FoundCover($coverUrl, $foundIsbn);
+    }
+
+    /** The JPEG bytes, or null when the cover is missing, too big, or not a JPEG. */
+    private function downloadCover(int $coverId): ?string
+    {
+        $response = $this->request()->withOptions(['stream' => true])->get(sprintf(self::COVER_URL, $coverId));
+
+        $declared = $response->header('Content-Length');
+        if ($response->status() !== 200 || ($declared !== '' && (int) $declared > self::MAX_COVER_BYTES)) {
+            return null;
+        }
+
+        // Read in chunks and stop at the cap, so a missing or false Content-Length cannot exhaust memory.
+        $stream = $response->toPsrResponse()->getBody();
+        $bytes = '';
+        while (! $stream->eof()) {
+            $bytes .= $stream->read(8192);
+            if (strlen($bytes) > self::MAX_COVER_BYTES) {
+                return null;
+            }
+        }
+
+        return str_starts_with($bytes, "\xFF\xD8\xFF") ? $bytes : null;
+    }
+
+    /**
+     * The ISBN of the edition the cover belongs to: the first valid 13-digit
+     * one, else the first valid 10-digit one. Any failure means no ISBN, never
+     * a lost cover.
+     */
+    private function isbnOfEdition(mixed $editionKey): ?Isbn
+    {
+        if (! is_string($editionKey) || preg_match('/^OL\d+M$/', $editionKey) !== 1) {
+            return null;
+        }
+
+        try {
+            $edition = $this->request()->get(sprintf(self::EDITION_URL, $editionKey));
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (! $edition->successful()) {
+            return null;
+        }
+
+        foreach (['isbn_13', 'isbn_10'] as $field) {
+            foreach ((array) ($edition->json($field) ?? []) as $candidate) {
+                try {
+                    return Isbn::fromString((string) $candidate);
+                } catch (Throwable) {
+                    // Open Library lists junk and old numbers; skip what we cannot trust.
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The first doc with a cover whose title matches, and (when the book has
+     * authors) that shares an author. Matching ignores case and spacing.
+     *
+     * @param  array<mixed>  $docs
+     * @param  list<Author>  $authors
+     * @return array<string, mixed>|null
+     */
+    private function firstMatch(array $docs, Title $title, array $authors): ?array
+    {
+        $wantedAuthors = array_map(static fn (Author $author): string => self::comparable($author->toString()), $authors);
+
+        foreach ($docs as $doc) {
+            if (! is_array($doc) || ! is_int($doc['cover_i'] ?? null) || ! is_string($doc['title'] ?? null)) {
+                continue;
+            }
+            if (self::comparable($doc['title']) !== self::comparable($title->toString())) {
+                continue;
+            }
+            if ($wantedAuthors !== [] && array_intersect($wantedAuthors, array_map(self::comparable(...), array_filter((array) ($doc['author_name'] ?? []), is_string(...)))) === []) {
+                continue;
+            }
+
+            return $doc;
+        }
+
+        return null;
+    }
+
+    private function request(): PendingRequest
+    {
+        return Http::connectTimeout(5)->timeout(10)->withoutRedirecting()
+            ->withUserAgent('Bathys/'.$this->appVersion.' ('.$this->contact.')');
+    }
+
+    private static function comparable(string $text): string
+    {
+        return mb_strtolower(Text::normalize($text));
+    }
+}

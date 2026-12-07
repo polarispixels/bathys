@@ -16,6 +16,7 @@ use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryId;
 use Tests\Doubles\FixedClock;
 use Tests\Doubles\InMemoryBookRepository;
+use Tests\Doubles\RecordingEnrichmentRequests;
 use Tests\Doubles\SequentialIdGenerator;
 
 function editBookAdd(AddBook $add, string $title, ?Isbn $isbn = null, Status $status = Status::OnShelf): BookId
@@ -25,7 +26,7 @@ function editBookAdd(AddBook $add, string $title, ?Isbn $isbn = null, Status $st
 
 function editBookAddUseCase(InMemoryBookRepository $repo): AddBook
 {
-    return new AddBook($repo, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')));
+    return new AddBook($repo, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')), new RecordingEnrichmentRequests);
 }
 
 it('replaces the title, authors, ISBN, and cover', function () {

@@ -6,6 +6,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-07
+
+Every new book fills itself in.
+
+### Added
+- **Enrichment.** When a book is added (from Claude, OpenClaw, or the API), Bathys fills its empty fields right after replying: a cover and ISBN from Open Library, and a short summary and up to two of Ryan's categories from Claude. It never overwrites anything already set, never creates categories, and leaves a field empty when it is not sure (spec decision 31, [ADR-0014](docs/adr/0014-enrichment-through-ports-after-the-response.md)).
+- `php artisan bathys:enrich` fills books added before enrichment existed.
+- The test suite now fails on any real HTTP request.
+
+### Security
+- New secret `ANTHROPIC_API_KEY`, kept only in Forge's environment. Covers are downloaded once and served by Bathys; only real JPEGs under 2 MB are kept.
+
 ## [0.18.0] - 2026-12-07
 
 See the wishlist.

@@ -84,6 +84,7 @@ Not set up yet; tracked in [#9](https://github.com/polarispixels/bathys/issues/9
 
 - **Queue worker:** not needed in Phase 1, which has no queued jobs. It returns with the first one (for example, shelf-photo import, now [Later](spec.md#later)). Same PHP version as the site.
 - **Scheduler cron:** `artisan schedule:run` every minute. Same PHP version.
+- **Enrichment** (v0.19.0) needs no worker: it runs after the response with `defer()` ([ADR-0014](adr/0014-enrichment-through-ports-after-the-response.md)). Failures go to the log. To fill books added before it existed, or ones it missed, run `php artisan bathys:enrich` on the server (one book a second; `bathys:enrich <id>` for one book).
 - **Failure alerts:** a failed queued job or a stuck queue must notify Ryan. indigo-nebula learned this after queued mail failed silently. Choose the channel (email or Slack) when the first queued job arrives.
 
 ### Forge API token
@@ -135,8 +136,8 @@ Every variable is listed, with a comment and without a real value, in `.env.exam
 | `APP_URL` | No | `.env` / CI default / Forge | The public base URL; `/llms.txt` and absolute links are built from it |
 | `DOCS_REPOSITORY_URL` | No | `.env` / unset / Forge | Defaults to the public GitHub repository; set empty to turn repository links off |
 | `DB_*` | Password is | `.env` / CI service defaults / Forge | |
-| AI provider key | Yes | `.env` / never (tests fake it) / Forge | Not used in version 1; needed only if shelf-photo import or review summaries return from [Later](spec.md#later) |
-| Metadata source (Open Library) | No key | | If Google Books is added later, its key is a secret |
+| `ANTHROPIC_API_KEY` | Yes | `.env` if wanted / blank in tests / Forge | Claude writes summaries and picks categories during enrichment ([ADR-0014](adr/0014-enrichment-through-ports-after-the-response.md)). Empty means no summaries, nothing breaks. `ANTHROPIC_MODEL` optionally overrides `claude-opus-5-5` |
+| `OPEN_LIBRARY_CONTACT` | No (personal) | `.env` if wanted / blank in tests / Forge | Named in every Open Library request (spec decision 27). Empty means no covers are fetched |
 | OAuth signing keys | Yes | Generated locally if needed / throwaway pair per test / `storage/oauth-*.key` on the server, made by the deploy script | Sign MCP clients' access tokens ([ADR-0013](adr/0013-mcp-sign-in-with-oauth-through-passport.md)); never in the repository |
 | `FORGE_DEPLOY_HOOK` | Yes | Never local / GitHub Actions secret / Forge | Anyone holding it can trigger a deploy |
 

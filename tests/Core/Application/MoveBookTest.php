@@ -14,11 +14,12 @@ use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryId;
 use Tests\Doubles\FixedClock;
 use Tests\Doubles\InMemoryBookRepository;
+use Tests\Doubles\RecordingEnrichmentRequests;
 use Tests\Doubles\SequentialIdGenerator;
 
 function moveBookAdd(InMemoryBookRepository $repo, Status $status): BookId
 {
-    $add = new AddBook($repo, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')));
+    $add = new AddBook($repo, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')), new RecordingEnrichmentRequests);
 
     return $add->execute(Title::fromString('Dune'), [Author::fromString('Frank Herbert')], $status, Isbn::fromString('9780306406157'))->book()->id();
 }
