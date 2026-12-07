@@ -72,7 +72,13 @@ export default function Shelf({
               );
 
     // A client-side visit: the address changes, nothing is asked of the server.
-    const visit = (wishlist: boolean, categoryId: string | null) => {
+    // Switching lists adds a history entry, so Back returns to the other list;
+    // choosing a category replaces the entry, so Back never steps through filters.
+    const visit = (
+        wishlist: boolean,
+        categoryId: string | null,
+        newEntry = false,
+    ) => {
         const params = new URLSearchParams();
 
         if (wishlist) {
@@ -85,11 +91,17 @@ export default function Shelf({
 
         const search = params.toString();
 
-        router.replace({
+        const options = {
             url: search === '' ? '/' : `/?${search}`,
             preserveScroll: true,
             preserveState: true,
-        });
+        };
+
+        if (newEntry) {
+            router.push(options);
+        } else {
+            router.replace(options);
+        }
     };
     const choose = (id: string | null) => visit(onWishlist, id);
     const listName = onWishlist ? 'wishlist' : 'shelf';
@@ -134,7 +146,11 @@ export default function Shelf({
                                 key={tab.label}
                                 type="button"
                                 aria-pressed={current}
-                                onClick={() => visit(tab.wishlist, null)}
+                                onClick={() => {
+                                    if (!current) {
+                                        visit(tab.wishlist, null, true);
+                                    }
+                                }}
                                 className={
                                     current
                                         ? '-mb-px min-h-10 border-b-2 border-foreground px-4 py-2 font-serif text-lg font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -149,7 +165,7 @@ export default function Shelf({
                         );
                     })}
                 </div>
-                {categories.data.length > 0 && books.data.length > 0 && (
+                {(chips.length > 1 || selectedId !== null) && (
                     <div className="mt-6">
                         <CategoryChips
                             chips={chips}

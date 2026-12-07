@@ -3,7 +3,7 @@
 **Document Type:** Project Spec
 **Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
 **Version:** 0.14
-**Last Updated:** December 6, 2026
+**Last Updated:** December 7, 2026
 **Owner:** Ryan Grissinger
 **Related:** [Architecture Decision Records](adr/README.md)
 
@@ -263,7 +263,7 @@ None at the moment. New questions are added here as they come up.
 
 ## Next Step
 
-The screens that change the catalog (add, edit, categories, summaries) and the wishlist page. Sign-in is in place, and depth can be set from a book's page. See [`roadmap.md`](roadmap.md).
+The screens that change the catalog (add, edit, categories, summaries), and enrichment of every new book (decision 31). Sign-in is in place, and depth can be set from a book's page. See [`roadmap.md`](roadmap.md).
 
 ---
 

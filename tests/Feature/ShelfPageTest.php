@@ -101,13 +101,13 @@ it('leaves wanted books off the shelf page', function () {
         ->where('books.data.0.attributes.title', 'Walden'));
 });
 
-it('passes the wishlist as its own collection, in title order, in the contract shape', function () {
+it('always passes the wishlist beside the shelf, in title order, in the contract shape', function () {
     BookRecord::query()->delete();
     app(AddBook::class)->execute(Title::fromString('Walden'));
     app(AddBook::class)->execute(Title::fromString('Emma'), [], Status::Wanted);
     app(AddBook::class)->execute(Title::fromString('Dune'), [], Status::Wanted);
 
-    $this->get('/?status=wanted')->assertOk()->assertInertia(function (Assert $page) {
+    $this->get('/')->assertOk()->assertInertia(function (Assert $page) {
         $page->component('shelf')
             ->has('books.data', 1)
             ->has('wanted.data', 2)
