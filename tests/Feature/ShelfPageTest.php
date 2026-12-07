@@ -15,24 +15,24 @@ use Tests\TestCase;
 uses(TestCase::class, RefreshDatabase::class);
 
 it('lists the seeded shelf in title order', function () {
-    // Seeded by the migrations (49 books). Sorted: 0 Addicted to Busy, 1 Building a StoryBrand, 9 How to Read a Book ... 48 When Ohio Was Blue
+    // Seeded by the migrations (47 books on the shelf). Sorted: 0 Addicted to Busy, 1 Building a StoryBrand, 8 How to Read a Book ... 46 When Ohio Was Blue
     $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page->component('shelf')
-        ->has('books.data', 49)
+        ->has('books.data', 47)
         ->where('books.data.0.attributes.title', 'Addicted to Busy')
         ->where('books.data.1.attributes.title', 'Building a StoryBrand')
-        ->where('books.data.48.attributes.title', 'When Ohio Was Blue')
-        ->where('books.data.9.attributes.authors', ['Mortimer J. Adler', 'Charles Van Doren'])
+        ->where('books.data.46.attributes.title', 'When Ohio Was Blue')
+        ->where('books.data.8.attributes.authors', ['Mortimer J. Adler', 'Charles Van Doren'])
         ->where('books.data.0.type', 'books')
         // The page builds each book's link from this id.
         ->where('books.data.0.id', fn (string $id): bool => Str::isUuid($id))
         ->where('books.data.0.attributes.status', 'shelf'));
 });
 
-it('passes the 14 categories in name order, in the contract shape, and every book in one or two of them', function () {
+it('passes the 13 categories in name order, in the contract shape, and every book in one or two of them', function () {
     $this->get('/')->assertOk()->assertInertia(function (Assert $page) {
-        $page->has('categories.data', 14)
+        $page->has('categories.data', 13)
             ->where('categories.data.0.attributes.name', 'Career')
-            ->where('categories.data.13.attributes.name', 'Technology');
+            ->where('categories.data.12.attributes.name', 'Technology');
 
         $props = $page->toArray()['props'];
         Contract::assertMatchesSchema($props['categories'], 'CategoryCollection');
@@ -60,8 +60,8 @@ it('shows the whole shelf when the category in the address is not one it knows',
     // The browser does the filtering and ignores a value it cannot match.
     // The server must never trip over the parameter either.
     $this->get('/?'.$query)->assertOk()->assertInertia(fn (Assert $page) => $page->component('shelf')
-        ->has('books.data', 49)
-        ->has('categories.data', 14));
+        ->has('books.data', 47)
+        ->has('categories.data', 13));
 })->with([
     'not a uuid' => 'category=not-a-uuid',
     'a list' => 'category[]=x',

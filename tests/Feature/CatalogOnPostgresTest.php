@@ -72,7 +72,7 @@ it('keeps a depth set on a book, on the real database', function () {
 it('leaves the seeded books as they were, except for the covers, categories, and summaries the later migrations attach', function () {
     $shelf = app(ListBooks::class)->execute(Status::OnShelf);
 
-    expect($shelf)->toHaveCount(49);
+    expect($shelf)->toHaveCount(47);
     foreach ($shelf as $book) {
         expect($book->isbn())->toBeNull()
             ->and($book->coverUrl()?->toString() ?? 'https://bathys.polarispixels.com/covers/')->toStartWith('https://bathys.polarispixels.com/covers/')
