@@ -6,6 +6,7 @@ use App\Models\BookRecord;
 use App\Models\User;
 use Bathys\Application\AddBook;
 use Bathys\Application\ListBooks;
+use Bathys\Application\MoveBook;
 use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\Book;
 use Bathys\Domain\Book\BookId;
@@ -71,4 +72,25 @@ it('treats a book with different authors as a different book', function () {
 
     expect($shelf)->toHaveCount(9)
         ->and($goodToGreat)->toHaveCount(2);
+});
+
+it('leaves a seeded book that was moved to the wishlist where it is', function () {
+    BookRecord::query()->delete();
+    $this->seed();
+    $book = collect(app(ListBooks::class)->execute(Status::OnShelf))->first(fn (Book $b): bool => $b->title()->toString() === 'Good to Great');
+    app(MoveBook::class)->execute($book->id(), Status::Wanted);
+
+    $this->seed();
+
+    expect(app(ListBooks::class)->execute(Status::OnShelf))->toHaveCount(7)
+        ->and(app(ListBooks::class)->execute(Status::Wanted))->toHaveCount(1);
+});
+
+it('skips a seeded book whose title was recapitalized, instead of failing', function () {
+    BookRecord::query()->delete();
+    app(AddBook::class)->execute(Title::fromString('good to great'), [Author::fromString('Jim Collins')]);
+
+    $this->seed();
+
+    expect(app(ListBooks::class)->execute(Status::OnShelf))->toHaveCount(8);
 });

@@ -6,6 +6,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-06
+
+Manage the catalog from Claude and OpenClaw.
+
+### Added
+- **An MCP server at `/mcp`.** The Claude app, Claude Code, and OpenClaw can search the catalog, see a book, list categories, add a book, and edit one (details, summary, status, depth, categories). They cannot remove or hide a book or change the categories themselves. How to connect each client: [docs/mcp.md](docs/mcp.md).
+- **OAuth sign-in for AI clients** through Laravel Passport: a client opens Bathys, Ryan signs in with his passkey and presses Approve ([ADR-0013](docs/adr/0013-mcp-sign-in-with-oauth-through-passport.md)).
+- Summaries can be changed (through MCP for now).
+- **Limits on AI clients:** a client may send Ryan back only to Claude's own addresses or to his own computer (`config/mcp.php`); access tokens last an hour and renew themselves, and a client unused for 30 days needs the passkey again; a token must carry the `mcp:use` scope; five client registrations an hour from one address.
+
+### Changed
+- **A repeat add is caught by title too** (spec decision 30): the same title with an author in common, or no authors on one side, is the same book. As with ISBNs, a wanted book added for the shelf moves to the shelf; any other repeat is refused, naming the book (contract 0.5.1).
+- The deploy script creates the OAuth signing keys on the server the first time.
+
 ## [0.16.1] - 2026-12-06
 
 Catalog changes from Ryan: two books out, the first wishlist in.

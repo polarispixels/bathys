@@ -1,6 +1,6 @@
 # ADR-0009: The MCP Server Lives Inside the Laravel App
 
-- **Status:** Accepted (implementation in Phase 2)
+- **Status:** Accepted (built December 6, 2026; transports and sign-in settled by [ADR-0013](0013-mcp-sign-in-with-oauth-through-passport.md): HTTP only, OAuth through Passport)
 - **Date:** November 7, 2026
 - **Decided by:** Ryan Grissinger, delegating to Claude's recommendation
 - **Related:** [ADR-0002](0002-put-portability-where-change-is-likely.md), [ADR-0003](0003-hexagonal-architecture.md), [ADR-0007](0007-core-beside-app-repository-layout.md)

@@ -41,6 +41,9 @@ final class ChangeBook
         if ($changes->changesCoverUrl()) {
             $book->changeCover($changes->coverUrl());
         }
+        if ($changes->changesSummary()) {
+            $book->summarize($changes->summary());
+        }
         if ($changes->status() !== null) {
             $changes->status() === Status::OnShelf ? $book->moveToShelf() : $book->moveToWishlist();
         }

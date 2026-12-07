@@ -24,3 +24,9 @@ test('the changelog has a dated entry for the current app version', function () 
 
     expect($changelog)->toMatch('/^## \['.preg_quote(appVersion(), '/').'\] - \d{4}-\d{2}-\d{2}$/m');
 });
+
+test('the MCP server reports the app version', function () {
+    $server = (string) file_get_contents(dirname(__DIR__, 2).'/app/Mcp/Servers/BathysServer.php');
+
+    expect($server)->toContain("#[Version('".appVersion()."')]");
+});

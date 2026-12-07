@@ -76,6 +76,8 @@ Forge's zero-downtime deployments keep each release in `releases/<id>/`, with `c
 
 The script lives in the repository at [`deploy/forge-deploy.sh`](../deploy/forge-deploy.sh), and Forge holds a copy. After changing the file, update Forge's copy (Forge, the site, Deployments, Deploy script; or the API's `PUT .../deployments/script`). It uses Forge's `$FORGE_COMPOSER` and `$FORGE_PHP`, so it always runs the site's PHP version.
 
+The script creates the OAuth signing keys (`storage/oauth-private.key` and `storage/oauth-public.key`) with `passport:keys` the first time, if they are missing. They sit in the shared `storage/`, so every release uses the same pair. Deleting them signs every MCP client out ([ADR-0013](adr/0013-mcp-sign-in-with-oauth-through-passport.md)).
+
 ### Background work
 
 Not set up yet; tracked in [#9](https://github.com/polarispixels/bathys/issues/9).
@@ -135,7 +137,7 @@ Every variable is listed, with a comment and without a real value, in `.env.exam
 | `DB_*` | Password is | `.env` / CI service defaults / Forge | |
 | AI provider key | Yes | `.env` / never (tests fake it) / Forge | Not used in version 1; needed only if shelf-photo import or review summaries return from [Later](spec.md#later) |
 | Metadata source (Open Library) | No key | | If Google Books is added later, its key is a secret |
-| MCP access tokens | Yes | Generated in the app, stored hashed | Phase 2 |
+| OAuth signing keys | Yes | Generated locally if needed / throwaway pair per test / `storage/oauth-*.key` on the server, made by the deploy script | Sign MCP clients' access tokens ([ADR-0013](adr/0013-mcp-sign-in-with-oauth-through-passport.md)); never in the repository |
 | `FORGE_DEPLOY_HOOK` | Yes | Never local / GitHub Actions secret / Forge | Anyone holding it can trigger a deploy |
 
 ### Rules
@@ -161,6 +163,8 @@ Bathys has one user, who signs in with a passkey and nothing else: no password, 
 5. Repeat on a second device (a new link each time), so that losing one device does not lock you out.
 
 **Recovery** ([#8](https://github.com/polarispixels/bathys/issues/8)): the same command. With every passkey lost, run it again over SSH, open the link, and register a new passkey. Whoever can SSH to the server as `forge` can sign in, which is already true of anyone who can read the database.
+
+**AI clients (MCP)** sign in through OAuth: the client opens `/oauth/authorize`, which asks for the passkey sign-in above and then an Approve button. Steps per client are in [mcp.md](mcp.md).
 
 **Two settings to confirm in Forge's environment** before the first sign-in: `SESSION_SECURE_COOKIE=true`, and `SESSION_DOMAIN` empty (so the cookie belongs to `bathys.polarispixels.com` alone and is not shared with other polarispixels.com sites).
 

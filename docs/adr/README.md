@@ -61,6 +61,7 @@ A guiding observation: the lines between technology stacks are getting blurrier 
 | [0010](0010-host-on-a-polarispixels-subdomain.md) | Host on a polarispixels.com Subdomain, on the Main Forge Server | Accepted (step 17) |
 | [0011](0011-docs-site-rendered-from-the-repository.md) | Serve the Documentation Site from the Repository's Markdown | Accepted |
 | [0012](0012-one-theme-file-of-named-colors-and-fonts.md) | One Theme File of Named Colors and Fonts | Accepted |
+| [0013](0013-mcp-sign-in-with-oauth-through-passport.md) | MCP Clients Sign In With OAuth Through Passport | Accepted |
 
 ## Origin
 

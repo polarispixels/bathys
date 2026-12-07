@@ -111,15 +111,6 @@ it('refuses a repeat of a book already on the shelf', function (Status $first, S
     'shelf then wanted' => [Status::OnShelf, Status::Wanted],
 ]);
 
-it('keeps two hand-typed books with the same title and no ISBN', function () {
-    $repo = new InMemoryBookRepository;
-    $add = addBookUseCase($repo);
-    $add->execute(Title::fromString('Notes'));
-    $add->execute(Title::fromString('Notes'));
-
-    expect($repo->all())->toHaveCount(2);
-});
-
 it('reports a new book as created, not moved from the wishlist', function () {
     $added = addBookUseCase(new InMemoryBookRepository)->execute(Title::fromString('Dune'));
 
@@ -136,3 +127,112 @@ it('reports a wanted book bought for the shelf as moved from the wishlist', func
     expect($bought->wasMovedFromWishlist())->toBeTrue()
         ->and($bought->book()->id()->equals($wanted->book()->id()))->toBeTrue();
 });
+
+// Spec decision 30: the same title is a repeat when the authors overlap or one side has none.
+
+it('refuses a repeat by title when the books share an author', function () {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $add->execute(Title::fromString('Dune'), [Author::fromString('Frank Herbert'), Author::fromString('Other Person')]);
+
+    try {
+        $add->execute(Title::fromString('Dune'), [Author::fromString('Frank Herbert')]);
+        $this->fail('Expected BookAlreadyInCatalog.');
+    } catch (BookAlreadyInCatalog $refused) {
+        expect($refused->getMessage())->toContain('Dune')
+            ->and($refused->getMessage())->toContain('Frank Herbert')
+            ->and($refused->getMessage())->toContain('shelf');
+    }
+
+    expect($repo->all())->toHaveCount(1);
+});
+
+it('refuses a repeat by title when either side has no authors', function (array $first, array $second) {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $add->execute(Title::fromString('Dune'), $first);
+
+    expect(fn () => $add->execute(Title::fromString('Dune'), $second))->toThrow(BookAlreadyInCatalog::class)
+        ->and($repo->all())->toHaveCount(1);
+})->with([
+    'existing has none' => [[], [Author::fromString('Frank Herbert')]],
+    'new has none' => [[Author::fromString('Frank Herbert')], []],
+    'neither has any' => [[], []],
+]);
+
+it('matches a shared author ignoring case and spacing, as Claude may type a name differently', function () {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $add->execute(Title::fromString('Cosmos'), [Author::fromString('Carl Sagan')]);
+
+    expect(fn () => $add->execute(Title::fromString('Cosmos'), [Author::fromString('carl  SAGAN')]))->toThrow(BookAlreadyInCatalog::class)
+        ->and($repo->all())->toHaveCount(1);
+});
+
+it('adds a book with the same title and different authors', function () {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $add->execute(Title::fromString('Poems'), [Author::fromString('Mary Oliver')]);
+    $add->execute(Title::fromString('Poems'), [Author::fromString('Billy Collins')]);
+
+    expect($repo->all())->toHaveCount(2);
+});
+
+it('treats titles that differ only in case and spacing as the same', function () {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $add->execute(Title::fromString('The Pragmatic Programmer'), [Author::fromString('Andy Hunt')]);
+
+    expect(fn () => $add->execute(Title::fromString('  the   PRAGMATIC programmer '), [Author::fromString('Andy Hunt')]))
+        ->toThrow(BookAlreadyInCatalog::class);
+});
+
+it('moves a wanted book to the shelf when added again by title for the shelf', function () {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $wanted = $add->execute(Title::fromString('Dune'), [Author::fromString('Frank Herbert')], Status::Wanted)->book();
+
+    $bought = $add->execute(Title::fromString('dune'), [Author::fromString('Frank Herbert')], Status::OnShelf);
+
+    expect($bought->wasMovedFromWishlist())->toBeTrue()
+        ->and($bought->book()->id()->equals($wanted->id()))->toBeTrue()
+        ->and($repo->find($wanted->id())->isOnShelf())->toBeTrue()
+        ->and($repo->all())->toHaveCount(1);
+});
+
+it('refuses a wanted add when the title is already wanted, and names its status', function () {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $add->execute(Title::fromString('Dune'), [], Status::Wanted);
+
+    try {
+        $add->execute(Title::fromString('Dune'), [], Status::Wanted);
+        $this->fail('Expected BookAlreadyInCatalog.');
+    } catch (BookAlreadyInCatalog $refused) {
+        expect($refused->getMessage())->toContain('wanted');
+    }
+});
+
+it('refuses a wanted add when the title is already on the shelf', function () {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $add->execute(Title::fromString('Dune'), [], Status::OnShelf);
+
+    expect(fn () => $add->execute(Title::fromString('Dune'), [], Status::Wanted))->toThrow(BookAlreadyInCatalog::class)
+        ->and($repo->all())->toHaveCount(1);
+});
+
+it('refuses rather than guess when the title matches a shelf book and a wanted one', function (bool $shelfFirst) {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $first = $shelfFirst ? [Status::OnShelf, 'Mary Oliver'] : [Status::Wanted, 'Billy Collins'];
+    $second = $shelfFirst ? [Status::Wanted, 'Billy Collins'] : [Status::OnShelf, 'Mary Oliver'];
+    $add->execute(Title::fromString('Poems'), [Author::fromString($first[1])], $first[0]);
+    $add->execute(Title::fromString('Poems'), [Author::fromString($second[1])], $second[0]);
+
+    // No authors given, so both match. Moving one of them would be a guess.
+    expect(fn () => $add->execute(Title::fromString('Poems'), [], Status::OnShelf))->toThrow(BookAlreadyInCatalog::class);
+
+    $wanted = array_filter($repo->all(), fn ($book) => $book->isWanted());
+    expect($wanted)->toHaveCount(1);
+})->with(['shelf book stored first' => [true], 'wanted book stored first' => [false]]);

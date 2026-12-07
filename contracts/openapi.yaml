@@ -11,7 +11,7 @@ openapi: 3.1.0
 
 info:
     title: Bathys API
-    version: 0.5.0
+    version: 0.5.1
     description: >-
         A personal book catalog: the shelf, the wishlist, categories, and one
         rating per book (how deep it has been read, on Adler's levels).
@@ -95,7 +95,12 @@ paths:
                 Only a title is required. If the ISBN is already in the catalog
                 (spec decision 23): a wanted book added for the shelf moves to the
                 shelf and comes back with 200, its own details kept; any other
-                repeat is refused with 409.
+                repeat is refused with 409. The same holds for a title already in
+                the catalog (spec decision 30): the title is compared ignoring case
+                and spacing, and it counts as a repeat when the two books share an
+                author or either has no authors. A wanted match added for the shelf
+                moves; any other match is refused with 409. The same title with
+                different authors on both sides is a different book and is added.
             x-use-case: AddBook
             requestBody:
                 required: true

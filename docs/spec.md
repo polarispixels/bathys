@@ -2,7 +2,7 @@
 
 **Document Type:** Project Spec
 **Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
-**Version:** 0.12
+**Version:** 0.13
 **Last Updated:** December 6, 2026
 **Owner:** Ryan Grissinger
 **Related:** [Architecture Decision Records](adr/README.md)
@@ -128,9 +128,9 @@ Adding a book must take seconds. Version 1 has three ways in:
 
 Book metadata comes from a public source, Open Library first, behind a port so the source can change ([ADR-0002](adr/0002-put-portability-where-change-is-likely.md)).
 
-Adding books **through Claude by conversation** comes in Phase 2, with the MCP server. **Shelf-photo import** is deferred ([Later](#later)).
+Adding books **through Claude by conversation** comes in Phase 2, with the MCP server ([how to connect](mcp.md)). **Shelf-photo import** is deferred ([Later](#later)).
 
-**Adding a book that is already there.** Books are matched by ISBN. Adding a book to the shelf when it is on the wishlist moves the wishlist entry to the shelf. Any other repeat is refused and points at the book already in the catalog. Books without an ISBN are never compared, so two hand-typed books may share a title.
+**Adding a book that is already there.** A book is already in the catalog when it has the same ISBN, or the same title (ignoring case and spacing) with an author in common, or no authors on one side (decisions 23 and 30). Adding a book to the shelf when it is on the wishlist moves the wishlist entry to the shelf, keeping its own details. Any other repeat is refused and points at the book already in the catalog. Two books may share a title when their authors differ; if an add matches more than one of them, it is refused rather than guessing.
 
 **Starting inventory:** there is nothing to import. The shelf starts empty.
 
@@ -252,6 +252,7 @@ Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the 
 | 27 | Where do covers come from? | **Fetched once on the server and kept by Bathys,** never loaded from another site by a page (the lesson of the return-of project, whose address Open Library blocked on November 20, 2026). Fetching is paced, names a contact, runs only when started by hand, and never retries a refusal. The first 31 covers were fetched on December 6, 2026 by Claude from Ryan's machine and committed to the repository (his choice), with his email as the contact. |
 | 28 | How do books get classified and described? | **A summary on each book, and a shelf that filters by category.** Ryan, December 6, 2026: "as I look at these books I'm hungry for some classification and some kind of summary." A summary says what the book is about, not why Ryan owns it. Claude drafted the first 14 categories and 41 summaries and Ryan approved them; where Claude could not verify a book, the summary is empty. The page says a summary was drafted by Claude. The shelf filters by category (chips), not grouped under headings. Ryan can still rename, add, and remove categories once the editing screens exist. |
 | 29 | What belongs in the catalog? | **Books that serve a personal development and business library.** Ryan, December 6, 2026: a couple of books on the shelf "don't really serve that end" and "have no value in any conversation I might have with anybody else about this library." Such a book is removed, not hidden (decision 17 already removes a book that leaves the shelf); a hiding feature was considered and dropped. The first two removed: *Psychedelic Chemistry* and a family genealogy. The same day he sent the first wishlist, 20 titles gathered by an AI agent, of which 18 were not already owned. |
+| 30 | When is an added book already in the catalog? | **The same ISBN, or the same title with an author in common.** Extends decision 23 so that "add these if I don't own them" works by conversation, where books often have no ISBN. Titles and author names match ignoring case and spacing. One side with no authors counts as a match; two books with the same title and different authors are both kept. As with ISBNs, adding for the shelf a book that is wanted moves it to the shelf; any other repeat is refused and names the book already there. Proposed by Claude, approved by Ryan with the MCP design, December 6, 2026. |
 
 ## Open Questions
 
@@ -266,6 +267,9 @@ The screens that change the catalog (add, edit, categories, summaries) and the w
 ---
 
 ## Version History
+
+**v0.13 (December 6, 2026)**
+- Decision 30: a repeat add is caught by title and author as well as ISBN. Phase 2 (MCP) started ahead of the rest of step 1f, at Ryan's request.
 
 **v0.12 (December 6, 2026)**
 - Decision 29: the catalog holds books that serve a personal development and business library; others are removed, not hidden.

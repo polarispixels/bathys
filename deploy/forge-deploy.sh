@@ -18,6 +18,8 @@ $FORGE_COMPOSER install --no-dev --no-interaction --prefer-dist --optimize-autol
 npm ci
 npm run build
 
+# OAuth signing keys live in the shared storage/, so they are made once and survive releases.
+[ -f storage/oauth-private.key ] || $FORGE_PHP artisan passport:keys --no-interaction
 $FORGE_PHP artisan optimize
 $FORGE_PHP artisan storage:link
 $FORGE_PHP artisan migrate --force

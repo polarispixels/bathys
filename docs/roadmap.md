@@ -40,6 +40,8 @@ Phase scope comes from [the spec's phasing](spec.md#suggested-phasing). Steps co
 
 An MCP server inside the app ([ADR-0009](adr/0009-mcp-server-inside-laravel.md)), so Claude can add and update books by conversation.
 
+**Started early, v0.17.0** ([design](designs/2026-12-06-mcp-server-design.md), [plan](plans/2026-12-06-mcp-server.md), [ADR-0013](adr/0013-mcp-sign-in-with-oauth-through-passport.md)): pulled ahead of the rest of step 1f at Ryan's request. Claude (app and Code) and OpenClaw sign in with OAuth and can search, add, and edit books; no removing, hiding, or category management. Connecting: [mcp.md](mcp.md). Repeat adds are caught by title as well as ISBN ([spec decision 30](spec.md#decisions-log)).
+
 ## Later (not scheduled)
 
 Everything deferred by the November 7, 2026 re-scope, and older "later" ideas, is listed in [the spec's Later section](spec.md#later): the reading-tool features (passes, sessions, checklists, focus aids, captures, the next-up picker), facets beyond category, relationships and syntopical work, review summaries, discovery, purchase links, shelf-photo import, Kindle highlights, integrations, a public page, and a native app. Their GitHub issues live in the [Later milestone](https://github.com/polarispixels/bathys/milestone/3), for example the queue worker (#9).

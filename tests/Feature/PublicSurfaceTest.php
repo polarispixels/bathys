@@ -35,6 +35,13 @@ function publicRouteNames(): array
         'docs.show',
         'docs.llms',
         'well-known.passkeys',
+        // OAuth for AI clients: discovery documents, a client registering itself, and the token exchange.
+        'mcp.oauth.protected-resource',
+        'mcp.oauth.protected-resource.nested',
+        'mcp.oauth.authorization-server',
+        'mcp.oauth.authorization-server.nested',
+        'mcp.oauth.register',
+        'passport.token',
     ];
 }
 
@@ -44,10 +51,28 @@ function publicRouteUris(): array
     return ['up'];
 }
 
+/** The MCP package answers GET and DELETE on its endpoint with a bare 405. Only POST does the work, and POST is behind auth. */
+function isConstantRefusal(RoutingRoute $route): bool
+{
+    return $route->uri() === 'mcp' && ! in_array('POST', $route->methods(), true);
+}
+
+/**
+ * Routes whose controller does the sign-in check itself. Passport's authorize
+ * screen sends a guest to sign in (see OAuthAccessTest). Middleware added to it
+ * from outside would not survive `artisan optimize` caching the routes.
+ */
+function signInCheckedInController(): array
+{
+    return ['passport.authorizations.authorize'];
+}
+
 function isPublicRoute(RoutingRoute $route): bool
 {
     return in_array($route->getName(), publicRouteNames(), true)
-        || in_array($route->uri(), publicRouteUris(), true);
+        || in_array($route->uri(), publicRouteUris(), true)
+        || in_array($route->getName(), signInCheckedInController(), true)
+        || isConstantRefusal($route);
 }
 
 function requiresSignIn(RoutingRoute $route): bool
@@ -82,7 +107,8 @@ it('keeps every name on the public list pointing at a real route', function () {
 });
 
 it('lets a guest change nothing: every public route that writes is a sign-in route', function () {
-    $signIn = ['login.store', 'passkey.login', 'sign-in-link.store'];
+    // The last two are the OAuth handshake: a client registers, then trades a code the signed-in owner approved for a token.
+    $signIn = ['login.store', 'passkey.login', 'sign-in-link.store', 'mcp.oauth.register', 'passport.token'];
 
     foreach (Route::getRoutes()->getRoutes() as $route) {
         if (! isPublicRoute($route)) {
@@ -94,7 +120,7 @@ it('lets a guest change nothing: every public route that writes is a sign-in rou
             continue;
         }
 
-        $allowed = in_array($route->getName(), $signIn, true);
+        $allowed = in_array($route->getName(), $signIn, true) || isConstantRefusal($route);
         expect($allowed)->toBeTrue('Public route '.implode('|', $writes).' /'.$route->uri().' changes things.');
     }
 });
