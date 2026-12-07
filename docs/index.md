@@ -8,5 +8,6 @@ Bathys is a private book catalog. It holds the shelf (books Ryan owns) and the w
 - [Decisions](adr/README.md): the architecture decision records.
 - [Roadmap](roadmap.md): what is next and what is deferred.
 - [Development](development.md): how work flows, from idea to release.
+- [MCP](mcp.md): managing the catalog from Claude and OpenClaw.
 
 The site's front page adds a status block read from the repository on every request, so it is never out of date.
