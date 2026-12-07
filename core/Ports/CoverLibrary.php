@@ -13,7 +13,10 @@ use Bathys\Domain\Book\Title;
 interface CoverLibrary
 {
     /**
+     * With $wantCover false, nothing is downloaded or stored: the library only
+     * looks up the ISBN, and only when $isbn is null.
+     *
      * @param  list<Author>  $authors
      */
-    public function coverFor(BookId $id, Title $title, array $authors, ?Isbn $isbn): ?FoundCover;
+    public function coverFor(BookId $id, Title $title, array $authors, ?Isbn $isbn, bool $wantCover = true): ?FoundCover;
 }

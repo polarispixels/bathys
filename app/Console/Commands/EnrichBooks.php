@@ -8,6 +8,8 @@ use Bathys\Domain\Book\BookId;
 use Bathys\Domain\InvalidId;
 use Bathys\Ports\BookRepository;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class EnrichBooks extends Command
 {
@@ -25,20 +27,31 @@ class EnrichBooks extends Command
             return self::FAILURE;
         }
 
+        $failed = false;
+
         foreach ($targets as $position => $book) {
             if ($position > 0) {
                 sleep(max(0, (int) $this->option('pause')));
             }
 
             $before = self::filled($book);
-            $enrich->execute($book->id());
+            try {
+                $enrich->execute($book->id());
+            } catch (Throwable $e) {
+                $this->line($book->title()->toString().': failed ('.$e::class.')');
+                Log::warning('Enrichment failed.', ['book' => $book->id()->toString(), 'exception' => $e::class]);
+                $failed = true;
+
+                continue;
+            }
             $after = $books->find($book->id());
 
             $gained = $after === null ? [] : array_values(array_diff(self::filled($after), $before));
             $this->line($book->title()->toString().': '.($gained === [] ? 'nothing found' : implode(', ', $gained)));
         }
 
-        return self::SUCCESS;
+        // A catch-up run tolerates a bad book; a run for one named book reports it.
+        return $failed && $this->argument('id') !== null ? self::FAILURE : self::SUCCESS;
     }
 
     /** @return list<Book>|null null when a given id matches no book */

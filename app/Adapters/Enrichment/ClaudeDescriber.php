@@ -38,6 +38,8 @@ The summary is 2 to 3 sentences on what the book is about and what it argues. Do
 Choose at most two categories, only from the list you are given, or none if none fit.
 TEXT;
 
+    private const MAX_SUMMARY_CHARACTERS = 700;
+
     private const SCHEMA = [
         'type' => 'object',
         'properties' => [
@@ -59,7 +61,7 @@ TEXT;
         private string $apiKey,
         private string $model,
         private ?ClientInterface $transporter = null,
-        private int $maxRetries = 1,
+        private int $maxRetries = 0,
     ) {}
 
     public function describe(Title $title, array $authors, array $categoryNames): ?BookDescription
@@ -112,7 +114,10 @@ TEXT;
 
     private function summaryFrom(mixed $text): ?Summary
     {
-        if (! is_string($text)) {
+        // A generated summary is shown on the page, so keep it short and link-free.
+        if (! is_string($text)
+            || mb_strlen($text) > self::MAX_SUMMARY_CHARACTERS
+            || preg_match('~https?://|www\.~i', $text) === 1) {
             return null;
         }
 
@@ -138,7 +143,7 @@ TEXT;
     {
         // http_errors is off because the SDK reads error statuses itself and
         // retries on them; Guzzle throwing first would hide them from it.
-        $transporter = $this->transporter ?? new Guzzle(['timeout' => 60, 'http_errors' => false]);
+        $transporter = $this->transporter ?? new Guzzle(['timeout' => 30, 'http_errors' => false]);
 
         return $this->client ??= new Client(
             apiKey: $this->apiKey,

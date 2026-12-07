@@ -162,3 +162,79 @@ it('does nothing for a book that does not exist', function () {
 
     expect($covers->calls)->toBe(0)->and($describer->calls)->toBe(0);
 });
+
+it('does not bring back a book removed during the slow lookups', function () {
+    $books = new InMemoryBookRepository;
+    $books->save(bareBook());
+    $covers = new FakeCoverLibrary(foundCover(), fn () => $books->remove(BookId::fromString(ENRICH_ID)));
+    $enrich = new EnrichBook($books, new InMemoryCategoryRepository, $covers, new FakeBookDescriber(null));
+
+    $enrich->execute(BookId::fromString(ENRICH_ID));
+
+    expect($books->find(BookId::fromString(ENRICH_ID)))->toBeNull();
+});
+
+it('keeps a summary and categories set while the lookups were running', function () {
+    $books = new InMemoryBookRepository;
+    $books->save(bareBook());
+    $categories = new InMemoryCategoryRepository;
+    $categories->save(new Category(CategoryId::fromString('00000000-0000-7000-8000-000000000100'), CategoryName::fromString('Business')));
+    $mine = CategoryId::fromString('00000000-0000-7000-8000-000000000199');
+    $describer = new FakeBookDescriber(
+        new BookDescription(Summary::fromString('Generated.'), ['Business']),
+        function () use ($books, $mine) {
+            $book = $books->find(BookId::fromString(ENRICH_ID));
+            $book->summarize(Summary::fromString('Mine.'));
+            $book->categorize($mine);
+            $books->save($book);
+        },
+    );
+    $enrich = new EnrichBook($books, $categories, new FakeCoverLibrary(foundCover()), $describer);
+
+    $enrich->execute(BookId::fromString(ENRICH_ID));
+
+    $book = $books->find(BookId::fromString(ENRICH_ID));
+    expect($book->summary()->toString())->toBe('Mine.')
+        ->and($book->categoryIds())->toEqual([$mine])
+        ->and($book->coverUrl()->toString())->toBe('https://example.com/c.jpg');
+});
+
+it('keeps a cover set during the lookups and checks the ISBN against the current catalog', function () {
+    $books = new InMemoryBookRepository;
+    $books->save(bareBook());
+    $covers = new FakeCoverLibrary(foundCover(), function () use ($books) {
+        $book = $books->find(BookId::fromString(ENRICH_ID));
+        $book->changeCover(CoverUrl::fromString('https://example.com/mine.jpg'));
+        $books->save($book);
+        $other = Book::add(BookId::fromString('00000000-0000-7000-8000-000000000002'), Title::fromString('Other'), new DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+        $other->assignIsbn(Isbn::fromString('9780306406157'));
+        $books->save($other);
+    });
+    $enrich = new EnrichBook($books, new InMemoryCategoryRepository, $covers, new FakeBookDescriber(null));
+
+    $enrich->execute(BookId::fromString(ENRICH_ID));
+
+    $book = $books->find(BookId::fromString(ENRICH_ID));
+    expect($book->coverUrl()->toString())->toBe('https://example.com/mine.jpg')
+        ->and($book->isbn())->toBeNull();
+});
+
+it('asks for the ISBN only when the book already has a cover', function () {
+    $book = bareBook();
+    $book->changeCover(CoverUrl::fromString('https://example.com/mine.jpg'));
+    [$enrich, $books, , $covers] = enrichSetup($book, new FoundCover(null, Isbn::fromString('9780306406157')), null);
+
+    $enrich->execute($book->id());
+
+    expect($covers->lastWantCover)->toBeFalse()
+        ->and($books->find($book->id())->isbn()->toString())->toBe('9780306406157')
+        ->and($books->find($book->id())->coverUrl()->toString())->toBe('https://example.com/mine.jpg');
+});
+
+it('asks for the cover when the book has none', function () {
+    [$enrich, , , $covers] = enrichSetup(bareBook(), null, null);
+
+    $enrich->execute(BookId::fromString(ENRICH_ID));
+
+    expect($covers->lastWantCover)->toBeTrue();
+});

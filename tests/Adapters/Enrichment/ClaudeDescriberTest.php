@@ -97,3 +97,21 @@ it('makes no request without an API key', function () {
     expect(ask(describer([], $history, key: '')))->toBeNull();
     expect($history)->toBe([]);
 });
+
+it('drops a summary that is too long or contains a link, and keeps the categories', function (string $summary) {
+    $described = ask(describer([messageResponse(['known' => true, 'summary' => $summary, 'categories' => ['Business']])]));
+
+    expect($described->summary)->toBeNull()
+        ->and($described->categoryNames)->toBe(['Business']);
+})->with([
+    'over 700 characters' => [str_repeat('a', 701)],
+    'https link' => ['Read more at https://example.com now.'],
+    'http link' => ['See http://example.com for more.'],
+    'www link' => ['Visit www.example.com today.'],
+]);
+
+it('keeps a summary of exactly 700 characters', function () {
+    $described = ask(describer([messageResponse(['known' => true, 'summary' => str_repeat('a', 700), 'categories' => []])]));
+
+    expect($described->summary)->not->toBeNull();
+});

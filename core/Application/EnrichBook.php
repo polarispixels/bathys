@@ -9,9 +9,11 @@ use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Category\Category;
 use Bathys\Ports\BookDescriber;
+use Bathys\Ports\BookDescription;
 use Bathys\Ports\BookRepository;
 use Bathys\Ports\CategoryRepository;
 use Bathys\Ports\CoverLibrary;
+use Bathys\Ports\FoundCover;
 
 /**
  * Fills in what a book is missing: a cover, an ISBN, a summary, categories.
@@ -30,6 +32,11 @@ final class EnrichBook
         private BookDescriber $describer,
     ) {}
 
+    /**
+     * The outside calls are slow, so the book can change while they run. We
+     * load it once to see what is missing, make the calls, then load it again
+     * and fill only what is still empty on that fresh copy.
+     */
     public function execute(BookId $id): void
     {
         $book = $this->books->find($id);
@@ -37,27 +44,53 @@ final class EnrichBook
             return;
         }
 
-        $changed = $this->fillCoverAndIsbn($book);
-        $changed = $this->fillDescription($book) || $changed;
+        $found = $this->lookUpCover($book);
+        $known = $this->categories->all();
+        $description = $this->lookUpDescription($book, $known);
+
+        $fresh = $this->books->find($id);
+        if ($fresh === null) {
+            return;
+        }
+
+        $changed = $this->applyCoverAndIsbn($fresh, $found);
+        $changed = $this->applyDescription($fresh, $description, $known) || $changed;
 
         if ($changed) {
-            $this->books->save($book);
+            $this->books->save($fresh);
         }
     }
 
-    private function fillCoverAndIsbn(Book $book): bool
+    private function lookUpCover(Book $book): ?FoundCover
     {
-        if ($book->coverUrl() !== null && $book->hasIsbn()) {
-            return false;
+        $wantCover = $book->coverUrl() === null;
+        if (! $wantCover && $book->hasIsbn()) {
+            return null;
         }
 
-        $found = $this->covers->coverFor($book->id(), $book->title(), $book->authors(), $book->isbn());
+        return $this->covers->coverFor($book->id(), $book->title(), $book->authors(), $book->isbn(), $wantCover);
+    }
+
+    /** @param  list<Category>  $known */
+    private function lookUpDescription(Book $book, array $known): ?BookDescription
+    {
+        if ($book->summary() !== null && $book->categoryIds() !== []) {
+            return null;
+        }
+
+        $names = array_map(static fn (Category $category): string => $category->name()->toString(), $known);
+
+        return $this->describer->describe($book->title(), $book->authors(), $names);
+    }
+
+    private function applyCoverAndIsbn(Book $book, ?FoundCover $found): bool
+    {
         if ($found === null) {
             return false;
         }
 
         $changed = false;
-        if ($book->coverUrl() === null) {
+        if ($book->coverUrl() === null && $found->coverUrl !== null) {
             $book->changeCover($found->coverUrl);
             $changed = true;
         }
@@ -69,16 +102,9 @@ final class EnrichBook
         return $changed;
     }
 
-    private function fillDescription(Book $book): bool
+    /** @param  list<Category>  $known */
+    private function applyDescription(Book $book, ?BookDescription $description, array $known): bool
     {
-        if ($book->summary() !== null && $book->categoryIds() !== []) {
-            return false;
-        }
-
-        $known = $this->categories->all();
-        $names = array_map(static fn (Category $category): string => $category->name()->toString(), $known);
-
-        $description = $this->describer->describe($book->title(), $book->authors(), $names);
         if ($description === null) {
             return false;
         }

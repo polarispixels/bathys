@@ -16,6 +16,7 @@ use Bathys\Ports\CoverLibrary;
 use Bathys\Ports\EnrichmentRequests;
 use Bathys\Ports\FoundCover;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Tests\Doubles\FakeBookDescriber;
 use Tests\Doubles\FakeCoverLibrary;
 use Tests\Doubles\RecordingEnrichmentRequests;
@@ -88,3 +89,32 @@ it('fails for an unknown or malformed book id', function (string $id) {
         ->expectsOutputToContain('No book with that id')
         ->assertFailed();
 })->with(['0198d6a2-1111-7000-8000-000000000000', 'not-a-uuid']);
+
+it('carries on past a book that throws, and still succeeds', function () {
+    addBare('Alpha');
+    addBare('Beta');
+    $this->app->instance(CoverLibrary::class, new FakeCoverLibrary(null, function () {
+        static $first = true;
+        if ($first) {
+            $first = false;
+            throw new RuntimeException('boom');
+        }
+    }));
+    Log::spy();
+
+    $this->artisan('bathys:enrich', ['--pause' => 0])
+        ->expectsOutputToContain('failed (RuntimeException)')
+        ->expectsOutputToContain('Beta: ')
+        ->assertSuccessful();
+
+    Log::shouldHaveReceived('warning')->once();
+});
+
+it('fails when the one book asked for throws', function () {
+    $id = addBare('Alpha');
+    $this->app->instance(CoverLibrary::class, new FakeCoverLibrary(null, fn () => throw new RuntimeException('boom')));
+
+    $this->artisan('bathys:enrich', ['id' => $id, '--pause' => 0])
+        ->expectsOutputToContain('Alpha: failed (RuntimeException)')
+        ->assertFailed();
+});

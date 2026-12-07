@@ -7,6 +7,7 @@ use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Title;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -27,21 +28,23 @@ function coversAdapter(string $contact = 'owner@example.test'): OpenLibraryCover
 }
 
 /** @param  list<array<string, mixed>>  $docs */
-function fakeOpenLibrary(array $docs, mixed $cover = null): void
+function fakeOpenLibrary(array $docs, mixed $cover = null, mixed $edition = null): void
 {
     Http::fake([
         'openlibrary.org/search.json*' => Http::response(['docs' => $docs]),
+        'openlibrary.org/books/*' => $edition ?? Http::response(['isbn_10' => ['0307886239'], 'isbn_13' => ['bad', '9780307886231']]),
         'covers.openlibrary.org/*' => $cover ?? Http::response(jpeg(), 200),
     ]);
 }
 
-function lookUp(?Isbn $isbn = null, array $authors = ['Richard Rumelt'], string $title = 'Good Strategy Bad Strategy'): mixed
+function lookUp(?Isbn $isbn = null, array $authors = ['Richard Rumelt'], string $title = 'Good Strategy Bad Strategy', bool $wantCover = true): mixed
 {
     return coversAdapter()->coverFor(
         BookId::fromString(COVER_BOOK_ID),
         Title::fromString($title),
         array_map(Author::fromString(...), $authors),
         $isbn,
+        $wantCover,
     );
 }
 
@@ -51,7 +54,8 @@ function goodDoc(array $overrides = []): array
         'title' => 'Good Strategy  Bad Strategy',
         'author_name' => ['richard rumelt'],
         'cover_i' => 42,
-        'isbn' => ['not-an-isbn', '0307886239', '9780307886231'],
+        'cover_edition_key' => 'OL123M',
+        'isbn' => ['9780306406157'],
     ], $overrides);
 }
 
@@ -69,7 +73,71 @@ it('stores the cover and returns its address and an ISBN', function () {
         && $request['author'] === 'Richard Rumelt'
         && $request->hasHeader('User-Agent', 'Bathys/1.2.3 (owner@example.test)'));
     Http::assertSent(fn (Request $request) => $request->url() === 'https://covers.openlibrary.org/b/id/42-L.jpg?default=false');
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://openlibrary.org/books/OL123M.json');
 });
+
+it('takes the ISBN from the cover edition, never from the search result list', function () {
+    fakeOpenLibrary([goodDoc()], edition: Http::response(['isbn_10' => ['0307886239']]));
+
+    expect(lookUp()->isbn->toString())->toBe('9780307886231');
+});
+
+it('returns the cover without an ISBN when the edition cannot be fetched', function (mixed $edition) {
+    fakeOpenLibrary([goodDoc()], edition: $edition);
+
+    $found = lookUp();
+
+    expect($found->coverUrl)->not->toBeNull()
+        ->and($found->isbn)->toBeNull();
+})->with([
+    'server error' => fn () => Http::response('', 500),
+    'no ISBNs' => fn () => Http::response(['title' => 'x']),
+    'connection failure' => fn () => fn () => throw new ConnectionException('down'),
+]);
+
+it('does not fetch an edition for an unsafe key', function (mixed $key) {
+    fakeOpenLibrary([goodDoc(['cover_edition_key' => $key])]);
+
+    expect(lookUp()->isbn)->toBeNull();
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/books/'));
+})->with(['path trick' => '../authors/OL1A', 'wrong shape' => 'OL12W', 'missing' => null]);
+
+it('does not fetch an edition when the book has an ISBN', function () {
+    fakeOpenLibrary([goodDoc()]);
+
+    lookUp(Isbn::fromString('9780307886231'));
+
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/books/'));
+});
+
+it('makes no request for a book without authors', function () {
+    Http::fake();
+
+    expect(lookUp(authors: []))->toBeNull();
+    Http::assertNothingSent();
+});
+
+it('looks up only the ISBN when no cover is wanted', function () {
+    fakeOpenLibrary([goodDoc()]);
+
+    $found = lookUp(wantCover: false);
+
+    expect($found->coverUrl)->toBeNull()
+        ->and($found->isbn->toString())->toBe('9780307886231');
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'covers.openlibrary.org'));
+    expect(Storage::disk('public')->allFiles())->toBe([]);
+});
+
+it('rejects an oversize cover by Content-Length or by the bytes actually read', function (array $headers) {
+    fakeOpenLibrary([goodDoc()], Http::response(jpeg(2 * 1024 * 1024 + 10), 200, $headers));
+
+    expect(lookUp())->toBeNull();
+    expect(Storage::disk('public')->allFiles())->toBe([]);
+})->with([
+    'declared' => [['Content-Length' => (string) (3 * 1024 * 1024)]],
+    'undeclared' => [[]],
+    'lying' => [['Content-Length' => '10']],
+]);
 
 it('returns no ISBN when the book already has one', function () {
     fakeOpenLibrary([goodDoc()]);
@@ -107,7 +175,7 @@ it('returns null and stores nothing when the cover is unusable', function (mixed
 })->with([
     'missing cover' => fn () => Http::response('', 404),
     'not a jpeg' => fn () => Http::response('<html>nope</html>', 200),
-    'over 2 MB' => fn () => Http::response(jpeg(2 * 1024 * 1024), 200),
+    'redirect' => fn () => Http::response('', 302, ['Location' => 'http://internal.test/x.jpg']),
 ]);
 
 it('returns null when the search request fails', function () {

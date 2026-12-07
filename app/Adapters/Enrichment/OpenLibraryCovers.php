@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * Finds a cover (and an ISBN) on Open Library, copies the image onto our own
+ * Finds a cover (and, when needed, an ISBN) on Open Library, copies the image onto our own
  * disk, and returns the address we serve it from. We copy it so the page never
  * depends on another site being up, and so a cover can't change under us.
  *
@@ -33,6 +33,8 @@ final class OpenLibraryCovers implements CoverLibrary
 
     private const COVER_URL = 'https://covers.openlibrary.org/b/id/%d-L.jpg?default=false';
 
+    private const EDITION_URL = 'https://openlibrary.org/books/%s.json';
+
     private const MAX_COVER_BYTES = 2 * 1024 * 1024;
 
     public function __construct(
@@ -41,14 +43,15 @@ final class OpenLibraryCovers implements CoverLibrary
         private string $appVersion,
     ) {}
 
-    public function coverFor(BookId $id, Title $title, array $authors, ?Isbn $isbn): ?FoundCover
+    public function coverFor(BookId $id, Title $title, array $authors, ?Isbn $isbn, bool $wantCover = true): ?FoundCover
     {
-        if (trim($this->contact) === '') {
+        // Nothing to do, and a title alone matches the wrong book too often.
+        if (trim($this->contact) === '' || $authors === [] || (! $wantCover && $isbn !== null)) {
             return null;
         }
 
         try {
-            return $this->find($id, $title, $authors, $isbn);
+            return $this->find($id, $title, $authors, $isbn, $wantCover);
         } catch (Throwable $e) {
             Log::warning('Cover lookup failed.', ['book' => $id->toString(), 'exception' => $e::class]);
 
@@ -57,16 +60,16 @@ final class OpenLibraryCovers implements CoverLibrary
     }
 
     /**
-     * @param  list<Author>  $authors
+     * @param  non-empty-list<Author>  $authors
      */
-    private function find(BookId $id, Title $title, array $authors, ?Isbn $isbn): ?FoundCover
+    private function find(BookId $id, Title $title, array $authors, ?Isbn $isbn, bool $wantCover): ?FoundCover
     {
-        $search = $this->request()->get(self::SEARCH_URL, array_filter([
+        $search = $this->request()->get(self::SEARCH_URL, [
             'title' => $title->toString(),
-            'author' => isset($authors[0]) ? $authors[0]->toString() : null,
-            'fields' => 'title,author_name,cover_i,isbn',
+            'author' => $authors[0]->toString(),
+            'fields' => 'title,author_name,cover_i,cover_edition_key',
             'limit' => 5,
-        ]));
+        ]);
 
         if (! $search->successful()) {
             return null;
@@ -77,22 +80,78 @@ final class OpenLibraryCovers implements CoverLibrary
             return null;
         }
 
-        $cover = $this->request()->get(sprintf(self::COVER_URL, $doc['cover_i']));
-        $bytes = $cover->body();
+        $coverUrl = null;
+        if ($wantCover) {
+            $bytes = $this->downloadCover($doc['cover_i']);
+            if ($bytes === null) {
+                return null;
+            }
 
-        if ($cover->status() !== 200
-            || strlen($bytes) > self::MAX_COVER_BYTES
-            || ! str_starts_with($bytes, "\xFF\xD8\xFF")) {
+            $path = 'covers/'.$id->toString().'.jpg';
+            Storage::disk('public')->put($path, $bytes);
+            $coverUrl = CoverUrl::fromString(rtrim($this->appUrl, '/').'/storage/'.$path);
+        }
+
+        $foundIsbn = $isbn === null ? $this->isbnOfEdition($doc['cover_edition_key'] ?? null) : null;
+
+        return $coverUrl === null && $foundIsbn === null ? null : new FoundCover($coverUrl, $foundIsbn);
+    }
+
+    /** The JPEG bytes, or null when the cover is missing, too big, or not a JPEG. */
+    private function downloadCover(int $coverId): ?string
+    {
+        $response = $this->request()->withOptions(['stream' => true])->get(sprintf(self::COVER_URL, $coverId));
+
+        $declared = $response->header('Content-Length');
+        if ($response->status() !== 200 || ($declared !== '' && (int) $declared > self::MAX_COVER_BYTES)) {
             return null;
         }
 
-        $path = 'covers/'.$id->toString().'.jpg';
-        Storage::disk('public')->put($path, $bytes);
+        // Read in chunks and stop at the cap, so a missing or false Content-Length cannot exhaust memory.
+        $stream = $response->toPsrResponse()->getBody();
+        $bytes = '';
+        while (! $stream->eof()) {
+            $bytes .= $stream->read(8192);
+            if (strlen($bytes) > self::MAX_COVER_BYTES) {
+                return null;
+            }
+        }
 
-        return new FoundCover(
-            CoverUrl::fromString(rtrim($this->appUrl, '/').'/storage/'.$path),
-            $isbn === null ? $this->isbnFrom($doc['isbn'] ?? []) : null,
-        );
+        return str_starts_with($bytes, "\xFF\xD8\xFF") ? $bytes : null;
+    }
+
+    /**
+     * The ISBN of the edition the cover belongs to: the first valid 13-digit
+     * one, else the first valid 10-digit one. Any failure means no ISBN, never
+     * a lost cover.
+     */
+    private function isbnOfEdition(mixed $editionKey): ?Isbn
+    {
+        if (! is_string($editionKey) || preg_match('/^OL\d+M$/', $editionKey) !== 1) {
+            return null;
+        }
+
+        try {
+            $edition = $this->request()->get(sprintf(self::EDITION_URL, $editionKey));
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (! $edition->successful()) {
+            return null;
+        }
+
+        foreach (['isbn_13', 'isbn_10'] as $field) {
+            foreach ((array) ($edition->json($field) ?? []) as $candidate) {
+                try {
+                    return Isbn::fromString((string) $candidate);
+                } catch (Throwable) {
+                    // Open Library lists junk and old numbers; skip what we cannot trust.
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -124,35 +183,9 @@ final class OpenLibraryCovers implements CoverLibrary
         return null;
     }
 
-    /**
-     * The first entry the Isbn value object accepts, preferring a 13-digit one.
-     *
-     * @param  array<mixed>  $candidates
-     */
-    private function isbnFrom(array $candidates): ?Isbn
-    {
-        $accepted = [];
-
-        foreach ($candidates as $candidate) {
-            try {
-                $accepted[] = [is_string($candidate) ? $candidate : '', Isbn::fromString((string) $candidate)];
-            } catch (Throwable) {
-                // Open Library lists junk and old numbers; skip what we cannot trust.
-            }
-        }
-
-        foreach ($accepted as [$raw, $isbn]) {
-            if (strlen((string) preg_replace('/\D/', '', $raw)) === 13) {
-                return $isbn;
-            }
-        }
-
-        return $accepted[0][1] ?? null;
-    }
-
     private function request(): PendingRequest
     {
-        return Http::timeout(15)
+        return Http::connectTimeout(5)->timeout(10)->withoutRedirecting()
             ->withUserAgent('Bathys/'.$this->appVersion.' ('.$this->contact.')');
     }
 
