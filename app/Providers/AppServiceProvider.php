@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Passport;
 
@@ -40,13 +39,6 @@ class AppServiceProvider extends ServiceProvider
     protected function configureOAuth(): void
     {
         Passport::authorizationView(fn (array $parameters) => response()->view('mcp.authorize', $parameters));
-
-        // Passport guards GET /oauth/authorize inside its controller. Putting the sign-in
-        // check in front too keeps every route that is not public behind `auth`, and sends
-        // a signed-out visitor to sign in (then back here) before anything else is decided.
-        $this->app->booted(function (): void {
-            Route::getRoutes()->getByName('passport.authorizations.authorize')?->middleware('auth:web');
-        });
     }
 
     /**

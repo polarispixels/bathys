@@ -57,10 +57,21 @@ function isConstantRefusal(RoutingRoute $route): bool
     return $route->uri() === 'mcp' && ! in_array('POST', $route->methods(), true);
 }
 
+/**
+ * Routes whose controller does the sign-in check itself. Passport's authorize
+ * screen sends a guest to sign in (see OAuthAccessTest). Middleware added to it
+ * from outside would not survive `artisan optimize` caching the routes.
+ */
+function signInCheckedInController(): array
+{
+    return ['passport.authorizations.authorize'];
+}
+
 function isPublicRoute(RoutingRoute $route): bool
 {
     return in_array($route->getName(), publicRouteNames(), true)
         || in_array($route->uri(), publicRouteUris(), true)
+        || in_array($route->getName(), signInCheckedInController(), true)
         || isConstantRefusal($route);
 }
 

@@ -63,7 +63,8 @@ it('publishes the OAuth discovery documents to anyone', function () {
 
 it('sends a signed-out visitor to sign in before the approve screen', function () {
     $client = app(ClientRepository::class)->createAuthorizationCodeGrantClient('Test client', ['https://client.example/callback'], false);
-    $query = http_build_query(['client_id' => $client->getKey(), 'response_type' => 'code', 'redirect_uri' => 'https://client.example/callback', 'scope' => 'mcp:use']);
+    // Passport checks the sign-in itself, after the request is valid (so with PKCE, as every MCP client sends).
+    $query = http_build_query(['client_id' => $client->getKey(), 'response_type' => 'code', 'redirect_uri' => 'https://client.example/callback', 'scope' => 'mcp:use', 'code_challenge' => str_repeat('a', 43), 'code_challenge_method' => 'S256']);
 
     $this->get('/oauth/authorize?'.$query)->assertRedirect(route('login'));
 });
