@@ -160,6 +160,15 @@ it('refuses a repeat by title when either side has no authors', function (array 
     'neither has any' => [[], []],
 ]);
 
+it('matches a shared author ignoring case and spacing, as Claude may type a name differently', function () {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $add->execute(Title::fromString('Cosmos'), [Author::fromString('Carl Sagan')]);
+
+    expect(fn () => $add->execute(Title::fromString('Cosmos'), [Author::fromString('carl  SAGAN')]))->toThrow(BookAlreadyInCatalog::class)
+        ->and($repo->all())->toHaveCount(1);
+});
+
 it('adds a book with the same title and different authors', function () {
     $repo = new InMemoryBookRepository;
     $add = addBookUseCase($repo);

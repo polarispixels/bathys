@@ -111,7 +111,8 @@ final class AddBook
     {
         foreach ($left as $a) {
             foreach ($right as $b) {
-                if ($a->equals($b)) {
+                // Ignoring case and spacing: a name typed by hand or by Claude may differ in capitals.
+                if (mb_strtolower(Text::normalize($a->toString())) === mb_strtolower(Text::normalize($b->toString()))) {
                     return true;
                 }
             }
