@@ -2,7 +2,7 @@
 
 **Document Type:** Project Spec
 **Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
-**Version:** 0.11
+**Version:** 0.12
 **Last Updated:** December 5, 2026
 **Owner:** Ryan Grissinger
 **Related:** [Architecture Decision Records](adr/README.md)
@@ -251,6 +251,7 @@ Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the 
 | 26 | What comes first, sign-in or something to look at? | **Something to look at** (December 5, 2026). Ryan opened the live site and expected more books and a page for each. A page for every book shipped before sign-in, still public, and his shelf list (47 titles) was loaded: one entry per title, editions and extra copies not recorded, shelf numbers dropped, the first eight books kept. |
 | 27 | Where do covers come from? | **Fetched once on the server and kept by Bathys,** never loaded from another site by a page (the lesson of the return-of project, whose address Open Library blocked on November 20, 2026). Fetching is paced, names a contact, runs only when started by hand, and never retries a refusal. The first 31 covers were fetched on December 6, 2026 by Claude from Ryan's machine and committed to the repository (his choice), with his email as the contact. |
 | 28 | How do books get classified and described? | **A summary on each book, and a shelf that filters by category.** Ryan, December 6, 2026: "as I look at these books I'm hungry for some classification and some kind of summary." A summary says what the book is about, not why Ryan owns it. Claude drafted the first 14 categories and 41 summaries and Ryan approved them; where Claude could not verify a book, the summary is empty. The page says a summary was drafted by Claude. The shelf filters by category (chips), not grouped under headings. Ryan can still rename, add, and remove categories once the editing screens exist. |
+| 29 | What belongs in the catalog? | **Books that serve a personal development and business library.** Ryan, December 6, 2026: a couple of books on the shelf "don't really serve that end" and "have no value in any conversation I might have with anybody else about this library." Such a book is removed, not hidden (decision 17 already removes a book that leaves the shelf); a hiding feature was considered and dropped. The first two removed: *Psychedelic Chemistry* and a family genealogy. The same day he sent the first wishlist, 20 titles gathered by an AI agent, of which 18 were not already owned. |
 
 ## Open Questions
 
@@ -265,6 +266,9 @@ The screens that change the catalog (add, edit, categories, summaries) and the w
 ---
 
 ## Version History
+
+**v0.12 (December 6, 2026)**
+- Decision 29: the catalog holds books that serve a personal development and business library; others are removed, not hidden.
 
 **v0.11 (December 6, 2026)**
 - Decision 20 revised: the shelf and book pages stay public to read after sign-in ships. Decision 25: sign-in shipped.

@@ -6,6 +6,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-06
+
+Catalog changes from Ryan: two books out, the first wishlist in.
+
+### Added
+- **The first wishlist: 18 wanted books** (Atomic Habits, Deep Work, Meditations, and more). Ryan sent 20; two were already on the shelf. They have no page listing them yet: the wishlist page is still to come.
+
+### Removed
+- *Psychedelic Chemistry* and the Skinner family genealogy, with the cover image of the first (spec decision 29). The shelf now holds 47 books.
+- The **Science** category, which held only *Psychedelic Chemistry*.
+
 ## [0.16.0] - 2026-12-06
 
 Say how deeply a book has been read.

@@ -35,12 +35,12 @@ function runShelfListMigration(): void
     $migration->up();
 }
 
-it('leaves 49 books on the shelf after the migrations', function () {
-    expect(shelfBooks())->toHaveCount(49);
+it('leaves 47 books on the shelf after the migrations (49 loaded, 2 removed later)', function () {
+    expect(shelfBooks())->toHaveCount(47);
 });
 
 it('loads every book through the domain rules', function () {
-    expect(shelfTitles())->toHaveCount(49);
+    expect(shelfTitles())->toHaveCount(47);
 });
 
 it('has no title twice, ignoring case', function () {
@@ -89,8 +89,13 @@ it('adds every book with no ISBN, no cover of its own (the cover migration adds 
 });
 
 it('adds nothing the second time it runs', function () {
+    // A later migration removed two of these books, so a rerun puts those two
+    // back (it cannot know they were removed). Production never reruns a
+    // migration. What matters is that a further run adds nothing.
     runShelfListMigration();
+    expect(shelfBooks())->toHaveCount(49);
 
+    runShelfListMigration();
     expect(shelfBooks())->toHaveCount(49);
 });
 

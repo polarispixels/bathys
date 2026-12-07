@@ -39,9 +39,9 @@ function bookRowsWithoutCovers(): array
         })->all();
 }
 
-it('gives 31 books a cover and leaves 18 with none', function () {
-    expect(DB::table('books')->whereNotNull('cover_url')->count())->toBe(31)
-        ->and(DB::table('books')->whereNull('cover_url')->count())->toBe(18);
+it('gives 31 books a cover (30 after Psychedelic Chemistry was removed), and the other 35 books none', function () {
+    expect(DB::table('books')->whereNotNull('cover_url')->count())->toBe(30)
+        ->and(DB::table('books')->whereNull('cover_url')->count())->toBe(35);
 });
 
 it('points every cover at a file that ships in public/covers', function () {
@@ -62,8 +62,8 @@ it('uses every image file for exactly one book', function () {
 it('loads every book through the domain, so every address passes CoverUrl', function () {
     $books = app(ListBooks::class)->execute(Status::OnShelf);
 
-    expect($books)->toHaveCount(49)
-        ->and(count(array_filter($books, fn (Book $book): bool => $book->coverUrl() !== null)))->toBe(31);
+    expect($books)->toHaveCount(47)
+        ->and(count(array_filter($books, fn (Book $book): bool => $book->coverUrl() !== null)))->toBe(30);
 });
 
 it('keeps a dollar sign in a title from being read as a variable', function () {
@@ -95,5 +95,5 @@ it('changes no column but the cover and its updated_at', function () {
     runCoverMigration();
 
     expect(bookRowsWithoutCovers())->toEqual($before)
-        ->and(DB::table('books')->whereNotNull('cover_url')->count())->toBe(31);
+        ->and(DB::table('books')->whereNotNull('cover_url')->count())->toBe(30);
 });

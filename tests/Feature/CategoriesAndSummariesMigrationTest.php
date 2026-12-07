@@ -59,32 +59,32 @@ function catSumBookRowsWithout(string ...$columns): array
         })->all();
 }
 
-it('creates the 14 categories, and only those', function () {
-    expect(DB::table('categories')->orderBy('name')->pluck('name')->all())->toBe(CAT_SUM_NAMES);
+it('creates the 14 categories, and only those (Science was removed later with its one book)', function () {
+    expect(DB::table('categories')->orderBy('name')->pluck('name')->all())->toBe(array_values(array_diff(CAT_SUM_NAMES, ['Science'])));
 });
 
-it('links the 49 books to their categories, 56 links in all', function () {
-    expect(DB::table('book_category')->count())->toBe(56)
-        ->and(DB::table('books')->count())->toBe(49);
+it('links the 47 shelf books to their categories, 54 links in all (56 before two books were removed)', function () {
+    expect(DB::table('book_category')->count())->toBe(54)
+        ->and(DB::table('books')->where('status', 'shelf')->count())->toBe(47);
 
     $perBook = DB::table('book_category')->selectRaw('book_id, count(*) as n')->groupBy('book_id')->pluck('n');
 
-    expect($perBook)->toHaveCount(49)
+    expect($perBook)->toHaveCount(47)
         ->and($perBook->min())->toBe(1)
         ->and($perBook->max())->toBe(2)
         ->and($perBook->filter(fn (int $n): bool => $n === 2))->toHaveCount(7);
 });
 
-it('gives 41 books a summary and leaves 8 with none', function () {
-    expect(DB::table('books')->whereNotNull('summary')->count())->toBe(41)
-        ->and(DB::table('books')->whereNull('summary')->count())->toBe(8);
+it('gives 41 books a summary (40 once Psychedelic Chemistry was removed) and leaves 7 shelf books with none', function () {
+    expect(DB::table('books')->whereNotNull('summary')->count())->toBe(40)
+        ->and(DB::table('books')->where('status', 'shelf')->whereNull('summary')->count())->toBe(7);
 });
 
 it('loads every book through the domain, so every summary passes Summary', function () {
     $books = app(ListBooks::class)->execute(Status::OnShelf);
 
-    expect($books)->toHaveCount(49)
-        ->and(count(array_filter($books, fn (Book $book): bool => $book->summary() !== null)))->toBe(41);
+    expect($books)->toHaveCount(47)
+        ->and(count(array_filter($books, fn (Book $book): bool => $book->summary() !== null)))->toBe(40);
 });
 
 it('keeps a dollar sign in a title from being read as a variable', function () {
@@ -109,9 +109,9 @@ it('reuses a category that exists in another capitalization', function () {
 
     catSumRun();
 
-    expect(DB::table('categories')->count())->toBe(14)
+    expect(DB::table('categories')->count())->toBe(13)
         ->and(DB::table('categories')->whereRaw("lower(trim(name)) = 'technology'")->pluck('name')->all())->toBe([' technology '])
-        ->and(DB::table('book_category')->count())->toBe(56);
+        ->and(DB::table('book_category')->count())->toBe(54);
 });
 
 it('keeps a summary and a category a book already had', function () {
@@ -126,8 +126,8 @@ it('keeps a summary and a category a book already had', function () {
 
     expect(DB::table('books')->where('id', $bookId)->value('summary'))->toBe('My own words.')
         ->and(catSumCategoryNamesOf('Good to Great'))->toContain('Mine')
-        ->and(DB::table('categories')->count())->toBe(15)
-        ->and(DB::table('book_category')->count())->toBe(57);
+        ->and(DB::table('categories')->count())->toBe(14)
+        ->and(DB::table('book_category')->count())->toBe(55);
 });
 
 it('changes no column of books but the summary and updated_at', function () {
@@ -137,5 +137,5 @@ it('changes no column of books but the summary and updated_at', function () {
     catSumRun();
 
     expect(catSumBookRowsWithout('summary', 'updated_at'))->toEqual($before)
-        ->and(DB::table('books')->whereNotNull('summary')->count())->toBe(41);
+        ->and(DB::table('books')->whereNotNull('summary')->count())->toBe(40);
 });
