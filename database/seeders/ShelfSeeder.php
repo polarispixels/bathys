@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use Bathys\Application\AddBook;
+use Bathys\Application\BookAlreadyInCatalog;
 use Bathys\Application\ListBooks;
 use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\Book;
@@ -17,10 +18,10 @@ use Illuminate\Database\Seeder;
  *
  * It goes through the same use cases the app uses, so a seeded book is built
  * exactly like a book added by hand. It is safe to run any number of times:
- * a book already on the shelf is skipped. The seeder compares value objects,
- * so whitespace differences are absorbed, while a different capitalization or
- * a different author list counts as a different book. Running it again adds
- * nothing.
+ * a book already in the catalog, on the shelf or wanted, is skipped, and so is
+ * one the add use case refuses as a repeat (spec decision 30, which ignores
+ * capitals). A different author list counts as a different book. Running it
+ * again adds nothing and moves nothing.
  */
 class ShelfSeeder extends Seeder
 {
@@ -42,13 +43,19 @@ class ShelfSeeder extends Seeder
             $title = Title::fromString($entry['title']);
             $authors = array_map(Author::fromString(...), $entry['authors']);
 
-            foreach ($listBooks->execute(Status::OnShelf) as $book) {
+            // Both lists: a seeded book Ryan has since moved to the wishlist stays there.
+            foreach ([...$listBooks->execute(Status::OnShelf), ...$listBooks->execute(Status::Wanted)] as $book) {
                 if ($this->isSameBook($book, $title, $authors)) {
                     continue 2;
                 }
             }
 
-            $addBook->execute($title, $authors);
+            try {
+                $addBook->execute($title, $authors);
+            } catch (BookAlreadyInCatalog) {
+                // The catalog's own repeat rule (spec decision 30) recognizes it,
+                // for example after a change of capitals. It is already there.
+            }
         }
     }
 

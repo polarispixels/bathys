@@ -130,7 +130,7 @@ Book metadata comes from a public source, Open Library first, behind a port so t
 
 Adding books **through Claude by conversation** comes in Phase 2, with the MCP server ([how to connect](mcp.md)). **Shelf-photo import** is deferred ([Later](#later)).
 
-**Adding a book that is already there.** Books are matched by ISBN. Adding a book to the shelf when it is on the wishlist moves the wishlist entry to the shelf. Any other repeat is refused and points at the book already in the catalog. Books without an ISBN are never compared, so two hand-typed books may share a title.
+**Adding a book that is already there.** A book is already in the catalog when it has the same ISBN, or the same title (ignoring case and spacing) with an author in common, or no authors on one side (decisions 23 and 30). Adding a book to the shelf when it is on the wishlist moves the wishlist entry to the shelf, keeping its own details. Any other repeat is refused and points at the book already in the catalog. Two books may share a title when their authors differ; if an add matches more than one of them, it is refused rather than guessing.
 
 **Starting inventory:** there is nothing to import. The shelf starts empty.
 

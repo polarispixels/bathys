@@ -15,13 +15,14 @@ use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Add a book. A book already in the catalog (same ISBN, or same title and author) is refused with its id. The one exception: a wanted book added with status "shelf" moves to the shelf, and summary, depth, and categories are then not applied (use update-book).')]
+#[Description('Add a book. A book already in the catalog (same ISBN, or same title and author) is refused with its id. The one exception: a wanted book added with status "shelf" moves to the shelf, and the other fields sent (ISBN, authors, summary, depth, categories) are then not applied (use update-book).')]
 class AddBookTool extends Tool
 {
     protected string $name = 'add-book';
@@ -70,26 +71,41 @@ class AddBookTool extends Tool
                 $extras = $extras->withCategories($catalog->categoryIds($input['categories']));
             }
 
-            $added = $addBook->execute($title, $authors, Status::from($input['status']), $isbn);
-            $book = $added->book();
-
-            if ($added->wasMovedFromWishlist()) {
-                $note = 'This book was already on the wishlist, so it was moved to the shelf. Nothing else was changed';
-                $note .= $extras->isEmpty() ? '.' : '; the summary, depth, and categories were not applied. Use update-book for those.';
-
-                $document = $catalog->document($book);
-
-                return Response::make([
-                    Response::text($note),
-                    Response::text(json_encode($document, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)),
-                ])->withStructuredContent($document);
-            }
-
-            if (! $extras->isEmpty()) {
-                $book = $changeBook->execute($book->id(), $extras);
-            }
-
-            return Response::structured($catalog->document($book));
+            // One transaction: if applying the extras fails, the new book is not left behind without them.
+            return DB::transaction(fn () => $this->save($input, $catalog, $addBook, $changeBook, $title, $authors, $isbn, $extras));
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  list<Author>  $authors
+     */
+    private function save(array $input, Catalog $catalog, AddBook $addBook, ChangeBook $changeBook, Title $title, array $authors, ?Isbn $isbn, BookChanges $extras): ResponseFactory
+    {
+        $added = $addBook->execute($title, $authors, Status::from($input['status']), $isbn);
+        $book = $added->book();
+
+        if ($added->wasMovedFromWishlist()) {
+            // The wanted book keeps its own details (spec decision 23); say which sent fields were dropped.
+            $dropped = array_values(array_filter(
+                ['title', 'isbn', 'authors', 'summary', 'depth', 'categories'],
+                fn (string $field): bool => $field !== 'title' && ($input[$field] ?? null) !== null && ($input[$field] ?? null) !== '' && ($input[$field] ?? null) !== [],
+            ));
+            $note = 'This book was already on the wishlist, so it was moved to the shelf. Nothing else was changed';
+            $note .= $dropped === [] ? '.' : '; these were not applied: '.implode(', ', $dropped).'. Use update-book for those.';
+
+            $document = $catalog->document($book);
+
+            return Response::make([
+                Response::text($note),
+                Response::text(json_encode($document, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)),
+            ])->withStructuredContent($document);
+        }
+
+        if (! $extras->isEmpty()) {
+            $book = $changeBook->execute($book->id(), $extras);
+        }
+
+        return Response::structured($catalog->document($book));
     }
 }

@@ -53,7 +53,7 @@ Claude **cannot** remove a book, hide one, or create, rename, or remove a catego
 - "Add these to my wishlist unless I already own them: ..."
 - "I bought Deep Work. Move it to the shelf."
 - "I read Essentialism all the way through, carefully." (depth 4, analytical complete)
-- "Put Atomic Habits in Productivity."
+- "Add Productivity to Atomic Habits' categories." (Claude reads the book first, because a category list sent to `update-book` replaces the old one.)
 
 ## Disconnecting
 

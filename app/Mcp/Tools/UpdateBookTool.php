@@ -22,7 +22,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
-#[Description('Change a book. Send only the fields to change; at least one is required. An empty or null isbn or summary clears it. "categories" replaces the whole set (an empty list clears it). Books cannot be removed here.')]
+#[Description('Change a book. Send only the fields to change; at least one is required. An empty or null isbn or summary clears it. "categories" replaces the whole set (an empty list clears it): to add one category, read the book with get-book first and send its current categories plus the new one. Books cannot be removed here.')]
 #[IsIdempotent]
 class UpdateBookTool extends Tool
 {
@@ -38,7 +38,7 @@ class UpdateBookTool extends Tool
             'summary' => $schema->string()->nullable()->description('A new summary; empty or null clears it.'),
             'status' => $schema->string()->enum(['shelf', 'wanted'])->description('Move the book to the shelf or the wishlist.'),
             'depth' => $schema->integer()->min(0)->max(5)->description('Reading depth 0 to 5.'),
-            'categories' => $schema->array()->items($schema->string())->description('Existing category names; replaces the set.'),
+            'categories' => $schema->array()->items($schema->string())->description('Existing category names; replaces the whole set, so include the ones to keep.'),
         ];
     }
 

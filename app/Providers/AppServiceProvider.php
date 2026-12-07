@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterval;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -39,6 +40,12 @@ class AppServiceProvider extends ServiceProvider
     protected function configureOAuth(): void
     {
         Passport::authorizationView(fn (array $parameters) => response()->view('mcp.authorize', $parameters));
+
+        // Passport's default is a year for both. There is no screen to cut off a
+        // client yet, so a leaked access token should die within the hour. Clients
+        // renew it on their own; one unused for 30 days asks for the passkey again.
+        Passport::tokensExpireIn(CarbonInterval::hour());
+        Passport::refreshTokensExpireIn(CarbonInterval::days(30));
     }
 
     /**
@@ -48,6 +55,12 @@ class AppServiceProvider extends ServiceProvider
     protected function configureRateLimiting(): void
     {
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by((string) $request->user()->getAuthIdentifier()));
+
+        // OAuth discovery is read often; registering a client creates a row, and
+        // anyone may try, so each address gets five registrations an hour.
+        RateLimiter::for('mcp-oauth', fn (Request $request) => $request->is('oauth/register')
+            ? Limit::perHour(5)->by('register|'.$request->ip())
+            : Limit::perMinute(60)->by('discovery|'.$request->ip()));
     }
 
     /**

@@ -19,6 +19,7 @@ The Claude app connects to a custom MCP server only through OAuth. Claude Code a
 - **HTTP only** (`POST /mcp`). No stdio server.
 - **Signing keys** are generated on the server, once, into the shared `storage/` by the deploy script. They never pass through the repository.
 - Passport's device-code grant is switched off; its token and client management routes stay off (their default).
+- **Limits, from the security review:** clients may register only redirect addresses on `claude.ai`, `claude.com`, or the loopback address (`config/mcp.php`), so a look-alike client cannot collect an approval code on its own site; access tokens last an hour and refresh tokens 30 days (Passport's default is a year for both, and there is no screen yet to cut a client off); `/mcp` requires the `mcp:use` scope; registration is limited to five an hour per address. A new kind of client with another callback address needs a line in `config/mcp.php`.
 
 ## Reasoning
 

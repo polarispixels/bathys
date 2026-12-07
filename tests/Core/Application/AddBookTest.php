@@ -221,3 +221,18 @@ it('refuses a wanted add when the title is already on the shelf', function () {
     expect(fn () => $add->execute(Title::fromString('Dune'), [], Status::Wanted))->toThrow(BookAlreadyInCatalog::class)
         ->and($repo->all())->toHaveCount(1);
 });
+
+it('refuses rather than guess when the title matches a shelf book and a wanted one', function (bool $shelfFirst) {
+    $repo = new InMemoryBookRepository;
+    $add = addBookUseCase($repo);
+    $first = $shelfFirst ? [Status::OnShelf, 'Mary Oliver'] : [Status::Wanted, 'Billy Collins'];
+    $second = $shelfFirst ? [Status::Wanted, 'Billy Collins'] : [Status::OnShelf, 'Mary Oliver'];
+    $add->execute(Title::fromString('Poems'), [Author::fromString($first[1])], $first[0]);
+    $add->execute(Title::fromString('Poems'), [Author::fromString($second[1])], $second[0]);
+
+    // No authors given, so both match. Moving one of them would be a guess.
+    expect(fn () => $add->execute(Title::fromString('Poems'), [], Status::OnShelf))->toThrow(BookAlreadyInCatalog::class);
+
+    $wanted = array_filter($repo->all(), fn ($book) => $book->isWanted());
+    expect($wanted)->toHaveCount(1);
+})->with(['shelf book stored first' => [true], 'wanted book stored first' => [false]]);

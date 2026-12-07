@@ -193,6 +193,17 @@ it('moves a wanted book to the shelf when it is bought, and says extras were not
     expect(BookRecord::query()->count())->toBe(1);
 });
 
+it('names an ISBN and authors it did not apply when a wanted book is bought', function () {
+    $id = shelve('Deep Work', status: Status::Wanted);
+
+    mcp()->tool(AddBookTool::class, ['title' => 'Deep Work', 'status' => 'shelf', 'isbn' => '9780307886231', 'authors' => ['Cal Newport']])
+        ->assertOk()
+        ->assertSee('moved to the shelf')
+        ->assertSee('isbn, authors')
+        ->assertStructuredContentPath('data.id', $id)
+        ->assertStructuredContentPath('data.attributes.isbn', null);
+});
+
 it('updates a book, replaces its categories, and clears an ISBN and a summary', function () {
     categoryNamed('A');
     categoryNamed('B');

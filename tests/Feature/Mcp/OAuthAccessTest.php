@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Carbon\CarbonInterval;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
@@ -90,4 +92,43 @@ it('sets the security headers on the MCP refusal and keeps it JSON', function ()
 
     expect($response->headers->get('X-Content-Type-Options'))->toBe('nosniff')
         ->and($response->headers->get('Content-Type'))->toContain('application/json');
+});
+
+/** @param  list<string>  $redirects */
+function registerClient(array $redirects): TestResponse
+{
+    return test()->postJson('/oauth/register', ['client_name' => 'Some client', 'redirect_uris' => $redirects]);
+}
+
+it('lets a client register only with a callback of a known client', function (string $redirect, bool $allowed) {
+    $response = registerClient([$redirect]);
+
+    $allowed ? $response->assertSuccessful() : $response->assertStatus(400);
+})->with([
+    'the Claude app' => ['https://claude.ai/api/mcp/auth_callback', true],
+    'the Claude app on claude.com' => ['https://claude.com/api/mcp/auth_callback', true],
+    'a local client (Claude Code, OpenClaw)' => ['http://localhost:33418/callback', true],
+    'a loopback address' => ['http://127.0.0.1:8976/oauth/callback', true],
+    'any other site' => ['https://evil.example/cb', false],
+    'a look-alike host' => ['https://claude.ai.evil.example/cb', false],
+]);
+
+it('refuses a token that lacks the MCP scope', function () {
+    Passport::actingAs(User::factory()->create(), ['other']);
+
+    $this->postJson('/mcp', initializeRequest())->assertForbidden();
+});
+
+it('issues access tokens for an hour and refresh tokens for 30 days', function () {
+    expect(CarbonInterval::instance(Passport::tokensExpireIn())->totalHours)->toEqual(1)
+        ->and(CarbonInterval::instance(Passport::refreshTokensExpireIn())->totalDays)->toEqual(30);
+});
+
+it('limits client registration to five an hour from one address', function () {
+    foreach (range(1, 5) as $attempt) {
+        registerClient(['http://localhost:1/callback'])->assertSuccessful();
+    }
+
+    registerClient(['http://localhost:1/callback'])->assertTooManyRequests();
+    $this->getJson('/.well-known/oauth-authorization-server')->assertOk();
 });

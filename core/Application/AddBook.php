@@ -53,9 +53,16 @@ final class AddBook
             }
         }
 
-        $sameTitle = $this->bookWithSameTitle($title, $authors);
-        if ($sameTitle !== null) {
-            return $this->moveIfBought($sameTitle, $status) ?? throw BookAlreadyInCatalog::sameTitle($sameTitle);
+        $sameTitle = $this->booksWithSameTitle($title, $authors);
+        if (count($sameTitle) === 1) {
+            return $this->moveIfBought($sameTitle[0], $status) ?? throw BookAlreadyInCatalog::sameTitle($sameTitle[0]);
+        }
+        if ($sameTitle !== []) {
+            // Several books match (for example, no authors were given). Moving one
+            // would be a guess, so refuse, naming an owned one if there is one.
+            $owned = array_values(array_filter($sameTitle, static fn (Book $book): bool => $book->isOnShelf()));
+
+            throw BookAlreadyInCatalog::sameTitle($owned[0] ?? $sameTitle[0]);
         }
 
         $book = Book::add($this->ids->nextBookId(), $title, $this->clock->now(), $status);
@@ -86,21 +93,23 @@ final class AddBook
      * book when an author is shared or either side lists none.
      *
      * @param  list<Author>  $authors
+     * @return list<Book>
      */
-    private function bookWithSameTitle(Title $title, array $authors): ?Book
+    private function booksWithSameTitle(Title $title, array $authors): array
     {
         $wanted = self::comparable($title);
+        $matches = [];
 
         foreach ($this->books->all() as $book) {
             if (self::comparable($book->title()) !== $wanted) {
                 continue;
             }
             if ($authors === [] || $book->authors() === [] || self::sharesAnAuthor($book->authors(), $authors)) {
-                return $book;
+                $matches[] = $book;
             }
         }
 
-        return null;
+        return $matches;
     }
 
     /**
