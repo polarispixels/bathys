@@ -1,0 +1,164 @@
+<?php
+
+declare(strict_types=1);
+
+use Bathys\Application\EnrichBook;
+use Bathys\Domain\Book\Book;
+use Bathys\Domain\Book\BookId;
+use Bathys\Domain\Book\CoverUrl;
+use Bathys\Domain\Book\Isbn;
+use Bathys\Domain\Book\Summary;
+use Bathys\Domain\Book\Title;
+use Bathys\Domain\Category\Category;
+use Bathys\Domain\Category\CategoryId;
+use Bathys\Domain\Category\CategoryName;
+use Bathys\Ports\BookDescription;
+use Bathys\Ports\BookRepository;
+use Bathys\Ports\FoundCover;
+use Tests\Doubles\FakeBookDescriber;
+use Tests\Doubles\FakeCoverLibrary;
+use Tests\Doubles\InMemoryBookRepository;
+use Tests\Doubles\InMemoryCategoryRepository;
+
+const ENRICH_ID = '00000000-0000-7000-8000-000000000001';
+
+/** @param list<string> $categoryNames */
+function enrichSetup(Book $book, ?FoundCover $cover, ?BookDescription $description, array $categoryNames = ['Business', 'Leadership', 'History']): array
+{
+    $books = new InMemoryBookRepository;
+    $books->save($book);
+    $categories = new InMemoryCategoryRepository;
+    foreach ($categoryNames as $i => $name) {
+        $categories->save(new Category(CategoryId::fromString(sprintf('00000000-0000-7000-8000-0000000001%02d', $i)), CategoryName::fromString($name)));
+    }
+    $covers = new FakeCoverLibrary($cover);
+    $describer = new FakeBookDescriber($description);
+
+    return [new EnrichBook($books, $categories, $covers, $describer), $books, $categories, $covers, $describer];
+}
+
+function bareBook(): Book
+{
+    return Book::add(BookId::fromString(ENRICH_ID), Title::fromString('Good to Great'), new DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+}
+
+function foundCover(): FoundCover
+{
+    return new FoundCover(CoverUrl::fromString('https://example.com/c.jpg'), Isbn::fromString('9780306406157'));
+}
+
+it('fills an empty cover, ISBN, summary, and categories', function () {
+    [$enrich, $books] = enrichSetup(
+        bareBook(),
+        foundCover(),
+        new BookDescription(Summary::fromString('A study of companies.'), ['business', ' LEADERSHIP ']),
+    );
+
+    $enrich->execute(BookId::fromString(ENRICH_ID));
+
+    $book = $books->find(BookId::fromString(ENRICH_ID));
+    expect($book->coverUrl()->toString())->toBe('https://example.com/c.jpg')
+        ->and($book->isbn()->toString())->toBe('9780306406157')
+        ->and($book->summary()->toString())->toBe('A study of companies.')
+        ->and($book->categoryIds())->toHaveCount(2);
+});
+
+it('does not overwrite a cover, ISBN, summary, or categories already set', function () {
+    $book = bareBook();
+    $book->changeCover(CoverUrl::fromString('https://example.com/mine.jpg'));
+    $book->assignIsbn(Isbn::fromString('9780306406157'));
+    $book->summarize(Summary::fromString('Mine.'));
+    $book->categorize(CategoryId::fromString('00000000-0000-7000-8000-000000000199'));
+    [$enrich, $books, , $covers, $describer] = enrichSetup(
+        $book,
+        new FoundCover(CoverUrl::fromString('https://example.com/other.jpg'), Isbn::fromString('9780306406157')),
+        new BookDescription(Summary::fromString('Other.'), ['Business']),
+    );
+
+    $enrich->execute($book->id());
+
+    $saved = $books->find($book->id());
+    expect($saved->coverUrl()->toString())->toBe('https://example.com/mine.jpg')
+        ->and($saved->summary()->toString())->toBe('Mine.')
+        ->and($saved->categoryIds())->toHaveCount(1)
+        ->and($covers->calls)->toBe(0)
+        ->and($describer->calls)->toBe(0);
+});
+
+it('ignores unknown category names, drops repeats, and keeps at most two', function () {
+    [$enrich, $books, $categories, , $describer] = enrichSetup(
+        bareBook(),
+        null,
+        new BookDescription(null, ['Nonsense', 'business', 'Business', 'History', 'Leadership']),
+    );
+
+    $enrich->execute(BookId::fromString(ENRICH_ID));
+
+    $book = $books->find(BookId::fromString(ENRICH_ID));
+    expect($book->categoryIds())->toHaveCount(2)
+        ->and($categories->all())->toHaveCount(3)
+        ->and($describer->offeredNames)->toContain('Business', 'Leadership', 'History');
+});
+
+it('skips an ISBN another book already holds, but still fills the cover', function () {
+    $other = Book::add(BookId::fromString('00000000-0000-7000-8000-000000000002'), Title::fromString('Other'), new DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+    $other->assignIsbn(Isbn::fromString('9780306406157'));
+    [$enrich, $books] = enrichSetup(bareBook(), foundCover(), null);
+    $books->save($other);
+
+    $enrich->execute(BookId::fromString(ENRICH_ID));
+
+    $book = $books->find(BookId::fromString(ENRICH_ID));
+    expect($book->isbn())->toBeNull()
+        ->and($book->coverUrl()->toString())->toBe('https://example.com/c.jpg');
+});
+
+it('does not save when the ports find nothing', function () {
+    $books = new class implements BookRepository
+    {
+        public int $saves = 0;
+
+        private InMemoryBookRepository $inner;
+
+        public function __construct()
+        {
+            $this->inner = new InMemoryBookRepository;
+        }
+
+        public function save(Book $book): void
+        {
+            $this->saves++;
+            $this->inner->save($book);
+        }
+
+        public function find(BookId $id): ?Book
+        {
+            return $this->inner->find($id);
+        }
+
+        public function remove(BookId $id): void
+        {
+            $this->inner->remove($id);
+        }
+
+        public function all(): array
+        {
+            return $this->inner->all();
+        }
+    };
+    $books->save(bareBook());
+    $books->saves = 0;
+    $enrich = new EnrichBook($books, new InMemoryCategoryRepository, new FakeCoverLibrary(null), new FakeBookDescriber(null));
+
+    $enrich->execute(BookId::fromString(ENRICH_ID));
+
+    expect($books->saves)->toBe(0);
+});
+
+it('does nothing for a book that does not exist', function () {
+    [$enrich, $books, , $covers, $describer] = enrichSetup(bareBook(), foundCover(), null);
+
+    $enrich->execute(BookId::fromString('00000000-0000-7000-8000-000000000042'));
+
+    expect($covers->calls)->toBe(0)->and($describer->calls)->toBe(0);
+});

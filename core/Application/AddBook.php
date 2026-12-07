@@ -13,6 +13,7 @@ use Bathys\Domain\Book\Title;
 use Bathys\Domain\Text;
 use Bathys\Ports\BookRepository;
 use Bathys\Ports\Clock;
+use Bathys\Ports\EnrichmentRequests;
 use Bathys\Ports\IdGenerator;
 
 /**
@@ -31,6 +32,7 @@ final class AddBook
         private BookRepository $books,
         private IdGenerator $ids,
         private Clock $clock,
+        private EnrichmentRequests $enrichment,
     ) {}
 
     /**
@@ -71,6 +73,7 @@ final class AddBook
         $book->changeCover($coverUrl);
 
         $this->books->save($book);
+        $this->enrichment->request($book->id());
 
         return BookAdded::created($book);
     }

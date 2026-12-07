@@ -13,14 +13,16 @@ use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryId;
 use Tests\Doubles\FixedClock;
 use Tests\Doubles\InMemoryBookRepository;
+use Tests\Doubles\RecordingEnrichmentRequests;
 use Tests\Doubles\SequentialIdGenerator;
 
-function addBookUseCase(InMemoryBookRepository $repo): AddBook
+function addBookUseCase(InMemoryBookRepository $repo, ?RecordingEnrichmentRequests $enrichment = null): AddBook
 {
     return new AddBook(
         $repo,
         new SequentialIdGenerator,
         new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')),
+        $enrichment ?? new RecordingEnrichmentRequests,
     );
 }
 
@@ -236,3 +238,34 @@ it('refuses rather than guess when the title matches a shelf book and a wanted o
     $wanted = array_filter($repo->all(), fn ($book) => $book->isWanted());
     expect($wanted)->toHaveCount(1);
 })->with(['shelf book stored first' => [true], 'wanted book stored first' => [false]]);
+
+it('asks for enrichment of a newly added book', function () {
+    $enrichment = new RecordingEnrichmentRequests;
+
+    $book = addBookUseCase(new InMemoryBookRepository, $enrichment)->execute(Title::fromString('Dune'))->book();
+
+    expect($enrichment->requested)->toBe([$book->id()->toString()]);
+});
+
+it('does not ask for enrichment when a wanted book moves to the shelf', function () {
+    $repo = new InMemoryBookRepository;
+    $enrichment = new RecordingEnrichmentRequests;
+    $add = addBookUseCase($repo, $enrichment);
+    $add->execute(Title::fromString('Dune'), [], Status::Wanted);
+    $enrichment->requested = [];
+
+    $add->execute(Title::fromString('Dune'));
+
+    expect($enrichment->requested)->toBe([]);
+});
+
+it('does not ask for enrichment when the add is refused', function () {
+    $repo = new InMemoryBookRepository;
+    $enrichment = new RecordingEnrichmentRequests;
+    $add = addBookUseCase($repo, $enrichment);
+    $add->execute(Title::fromString('Dune'));
+    $enrichment->requested = [];
+
+    expect(fn () => $add->execute(Title::fromString('Dune')))->toThrow(BookAlreadyInCatalog::class)
+        ->and($enrichment->requested)->toBe([]);
+});

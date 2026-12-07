@@ -11,11 +11,12 @@ use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Title;
 use Tests\Doubles\FixedClock;
 use Tests\Doubles\InMemoryBookRepository;
+use Tests\Doubles\RecordingEnrichmentRequests;
 use Tests\Doubles\SequentialIdGenerator;
 
 function setDepthAdd(InMemoryBookRepository $repo, Status $status): BookId
 {
-    $add = new AddBook($repo, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')));
+    $add = new AddBook($repo, new SequentialIdGenerator, new FixedClock(new DateTimeImmutable('2026-11-07T15:04:05+00:00')), new RecordingEnrichmentRequests);
 
     return $add->execute(Title::fromString('Dune'), [], $status)->book()->id();
 }
