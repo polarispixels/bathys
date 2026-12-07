@@ -51,7 +51,7 @@ final class EnrichBook
             return false;
         }
 
-        $found = $this->covers->coverFor($book->title(), $book->authors(), $book->isbn());
+        $found = $this->covers->coverFor($book->id(), $book->title(), $book->authors(), $book->isbn());
         if ($found === null) {
             return false;
         }

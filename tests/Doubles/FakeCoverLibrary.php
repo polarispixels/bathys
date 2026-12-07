@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Doubles;
 
+use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Title;
 use Bathys\Ports\CoverLibrary;
@@ -16,7 +17,7 @@ final class FakeCoverLibrary implements CoverLibrary
 
     public function __construct(private ?FoundCover $answer = null) {}
 
-    public function coverFor(Title $title, array $authors, ?Isbn $isbn): ?FoundCover
+    public function coverFor(BookId $id, Title $title, array $authors, ?Isbn $isbn): ?FoundCover
     {
         $this->calls++;
 
