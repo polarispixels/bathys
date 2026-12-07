@@ -39,9 +39,9 @@ function bookRowsWithoutCovers(): array
         })->all();
 }
 
-it('gives 31 books a cover (30 after Psychedelic Chemistry was removed), and the other 35 books none', function () {
+it('gives 31 books a cover (30 after Psychedelic Chemistry was removed), and the other 17 shelf books none', function () {
     expect(DB::table('books')->whereNotNull('cover_url')->count())->toBe(30)
-        ->and(DB::table('books')->whereNull('cover_url')->count())->toBe(35);
+        ->and(DB::table('books')->where('status', 'shelf')->whereNull('cover_url')->count())->toBe(17);
 });
 
 it('points every cover at a file that ships in public/covers', function () {

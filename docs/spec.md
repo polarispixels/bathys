@@ -3,7 +3,7 @@
 **Document Type:** Project Spec
 **Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
 **Version:** 0.12
-**Last Updated:** December 5, 2026
+**Last Updated:** December 6, 2026
 **Owner:** Ryan Grissinger
 **Related:** [Architecture Decision Records](adr/README.md)
 
