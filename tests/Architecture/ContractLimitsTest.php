@@ -8,6 +8,7 @@ use App\Http\Api\ReadsNewBook;
 use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
+use Bathys\Domain\Book\ReadingNotes;
 use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
@@ -27,6 +28,7 @@ it('states the same limits in the contract as in the domain', function () {
         ->and($schemas['CategoryAttributes']['properties']['name']['maxLength'])->toBe(CategoryName::MAX_LENGTH)
         ->and($schemas['CoverUrl']['maxLength'])->toBe(CoverUrl::MAX_LENGTH)
         ->and($schemas['Summary']['maxLength'])->toBe(Summary::MAX_LENGTH)
+        ->and($schemas['ReadingNotes']['maxLength'])->toBe(ReadingNotes::MAX_LENGTH)
         ->and($schemas['DepthValue']['enum'])->toBe(array_map(fn (Depth $depth): int => $depth->value, Depth::cases()))
         ->and($schemas['BookStatus']['enum'])->toBe(array_map(fn (Status $status): string => $status->value, Status::cases()));
 });

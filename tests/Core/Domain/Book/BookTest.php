@@ -8,6 +8,7 @@ use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Book\Isbn;
+use Bathys\Domain\Book\ReadingNotes;
 use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
@@ -234,4 +235,16 @@ it('starts with no summary, takes one, and gives it up', function () {
 
     $book->summarize(null);
     expect($book->summary())->toBeNull();
+});
+
+it('starts with no reading notes, takes some, and gives them up', function () {
+    $book = plainBook();
+    expect($book->readingNotes())->toBeNull();
+
+    $notes = ReadingNotes::fromString("## Unity\n\nA novel about a desert planet.");
+    $book->writeNotes($notes);
+    expect($book->readingNotes()->equals($notes))->toBeTrue();
+
+    $book->writeNotes(null);
+    expect($book->readingNotes())->toBeNull();
 });

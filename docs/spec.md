@@ -2,7 +2,7 @@
 
 **Document Type:** Project Spec
 **Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
-**Version:** 0.15
+**Version:** 0.16
 **Last Updated:** December 7, 2026
 **Owner:** Ryan Grissinger
 **Related:** [Architecture Decision Records](adr/README.md)
@@ -83,6 +83,7 @@ Bathys has a second purpose: it is a **teaching codebase**. The repository is me
 | Status | Yes | **On the shelf** or **Wanted**. Defaults to on the shelf. |
 | Categories | No | Zero or more, from Ryan's editable list |
 | Summary | No | Two or three plain sentences on what the book is about (decision 28) |
+| Reading notes | No | A long-form study guide in Markdown, up to 50,000 characters, shaped by Adler's questions (decision 32) |
 | Depth | Yes | Level 0 to 5 (below). Defaults to 0. |
 
 **Categories** are an editable list, never hardcoded. Ryan can add, rename, and remove them. Removing a category takes it off its books; it never removes the books.
@@ -164,7 +165,7 @@ The reasoning for each choice is recorded as an Architecture Decision Record in 
 
 A persistence sketch. The domain model is designed first, in plain PHP, and the tables follow from it, so names may change.
 
-- **books**: title, authors, ISBN, cover URL, status (`shelf` or `wanted`), depth (0 to 5), timestamps
+- **books**: title, authors, ISBN, cover URL, status (`shelf` or `wanted`), depth (0 to 5), summary, reading notes, timestamps
 - **categories**: name (used once, ignoring case; the use case enforces it)
 - **book_category**: the pivot between them
 
@@ -192,7 +193,7 @@ Not scheduled. Recorded so they aren't re-proposed as new. Each would need Ryan'
 - **Captures and verdicts:** end-of-session notes, and "go deeper / park it / let it go"
 - **Sections:** chapters tracked per book. Ryan never intended this (see the Decisions Log, row 16).
 - **A next-up picker** that suggests what to read next
-- **Facets beyond category:** genre, reading level, subject depth and breadth, ownership and format, source
+- **Facets beyond category:** genre, reading level, subject depth and breadth, ownership and format, source. A nine-facet proposal (domain, purpose, form, tradition, evidence, scale, tone, demand, era) is tried inside reading notes first (decision 32); it becomes structured data only once the vocabulary settles.
 - **Book relationships:** links such as "responds to", "builds on", "contradicts"
 - **Questions and syntopical work:** books attached to questions Ryan wants to understand, with suggested comparisons
 
@@ -205,7 +206,7 @@ Not scheduled. Recorded so they aren't re-proposed as new. Each would need Ryan'
 
 - **Review summaries** written by Claude through MCP
 - **Related-book discovery** that adds wishlist items with a noted source
-- **Purchase and borrow links** (Amazon, Half Price Books, Bookshop.org, a library or Libby lookup)
+- **Ebook and audiobook availability** as stored facts. For now the links in decision 33 let the store or library say whether an edition exists.
 
 **Ways in and integrations:**
 
@@ -254,6 +255,8 @@ Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the 
 | 29 | What belongs in the catalog? | **Books that serve a personal development and business library.** Ryan, December 6, 2026: a couple of books on the shelf "don't really serve that end" and "have no value in any conversation I might have with anybody else about this library." Such a book is removed, not hidden (decision 17 already removes a book that leaves the shelf); a hiding feature was considered and dropped. The first two removed: *Psychedelic Chemistry* and a family genealogy. The same day he sent the first wishlist, 20 titles gathered by an AI agent, of which 18 were not already owned. |
 | 30 | When is an added book already in the catalog? | **The same ISBN, or the same title with an author in common.** Extends decision 23 so that "add these if I don't own them" works by conversation, where books often have no ISBN. Titles and author names match ignoring case and spacing. One side with no authors counts as a match; two books with the same title and different authors are both kept. As with ISBNs, adding for the shelf a book that is wanted moves it to the shelf; any other repeat is refused and names the book already there. Proposed by Claude, approved by Ryan with the MCP design, December 6, 2026. |
 | 31 | How is the wishlist shown, and how are new books filled in? | **On the home page, beside the shelf, behind a Shelf and Wishlist switch, and public to read like the shelf.** Ryan, December 7, 2026. The two are one catalog seen by status, not separate lists. **Every new book is enriched as it is added,** by Bathys itself: cover and ISBN from Open Library, a summary and up to two of Ryan's existing categories from Claude. Results go straight onto the book, only into empty fields; when Bathys is not sure, the field stays empty. Enrichment never creates categories. Shipped in v0.19.0 ([ADR-0014](adr/0014-enrichment-through-ports-after-the-response.md)). |
+| 32 | Can a book carry deeper notes than a summary? | **Yes: reading notes, written with Claude and shown on the book's public page.** Ryan, December 7, 2026: "our own cliff notes for the book." The notes follow Adler's four questions: a classification, a unity statement, the author's problem, an outline of the major parts, key terms, key propositions with a few short quotes as evidence, the arguments, a critique on Adler's grounds (uninformed, misinformed, illogical, incomplete), applied takeaways, connections to other books in Bathys, and a separate section for Ryan's own notes. They are Markdown, written through the MCP server, never by enrichment. Books are enriched a few at a time, on request, not the whole catalog at once. The classification starts as a section of the notes; structured facets stay in [Later](#later). |
+| 33 | Where can Ryan get a book he finds in Bathys? | **Every book's page links to stores, libraries, and ebook and audio sources.** Ryan, December 7, 2026. The links are searches built from the book's ISBN (for print editions) or its title and first author (for used copies, ebooks, and audiobooks), so nothing is stored and nothing goes stale: Amazon, Barnes & Noble, Bookshop.org, Half Price Books, WorldCat, Libby and OverDrive, Kindle, Libro.fm, and Audible. Whether an ebook or audiobook exists is left to the source; storing it is in [Later](#later). Proposed by Claude, December 7, 2026. |
 
 ## Open Questions
 
@@ -268,6 +271,9 @@ The screens that change the catalog (add, edit, categories, summaries). Sign-in 
 ---
 
 ## Version History
+
+**v0.16 (December 7, 2026)**
+- Decisions 32 and 33: reading notes on a book, and where-to-get links on its page. Purchase and borrow links leave Later.
 
 **v0.15 (December 7, 2026)**
 - Decision 31 completed: every new book is enriched; decisions 27 and 28 amended.

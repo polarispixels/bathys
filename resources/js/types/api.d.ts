@@ -156,6 +156,7 @@ export interface components {
             status: components["schemas"]["BookStatus"];
             depth: components["schemas"]["DepthValue"];
             summary: components["schemas"]["Summary"];
+            readingNotes: components["schemas"]["ReadingNotes"];
             /**
              * Format: date-time
              * @description When the book entered the catalog, in UTC (RFC 3339). Never set by a client.
@@ -227,6 +228,8 @@ export interface components {
         CoverUrl: string | null;
         /** @description A few plain sentences about what the book is about, or null when it has none. Plain text with line breaks allowed. A client must show it as text, never as markup. Read only, since no request body carries it yet. */
         Summary: string | null;
+        /** @description Long-form study notes on the book in Markdown (CommonMark with GitHub tables), or null when it has none. A client that renders them must strip raw HTML and refuse unsafe links. Read only here; they are written through the MCP server. */
+        ReadingNotes: string | null;
         /**
          * @description On the shelf (owned) or wanted. A book added without a status goes on the shelf.
          * @enum {string}

@@ -14,6 +14,7 @@ use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Book\Isbn;
+use Bathys\Domain\Book\ReadingNotes;
 use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
@@ -225,4 +226,18 @@ it('sets, keeps, and clears the summary', function () {
 
     $change->execute($id, BookChanges::none()->withSummary(null));
     expect($books->find($id)->summary())->toBeNull();
+});
+
+it('sets, keeps, and clears the reading notes', function () {
+    [$books, , $add, , $change] = changeBookWorld();
+    $id = changeBookOriginal($add);
+
+    $change->execute($id, BookChanges::none()->withReadingNotes(ReadingNotes::fromString("## Unity\n\nHabits compound.")));
+    expect($books->find($id)->readingNotes()->toString())->toBe("## Unity\n\nHabits compound.");
+
+    $change->execute($id, BookChanges::none()->withSummary(Summary::fromString('Kept.')));
+    expect($books->find($id)->readingNotes()->toString())->toBe("## Unity\n\nHabits compound.");
+
+    $change->execute($id, BookChanges::none()->withReadingNotes(null));
+    expect($books->find($id)->readingNotes())->toBeNull();
 });

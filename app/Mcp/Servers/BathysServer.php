@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 use Laravel\Mcp\Server\Tool;
 
 #[Name('Bathys')]
-#[Version('0.19.0')]
+#[Version('0.20.0')]
 #[Instructions(<<<'TEXT'
 Bathys is Ryan's catalog for a personal development and business library.
 
@@ -25,6 +25,8 @@ Each book has a status: "shelf" means he owns it, "wanted" means it is on his wi
 Depth runs 0 to 5 and follows Mortimer Adler's reading levels: 0 not yet read, 1 inspected (skim), 2 inspected (superficial read), 3 analytical (partial), 4 analytical (complete), 5 syntopical.
 
 Adding a book that is already in the catalog is refused. The one exception: a wanted book added for the shelf moves to the shelf.
+
+Reading notes are a book's long-form study guide in Markdown, shown on its public page. Write them only when Ryan asks, and quote the book sparingly.
 TEXT)]
 class BathysServer extends Server
 {

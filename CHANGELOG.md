@@ -6,6 +6,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-07
+
+Reading notes, and where to get a book.
+
+### Added
+- **Reading notes.** A book can carry a long-form study guide in Markdown, shaped by Adler's How to Read a Book, shown below the book on its page. Claude writes them through the MCP server's `update-book` tool; they are never written by enrichment (spec decision 32).
+- **Where to get it.** Every book's page links to Amazon, Barnes & Noble, Bookshop.org, Half Price Books, WorldCat, Libby and OverDrive, Kindle, Libro.fm, and Audible. The links are searches built from the ISBN or the title and author, so nothing is stored (spec decision 33).
+
+### Security
+- Reading notes are rendered on the server with raw HTML stripped and unsafe links dropped.
+
 ## [0.19.0] - 2026-12-07
 
 Every new book fills itself in.

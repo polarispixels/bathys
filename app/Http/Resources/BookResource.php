@@ -22,7 +22,7 @@ final class BookResource extends JsonResource
      * @return array{
      *     type: string,
      *     id: string,
-     *     attributes: array{title: string, authors: list<string>, isbn: ?string, coverUrl: ?string, status: string, depth: int, summary: ?string, addedAt: string},
+     *     attributes: array{title: string, authors: list<string>, isbn: ?string, coverUrl: ?string, status: string, depth: int, summary: ?string, readingNotes: ?string, addedAt: string},
      *     relationships: array{categories: array{data: list<array{type: string, id: string}>}}
      * }
      */
@@ -41,6 +41,7 @@ final class BookResource extends JsonResource
                 'status' => $book->status()->value,
                 'depth' => $book->depth()->value,
                 'summary' => $book->summary()?->toString(),
+                'readingNotes' => $book->readingNotes()?->toString(),
                 'addedAt' => $book->addedAt()->format(DATE_RFC3339),
             ],
             'relationships' => [

@@ -44,6 +44,9 @@ final class ChangeBook
         if ($changes->changesSummary()) {
             $book->summarize($changes->summary());
         }
+        if ($changes->changesReadingNotes()) {
+            $book->writeNotes($changes->readingNotes());
+        }
         if ($changes->status() !== null) {
             $changes->status() === Status::OnShelf ? $book->moveToShelf() : $book->moveToWishlist();
         }

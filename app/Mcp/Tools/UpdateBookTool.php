@@ -11,6 +11,7 @@ use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Book\Isbn;
+use Bathys\Domain\Book\ReadingNotes;
 use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
@@ -22,7 +23,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
-#[Description('Change a book. Send only the fields to change; at least one is required. An empty or null isbn or summary clears it. "categories" replaces the whole set (an empty list clears it): to add one category, read the book with get-book first and send its current categories plus the new one. Books cannot be removed here.')]
+#[Description('Change a book. Send only the fields to change; at least one is required. An empty or null isbn, summary, or readingNotes clears it. "categories" replaces the whole set (an empty list clears it): to add one category, read the book with get-book first and send its current categories plus the new one. Books cannot be removed here.')]
 #[IsIdempotent]
 class UpdateBookTool extends Tool
 {
@@ -36,6 +37,7 @@ class UpdateBookTool extends Tool
             'authors' => $schema->array()->items($schema->string())->description('Replaces the authors.'),
             'isbn' => $schema->string()->nullable()->description('A new ISBN; empty or null clears it.'),
             'summary' => $schema->string()->nullable()->description('A new summary; empty or null clears it.'),
+            'readingNotes' => $schema->string()->nullable()->description('Long-form study notes in Markdown (up to 50,000 characters), shown on the book\'s public page; empty or null clears them. Replaces the whole text: read the book first to edit part of it.'),
             'status' => $schema->string()->enum(['shelf', 'wanted'])->description('Move the book to the shelf or the wishlist.'),
             'depth' => $schema->integer()->min(0)->max(5)->description('Reading depth 0 to 5.'),
             'categories' => $schema->array()->items($schema->string())->description('Existing category names; replaces the whole set, so include the ones to keep.'),
@@ -51,6 +53,7 @@ class UpdateBookTool extends Tool
             'authors.*' => ['string'],
             'isbn' => ['sometimes', 'nullable', 'string'],
             'summary' => ['sometimes', 'nullable', 'string'],
+            'readingNotes' => ['sometimes', 'nullable', 'string'],
             'status' => ['sometimes', 'in:shelf,wanted'],
             'depth' => ['sometimes', 'integer', 'between:0,5'],
             'categories' => ['sometimes', 'array', 'max:50'],
@@ -73,6 +76,9 @@ class UpdateBookTool extends Tool
             if (array_key_exists('summary', $input)) {
                 $changes = $changes->withSummary(trim($input['summary'] ?? '') === '' ? null : Summary::fromString($input['summary']));
             }
+            if (array_key_exists('readingNotes', $input)) {
+                $changes = $changes->withReadingNotes(trim($input['readingNotes'] ?? '') === '' ? null : ReadingNotes::fromString($input['readingNotes']));
+            }
             if (array_key_exists('status', $input)) {
                 $changes = $changes->withStatus(Status::from($input['status']));
             }
@@ -84,7 +90,7 @@ class UpdateBookTool extends Tool
             }
 
             if ($changes->isEmpty()) {
-                return Response::error('Nothing to change: send at least one of title, authors, isbn, summary, status, depth, or categories.');
+                return Response::error('Nothing to change: send at least one of title, authors, isbn, summary, readingNotes, status, depth, or categories.');
             }
 
             return Response::structured($catalog->document($changeBook->execute($id, $changes)));
