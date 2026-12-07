@@ -6,6 +6,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-07
+
+See the wishlist.
+
+### Added
+- **A Shelf and Wishlist switch** at the top of the home page, each with its count. The wishlist is public to read, like the shelf (Ryan's choice, December 7, 2026). `/?status=wanted` opens it directly, and the category filter works on either list.
+- A wanted book's page links back to the wishlist.
+
+### Changed
+- The category filter shows only the categories the current list uses.
+
 ## [0.17.0] - 2026-12-06
 
 Manage the catalog from Claude and OpenClaw.

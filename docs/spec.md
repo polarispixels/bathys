@@ -2,8 +2,8 @@
 
 **Document Type:** Project Spec
 **Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
-**Version:** 0.13
-**Last Updated:** December 6, 2026
+**Version:** 0.14
+**Last Updated:** December 7, 2026
 **Owner:** Ryan Grissinger
 **Related:** [Architecture Decision Records](adr/README.md)
 
@@ -253,6 +253,7 @@ Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the 
 | 28 | How do books get classified and described? | **A summary on each book, and a shelf that filters by category.** Ryan, December 6, 2026: "as I look at these books I'm hungry for some classification and some kind of summary." A summary says what the book is about, not why Ryan owns it. Claude drafted the first 14 categories and 41 summaries and Ryan approved them; where Claude could not verify a book, the summary is empty. The page says a summary was drafted by Claude. The shelf filters by category (chips), not grouped under headings. Ryan can still rename, add, and remove categories once the editing screens exist. |
 | 29 | What belongs in the catalog? | **Books that serve a personal development and business library.** Ryan, December 6, 2026: a couple of books on the shelf "don't really serve that end" and "have no value in any conversation I might have with anybody else about this library." Such a book is removed, not hidden (decision 17 already removes a book that leaves the shelf); a hiding feature was considered and dropped. The first two removed: *Psychedelic Chemistry* and a family genealogy. The same day he sent the first wishlist, 20 titles gathered by an AI agent, of which 18 were not already owned. |
 | 30 | When is an added book already in the catalog? | **The same ISBN, or the same title with an author in common.** Extends decision 23 so that "add these if I don't own them" works by conversation, where books often have no ISBN. Titles and author names match ignoring case and spacing. One side with no authors counts as a match; two books with the same title and different authors are both kept. As with ISBNs, adding for the shelf a book that is wanted moves it to the shelf; any other repeat is refused and names the book already there. Proposed by Claude, approved by Ryan with the MCP design, December 6, 2026. |
+| 31 | How is the wishlist shown? | **On the home page, beside the shelf, behind a Shelf and Wishlist switch, and public to read like the shelf.** Ryan, December 7, 2026. The two are one catalog seen by status, not separate lists. Every new book is to be enriched (cover, ISBN, summary, categories) as it is added, going straight onto the book; how is being designed. |
 
 ## Open Questions
 
@@ -262,11 +263,14 @@ None at the moment. New questions are added here as they come up.
 
 ## Next Step
 
-The screens that change the catalog (add, edit, categories, summaries) and the wishlist page. Sign-in is in place, and depth can be set from a book's page. See [`roadmap.md`](roadmap.md).
+The screens that change the catalog (add, edit, categories, summaries), and enrichment of every new book (decision 31). Sign-in is in place, and depth can be set from a book's page. See [`roadmap.md`](roadmap.md).
 
 ---
 
 ## Version History
+
+**v0.14 (December 7, 2026)**
+- Decision 31: the wishlist is a public switch on the home page; every new book is to be enriched.
 
 **v0.13 (December 6, 2026)**
 - Decision 30: a repeat add is caught by title and author as well as ISBN. Phase 2 (MCP) started ahead of the rest of step 1f, at Ryan's request.

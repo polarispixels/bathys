@@ -49,10 +49,16 @@ export default function Book({
             <main className="mx-auto min-h-screen max-w-2xl bg-background px-6 pt-8 pb-16 text-foreground">
                 <nav className="border-b border-border pb-4">
                     <Link
-                        href={home()}
+                        href={
+                            status === 'wanted'
+                                ? home({ query: { status: 'wanted' } })
+                                : home()
+                        }
                         className="font-serif text-lg underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                     >
-                        Back to the shelf
+                        {status === 'wanted'
+                            ? 'Back to the wishlist'
+                            : 'Back to the shelf'}
                     </Link>
                 </nav>
                 <article className="mt-8 sm:flex sm:items-start sm:gap-8">

@@ -101,6 +101,23 @@ it('leaves wanted books off the shelf page', function () {
         ->where('books.data.0.attributes.title', 'Walden'));
 });
 
+it('always passes the wishlist beside the shelf, in title order, in the contract shape', function () {
+    BookRecord::query()->delete();
+    app(AddBook::class)->execute(Title::fromString('Walden'));
+    app(AddBook::class)->execute(Title::fromString('Emma'), [], Status::Wanted);
+    app(AddBook::class)->execute(Title::fromString('Dune'), [], Status::Wanted);
+
+    $this->get('/')->assertOk()->assertInertia(function (Assert $page) {
+        $page->component('shelf')
+            ->has('books.data', 1)
+            ->has('wanted.data', 2)
+            ->where('wanted.data.0.attributes.title', 'Dune')
+            ->where('wanted.data.1.attributes.status', 'wanted');
+
+        Contract::assertMatchesSchema($page->toArray()['props']['wanted'], 'BookCollection');
+    });
+});
+
 it('keeps the version meta tag', function () {
     $this->get('/')->assertSee('<meta name="app-version"', false);
 });
