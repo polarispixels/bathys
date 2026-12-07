@@ -15,6 +15,7 @@ use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Status;
+use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryId;
 use Bathys\Domain\Category\CategoryName;
@@ -39,10 +40,10 @@ function changeBookWorld(): array
     ];
 }
 
-function changeBookOriginal(AddBook $add, ?Isbn $isbn = null): BookId
+function changeBookOriginal(AddBook $add, ?Isbn $isbn = null, string $title = 'Old'): BookId
 {
     return $add->execute(
-        Title::fromString('Old'),
+        Title::fromString($title),
         [Author::fromString('Old Author')],
         Status::OnShelf,
         $isbn,
@@ -151,7 +152,7 @@ it('accepts the ISBN the book already holds', function () {
 
 it('refuses an ISBN another book holds and saves nothing', function () {
     [$books, , $add, , $change] = changeBookWorld();
-    $other = changeBookOriginal($add, Isbn::fromString('9780306406157'));
+    $other = changeBookOriginal($add, Isbn::fromString('9780306406157'), 'Other');
     $id = changeBookOriginal($add);
 
     try {
@@ -209,4 +210,18 @@ it('moves a book to the wishlist and back through the status', function () {
 
     $change->execute($id, BookChanges::none()->withStatus(Status::OnShelf));
     expect($books->find($id)->isOnShelf())->toBeTrue();
+});
+
+it('sets, keeps, and clears the summary', function () {
+    [$books, , $add, , $change] = changeBookWorld();
+    $id = changeBookOriginal($add);
+
+    $change->execute($id, BookChanges::none()->withSummary(Summary::fromString('A book about habits.')));
+    expect($books->find($id)->summary()->toString())->toBe('A book about habits.');
+
+    $change->execute($id, BookChanges::none()->withTitle(Title::fromString('Kept')));
+    expect($books->find($id)->summary()->toString())->toBe('A book about habits.');
+
+    $change->execute($id, BookChanges::none()->withSummary(null));
+    expect($books->find($id)->summary())->toBeNull();
 });

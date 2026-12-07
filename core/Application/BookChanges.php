@@ -9,15 +9,16 @@ use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Status;
+use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryId;
 
 /**
  * A partial change to a book: only the parts that were set are applied.
  *
- * "Not sent" and "sent as null" must differ for the ISBN and the cover:
+ * "Not sent" and "sent as null" must differ for the ISBN, the cover, and the summary:
  * leaving the ISBN out keeps it, sending null clears it. A nullable property
- * cannot say both, so each of those two parts has a flag that is true once
+ * cannot say both, so each of those three parts has a flag that is true once
  * its `with` method has been called, whatever value it was given. The other
  * parts cannot be null, so a null property already means "not sent". An empty
  * category list is a real value (empty the categories), so categories use
@@ -40,6 +41,10 @@ final class BookChanges
     private bool $coverUrlSent = false;
 
     private ?CoverUrl $coverUrl = null;
+
+    private bool $summarySent = false;
+
+    private ?Summary $summary = null;
 
     private ?Status $status = null;
 
@@ -92,6 +97,16 @@ final class BookChanges
         return $copy;
     }
 
+    /** Null clears the summary; not calling this keeps it. */
+    public function withSummary(?Summary $summary): self
+    {
+        $copy = clone $this;
+        $copy->summarySent = true;
+        $copy->summary = $summary;
+
+        return $copy;
+    }
+
     public function withStatus(Status $status): self
     {
         $copy = clone $this;
@@ -127,6 +142,7 @@ final class BookChanges
             && $this->authors === null
             && ! $this->isbnSent
             && ! $this->coverUrlSent
+            && ! $this->summarySent
             && $this->status === null
             && $this->depth === null
             && $this->categoryIds === null;
@@ -161,6 +177,16 @@ final class BookChanges
     public function coverUrl(): ?CoverUrl
     {
         return $this->coverUrl;
+    }
+
+    public function changesSummary(): bool
+    {
+        return $this->summarySent;
+    }
+
+    public function summary(): ?Summary
+    {
+        return $this->summary;
     }
 
     public function status(): ?Status

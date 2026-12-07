@@ -32,3 +32,12 @@ it('tells an ISBN sent as null from one not sent', function () {
         ->and($cleared->changesIsbn())->toBeTrue()
         ->and($cleared->isbn())->toBeNull();
 });
+
+it('tells a summary sent as null from one not sent', function () {
+    $cleared = BookChanges::none()->withSummary(null);
+
+    expect(BookChanges::none()->changesSummary())->toBeFalse()
+        ->and($cleared->changesSummary())->toBeTrue()
+        ->and($cleared->summary())->toBeNull()
+        ->and($cleared->isEmpty())->toBeFalse();
+});
