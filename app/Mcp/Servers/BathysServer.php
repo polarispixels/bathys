@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Tools\AddBookTool;
+use App\Mcp\Tools\GetBookTool;
+use App\Mcp\Tools\ListCategoriesTool;
+use App\Mcp\Tools\SearchBooksTool;
+use App\Mcp\Tools\UpdateBookTool;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
@@ -24,5 +29,11 @@ TEXT)]
 class BathysServer extends Server
 {
     /** @var array<int, class-string<Tool>> */
-    protected array $tools = [];
+    protected array $tools = [
+        SearchBooksTool::class,
+        GetBookTool::class,
+        ListCategoriesTool::class,
+        AddBookTool::class,
+        UpdateBookTool::class,
+    ];
 }

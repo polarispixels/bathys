@@ -29,6 +29,9 @@ arch('only the persistence adapter, factories, and seeders use the record models
     // BookRecord itself may name CategoryRecord: it owns the categories() relationship.
     ->toOnlyBeUsedIn(['App\Adapters\Persistence', 'App\Models\BookRecord', 'Database\Factories', 'Database\Seeders']);
 
-arch('the HTTP layer (controllers, readers, resources, middleware) calls use cases, never repositories, adapters, or records')
-    ->expect('App\Http')
-    ->not->toUse(['App\Models\BookRecord', 'App\Models\CategoryRecord', 'Bathys\Ports', 'App\Adapters']);
+// One rule per layer: Pest's arch() with an array of namespaces did not fail on a planted violation.
+foreach (['App\Http' => 'the HTTP layer (controllers, readers, resources, middleware)', 'App\Mcp' => 'the MCP layer (tools and their helpers)'] as $namespace => $layer) {
+    arch($layer.' calls use cases, never repositories, adapters, or records')
+        ->expect($namespace)
+        ->not->toUse(['App\Models\BookRecord', 'App\Models\CategoryRecord', 'Bathys\Ports', 'App\Adapters']);
+}
