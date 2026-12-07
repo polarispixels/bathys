@@ -227,6 +227,21 @@ it('updates a book, replaces its categories, and clears an ISBN and a summary', 
         ->assertStructuredContentCount(0, 'included');
 });
 
+it('writes, keeps, and clears reading notes', function () {
+    $id = shelve('Cosmos');
+    $notes = "## Unity\n\nThe universe, told as a story.";
+
+    mcp()->tool(UpdateBookTool::class, ['id' => $id, 'readingNotes' => $notes])
+        ->assertOk()
+        ->assertStructuredContentPath('data.attributes.readingNotes', $notes);
+
+    mcp()->tool(UpdateBookTool::class, ['id' => $id, 'depth' => 1])
+        ->assertStructuredContentPath('data.attributes.readingNotes', $notes);
+
+    mcp()->tool(UpdateBookTool::class, ['id' => $id, 'readingNotes' => ''])
+        ->assertStructuredContentPath('data.attributes.readingNotes', null);
+});
+
 it('refuses an update with nothing to change', function () {
     $id = shelve('Cosmos');
 

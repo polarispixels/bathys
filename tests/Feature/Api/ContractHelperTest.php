@@ -39,6 +39,7 @@ function contractHelperBook(): array
             'status' => 'shelf',
             'depth' => 2,
             'summary' => null,
+            'readingNotes' => null,
             'addedAt' => '2026-12-05T10:00:00+00:00',
         ],
         'relationships' => ['categories' => ['data' => []]],

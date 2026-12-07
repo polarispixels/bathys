@@ -458,6 +458,7 @@ components:
                     status,
                     depth,
                     summary,
+                    readingNotes,
                     addedAt,
                 ]
             properties:
@@ -475,6 +476,8 @@ components:
                     $ref: '#/components/schemas/DepthValue'
                 summary:
                     $ref: '#/components/schemas/Summary'
+                readingNotes:
+                    $ref: '#/components/schemas/ReadingNotes'
                 addedAt:
                     type: string
                     format: date-time
@@ -617,6 +620,12 @@ components:
                 A few plain sentences about what the book is about, or null when it has none. Plain text with line breaks allowed. A client must show it as text, never as markup. Read only, since no request body carries it yet.
             type: [string, 'null']
             maxLength: 2000
+
+        ReadingNotes:
+            description: >-
+                Long-form study notes on the book in Markdown (CommonMark with GitHub tables), or null when it has none. A client that renders them must strip raw HTML and refuse unsafe links. Read only here; they are written through the MCP server.
+            type: [string, 'null']
+            maxLength: 50000
 
         BookStatus:
             type: string

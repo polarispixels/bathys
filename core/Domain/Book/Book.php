@@ -37,6 +37,7 @@ final class Book
         array $categoryIds = [],
         private Depth $depth = Depth::NotYetRead,
         private ?Summary $summary = null,
+        private ?ReadingNotes $readingNotes = null,
     ) {
         $this->authors = self::withoutRepeatedAuthors($authors);
         $this->categoryIds = self::withoutRepeatedCategories($categoryIds);
@@ -78,6 +79,12 @@ final class Book
     public function summarize(?Summary $summary): void
     {
         $this->summary = $summary;
+    }
+
+    /** Sets the reading notes, or clears them with null. A book may have none. */
+    public function writeNotes(?ReadingNotes $readingNotes): void
+    {
+        $this->readingNotes = $readingNotes;
     }
 
     /** Moves the book to the shelf; everything else about it is untouched. Already there is fine. */
@@ -185,6 +192,11 @@ final class Book
     public function summary(): ?Summary
     {
         return $this->summary;
+    }
+
+    public function readingNotes(): ?ReadingNotes
+    {
+        return $this->readingNotes;
     }
 
     public function isOnShelf(): bool

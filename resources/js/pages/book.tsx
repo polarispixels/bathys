@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import BookCover from '@/components/book-cover';
 import DepthPicker from '@/components/depth-picker';
 import SiteFooter from '@/components/site-footer';
+import { whereToGet } from '@/lib/where-to-get';
 import { home } from '@/routes';
 import type { components } from '@/types/api';
 
@@ -10,6 +11,8 @@ type Props = {
     categories: components['schemas']['CategoryCollection'];
     depthLevel: { data: components['schemas']['DepthLevelResource'] };
     depthLevels: components['schemas']['DepthLevelCollection'];
+    // The contract's readingNotes, already turned into safe HTML by the server.
+    readingNotesHtml: string | null;
 };
 
 // The reader's own time zone, so "added" is the day it was for them. Pages
@@ -21,6 +24,7 @@ export default function Book({
     categories,
     depthLevel,
     depthLevels,
+    readingNotesHtml,
 }: Props) {
     const { auth } = usePage().props;
     const { title, authors, isbn, coverUrl, status, summary, addedAt } =
@@ -127,8 +131,66 @@ export default function Book({
                                 </div>
                             ))}
                         </dl>
+                        <section
+                            aria-labelledby="where-to-get"
+                            className="mt-8 border-t border-border pt-4"
+                        >
+                            <h2
+                                id="where-to-get"
+                                className="font-serif text-xl font-medium"
+                            >
+                                Where to get it
+                            </h2>
+                            {whereToGet({ title, authors, isbn }).map(
+                                (group) => (
+                                    <div key={group.heading} className="mt-3">
+                                        <h3 className="text-xs text-muted-foreground">
+                                            {group.heading}
+                                        </h3>
+                                        <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                                            {group.links.map((link) => (
+                                                <li key={link.label}>
+                                                    <a
+                                                        href={link.href}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="underline underline-offset-4 hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                                    >
+                                                        {link.label}
+                                                    </a>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ),
+                            )}
+                        </section>
                     </div>
                 </article>
+                {readingNotesHtml && (
+                    <section
+                        aria-labelledby="reading-notes"
+                        className="mt-12 border-t border-border pt-8"
+                    >
+                        <h2
+                            id="reading-notes"
+                            className="font-serif text-3xl font-medium tracking-tight"
+                        >
+                            Reading notes
+                        </h2>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                            Drafted with Claude, following Adler's How to Read a
+                            Book.
+                        </p>
+                        {/* Safe to inject: the server strips raw HTML and unsafe links before it gets here. */}
+                        <div
+                            className="prose mt-6 max-w-none font-serif prose-headings:font-medium prose-table:text-sm"
+                            dangerouslySetInnerHTML={{
+                                __html: readingNotesHtml,
+                            }}
+                        />
+                    </section>
+                )}
             </main>
             <SiteFooter />
         </>

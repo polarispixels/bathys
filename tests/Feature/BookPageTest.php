@@ -93,6 +93,8 @@ it('renders a book that has only a title', function () {
         ->where('book.data.attributes.authors', [])
         ->where('book.data.attributes.depth', 0)
         ->where('book.data.attributes.summary', null)
+        ->where('book.data.attributes.readingNotes', null)
+        ->where('readingNotesHtml', null)
         ->where('depthLevel.data.attributes.value', 0)
         ->has('categories.data', 0));
 });
@@ -106,6 +108,26 @@ it('passes the summary as plain text, markup and all, in the contract shape', fu
         $page->where('book.data.attributes.summary', $text);
 
         Contract::assertMatchesSchema($page->toArray()['props']['book'], 'BookDocument');
+    });
+});
+
+it('passes the reading notes as Markdown and as safe HTML', function () {
+    $book = app(AddBook::class)->execute(Title::fromString('Walden'))->book();
+    $markdown = "## Unity\n\nA year at the **pond**.\n\n| Term | Meaning |\n| --- | --- |\n| Pond | Walden |\n\n<script>alert(1)</script>\n\n[bad](javascript:alert(1)) [good](https://example.com)";
+    DB::table('books')->where('id', $book->id()->toString())->update(['reading_notes' => $markdown]);
+
+    $this->get('/books/'.$book->id()->toString())->assertOk()->assertInertia(function (Assert $page) use ($markdown) {
+        $page->where('book.data.attributes.readingNotes', $markdown);
+        Contract::assertMatchesSchema($page->toArray()['props']['book'], 'BookDocument');
+
+        $html = $page->toArray()['props']['readingNotesHtml'];
+        expect($html)->toContain('<h2>Unity</h2>')
+            ->toContain('<strong>pond</strong>')
+            ->toContain('<table>')
+            ->toContain('href="https://example.com"')
+            ->toContain('target="_blank"')
+            ->not->toContain('<script')
+            ->not->toContain('javascript:');
     });
 });
 

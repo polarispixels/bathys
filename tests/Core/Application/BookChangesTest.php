@@ -41,3 +41,12 @@ it('tells a summary sent as null from one not sent', function () {
         ->and($cleared->summary())->toBeNull()
         ->and($cleared->isEmpty())->toBeFalse();
 });
+
+it('tells reading notes sent as null from notes not sent', function () {
+    $cleared = BookChanges::none()->withReadingNotes(null);
+
+    expect(BookChanges::none()->changesReadingNotes())->toBeFalse()
+        ->and($cleared->changesReadingNotes())->toBeTrue()
+        ->and($cleared->readingNotes())->toBeNull()
+        ->and($cleared->isEmpty())->toBeFalse();
+});

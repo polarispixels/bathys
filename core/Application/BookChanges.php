@@ -8,6 +8,7 @@ use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
 use Bathys\Domain\Book\Isbn;
+use Bathys\Domain\Book\ReadingNotes;
 use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
@@ -16,9 +17,10 @@ use Bathys\Domain\Category\CategoryId;
 /**
  * A partial change to a book: only the parts that were set are applied.
  *
- * "Not sent" and "sent as null" must differ for the ISBN, the cover, and the summary:
+ * "Not sent" and "sent as null" must differ for the ISBN, the cover, the summary,
+ * and the reading notes:
  * leaving the ISBN out keeps it, sending null clears it. A nullable property
- * cannot say both, so each of those three parts has a flag that is true once
+ * cannot say both, so each of those four parts has a flag that is true once
  * its `with` method has been called, whatever value it was given. The other
  * parts cannot be null, so a null property already means "not sent". An empty
  * category list is a real value (empty the categories), so categories use
@@ -45,6 +47,10 @@ final class BookChanges
     private bool $summarySent = false;
 
     private ?Summary $summary = null;
+
+    private bool $readingNotesSent = false;
+
+    private ?ReadingNotes $readingNotes = null;
 
     private ?Status $status = null;
 
@@ -107,6 +113,16 @@ final class BookChanges
         return $copy;
     }
 
+    /** Null clears the reading notes; not calling this keeps them. */
+    public function withReadingNotes(?ReadingNotes $readingNotes): self
+    {
+        $copy = clone $this;
+        $copy->readingNotesSent = true;
+        $copy->readingNotes = $readingNotes;
+
+        return $copy;
+    }
+
     public function withStatus(Status $status): self
     {
         $copy = clone $this;
@@ -143,6 +159,7 @@ final class BookChanges
             && ! $this->isbnSent
             && ! $this->coverUrlSent
             && ! $this->summarySent
+            && ! $this->readingNotesSent
             && $this->status === null
             && $this->depth === null
             && $this->categoryIds === null;
@@ -187,6 +204,16 @@ final class BookChanges
     public function summary(): ?Summary
     {
         return $this->summary;
+    }
+
+    public function changesReadingNotes(): bool
+    {
+        return $this->readingNotesSent;
+    }
+
+    public function readingNotes(): ?ReadingNotes
+    {
+        return $this->readingNotes;
     }
 
     public function status(): ?Status
