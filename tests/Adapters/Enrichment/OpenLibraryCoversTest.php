@@ -10,6 +10,7 @@ use Bathys\Domain\Book\Title;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -200,4 +201,78 @@ it('gives the slow search request room to answer', function () {
     // server, and a 10 s limit turned every lookup into a ConnectionException.
     expect(OpenLibraryCovers::SEARCH_TIMEOUT_SECONDS)->toBeGreaterThanOrEqual(30)
         ->and(OpenLibraryCovers::TIMEOUT_SECONDS)->toBeLessThan(OpenLibraryCovers::SEARCH_TIMEOUT_SECONDS);
+});
+
+const ARCHIVE_ZIP = 'https://archive.org/download/l_covers_0012/l_covers_0012_53.zip/0012539702-L.jpg';
+const ARCHIVE_STORAGE = 'https://ia800100.us.archive.org/zipview.php?zip=/12/items/l_covers_0012/l_covers_0012_53.zip';
+
+function fakeCoverChain(array $coverResponses): void
+{
+    Http::fake([
+        'openlibrary.org/search.json*' => Http::response(['docs' => [goodDoc()]]),
+        'openlibrary.org/books/*' => Http::response(['isbn_13' => ['9780307886231']]),
+        'https://covers.openlibrary.org/*' => $coverResponses[0],
+        ARCHIVE_ZIP => $coverResponses[1] ?? Http::response('', 500),
+        ARCHIVE_STORAGE => $coverResponses[2] ?? Http::response('', 500),
+        'https://a.archive.org/*' => $coverResponses[3] ?? Http::response('', 500),
+        '*' => Http::response('unexpected', 500),
+    ]);
+}
+
+it('follows redirects to archive.org and stores the cover', function () {
+    fakeCoverChain([
+        Http::response('', 302, ['Location' => ARCHIVE_ZIP]),
+        Http::response('', 302, ['Location' => ARCHIVE_STORAGE]),
+        Http::response(jpeg(), 200),
+    ]);
+
+    expect(lookUp()->coverUrl->toString())->toBe('https://bathys.test/storage/covers/'.COVER_BOOK_ID.'.jpg');
+    Storage::disk('public')->assertExists('covers/'.COVER_BOOK_ID.'.jpg');
+    Http::assertSent(fn (Request $request) => $request->url() === ARCHIVE_STORAGE
+        && $request->hasHeader('User-Agent', 'Bathys/1.2.3 (owner@example.test)'));
+});
+
+it('refuses a redirect to a host that is not allowed, and logs why', function (string $location) {
+    Log::spy();
+    fakeCoverChain([Http::response('', 302, ['Location' => $location])]);
+
+    expect(lookUp())->toBeNull();
+    expect(Storage::disk('public')->allFiles())->toBe([]);
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'evil.example')
+        || str_starts_with($request->url(), 'http://')
+        || str_contains($request->url(), 'notarchive.org')
+        || str_contains($request->url(), 'user@'));
+    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context) => ($context['book'] ?? null) === COVER_BOOK_ID
+        && isset($context['reason'])
+        && ! str_contains(json_encode($context), 'owner@example.test'))->once();
+})->with([
+    'other host' => 'https://evil.example/x.jpg',
+    'plain http' => 'http://archive.org/x.jpg',
+    'lookalike host' => 'https://notarchive.org/x.jpg',
+    'user info' => 'https://user@archive.org/x.jpg',
+    'relative' => '/x.jpg',
+]);
+
+it('refuses a fourth redirect', function () {
+    Log::spy();
+    fakeCoverChain([
+        Http::response('', 302, ['Location' => ARCHIVE_ZIP]),
+        Http::response('', 302, ['Location' => ARCHIVE_STORAGE]),
+        Http::response('', 302, ['Location' => 'https://a.archive.org/third']),
+        Http::response('', 302, ['Location' => 'https://a.archive.org/fourth']),
+    ]);
+
+    expect(lookUp())->toBeNull();
+    expect(Storage::disk('public')->allFiles())->toBe([]);
+    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context) => ($context['reason'] ?? null) === 'too many redirects')->once();
+});
+
+it('refuses an oversize body after a redirect', function () {
+    fakeCoverChain([
+        Http::response('', 302, ['Location' => ARCHIVE_ZIP]),
+        Http::response(jpeg(2 * 1024 * 1024 + 10), 200),
+    ]);
+
+    expect(lookUp())->toBeNull();
+    expect(Storage::disk('public')->allFiles())->toBe([]);
 });

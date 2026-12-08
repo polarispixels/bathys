@@ -13,6 +13,7 @@ use Bathys\Domain\Text;
 use Bathys\Ports\CoverLibrary;
 use Bathys\Ports\FoundCover;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -36,6 +37,8 @@ final class OpenLibraryCovers implements CoverLibrary
     private const EDITION_URL = 'https://openlibrary.org/books/%s.json';
 
     private const MAX_COVER_BYTES = 2 * 1024 * 1024;
+
+    private const MAX_COVER_REDIRECTS = 3;
 
     /** Open Library's search is slow (9.6 s measured from the server on December 8, 2026). */
     public const SEARCH_TIMEOUT_SECONDS = 30;
@@ -88,7 +91,7 @@ final class OpenLibraryCovers implements CoverLibrary
 
         $coverUrl = null;
         if ($wantCover) {
-            $bytes = $this->downloadCover($doc['cover_i']);
+            $bytes = $this->downloadCover($id, $doc['cover_i']);
             if ($bytes === null) {
                 return null;
             }
@@ -103,14 +106,48 @@ final class OpenLibraryCovers implements CoverLibrary
         return $coverUrl === null && $foundIsbn === null ? null : new FoundCover($coverUrl, $foundIsbn);
     }
 
-    /** The JPEG bytes, or null when the cover is missing, too big, or not a JPEG. */
-    private function downloadCover(int $coverId): ?string
+    /**
+     * The JPEG bytes, or null when the cover is missing, too big, or not a JPEG.
+     *
+     * Open Library now answers with a redirect to the Internet Archive, and the
+     * Archive redirects again to a storage host. We follow those by hand, so each
+     * hop can be checked against an allow-list before we send a request to it.
+     */
+    private function downloadCover(BookId $id, int $coverId): ?string
     {
-        $response = $this->request()->withOptions(['stream' => true])->get(sprintf(self::COVER_URL, $coverId));
+        $url = sprintf(self::COVER_URL, $coverId);
+
+        for ($hop = 0; $hop <= self::MAX_COVER_REDIRECTS; $hop++) {
+            $response = $this->request()->withOptions(['stream' => true])->get($url);
+
+            if ($response->redirect()) {
+                if ($hop === self::MAX_COVER_REDIRECTS) {
+                    return $this->skipCover($id, 'too many redirects');
+                }
+
+                $url = $response->header('Location');
+                if (! self::isAllowedCoverUrl($url)) {
+                    return $this->skipCover($id, 'redirect to a host that is not allowed');
+                }
+
+                continue;
+            }
+
+            return $this->readCover($id, $response);
+        }
+
+        return $this->skipCover($id, 'too many redirects');
+    }
+
+    private function readCover(BookId $id, Response $response): ?string
+    {
+        if ($response->status() !== 200) {
+            return $this->skipCover($id, 'status '.$response->status());
+        }
 
         $declared = $response->header('Content-Length');
-        if ($response->status() !== 200 || ($declared !== '' && (int) $declared > self::MAX_COVER_BYTES)) {
-            return null;
+        if ($declared !== '' && (int) $declared > self::MAX_COVER_BYTES) {
+            return $this->skipCover($id, 'too large');
         }
 
         // Read in chunks and stop at the cap, so a missing or false Content-Length cannot exhaust memory.
@@ -119,11 +156,31 @@ final class OpenLibraryCovers implements CoverLibrary
         while (! $stream->eof()) {
             $bytes .= $stream->read(8192);
             if (strlen($bytes) > self::MAX_COVER_BYTES) {
-                return null;
+                return $this->skipCover($id, 'too large');
             }
         }
 
-        return str_starts_with($bytes, "\xFF\xD8\xFF") ? $bytes : null;
+        return str_starts_with($bytes, "\xFF\xD8\xFF") ? $bytes : $this->skipCover($id, 'not a JPEG');
+    }
+
+    private function skipCover(BookId $id, string $reason): null
+    {
+        Log::info('Cover skipped.', ['book' => $id->toString(), 'reason' => $reason]);
+
+        return null;
+    }
+
+    /** Only https, no user info, and only Open Library's cover host or the Internet Archive. */
+    private static function isAllowedCoverUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+        if ($parts === false || ($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+
+        $host = strtolower($parts['host'] ?? '');
+
+        return $host === 'covers.openlibrary.org' || $host === 'archive.org' || str_ends_with($host, '.archive.org');
     }
 
     /**

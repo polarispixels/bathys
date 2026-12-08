@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-12-08
+
+### Fixed
+- Most covers were silently dropped: Open Library now serves covers through a redirect to the Internet Archive, which enrichment refused. It now follows redirects to archive.org only, and logs why a cover is skipped.
+
 ## [0.20.1] - 2026-12-08
 
 ### Fixed
