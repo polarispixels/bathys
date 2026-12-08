@@ -144,7 +144,7 @@ Every variable is listed, with a comment and without a real value, in `.env.exam
 ### Rules
 
 1. **`.env` is never committed.** `.env.example` is, and it lists every variable with a comment and an empty or safe placeholder value.
-2. **Production values live only in Forge's environment editor.** Don't edit the server's `.env` over SSH, so there is one place to look and one place to change.
+2. **Production values live only in Forge's environment editor.** The deploy caches the settings (`artisan optimize`), so after changing a value either redeploy or run `php artisan config:cache` in `current/`; saving alone changes nothing until then. Don't edit the server's `.env` over SSH, so there is one place to look and one place to change.
 3. **CI secrets live in GitHub Actions secrets,** referenced by name in the workflow file.
 4. **Tests run with every external key blank,** and stray HTTP requests fail the suite. A test can never reach a real service, even by accident.
 5. **Secrets are referenced by name in commands.** Write `curl -X POST "$FORGE_DEPLOY_HOOK"`, never the URL itself. Claude Code saves approved commands word for word into `.claude/settings.local.json`. In polaris-pixels, a real bearer token ended up stored there that way.
