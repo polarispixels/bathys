@@ -54,15 +54,15 @@ final class OpenLibraryCovers implements CoverLibrary
         private string $appVersion,
     ) {}
 
-    public function coverFor(BookId $id, Title $title, array $authors, ?Isbn $isbn, bool $wantCover = true): ?FoundCover
+    public function coverFor(BookId $id, Title $title, array $authors, bool $wantCover = true): ?FoundCover
     {
         // Nothing to do, and a title alone matches the wrong book too often.
-        if (trim($this->contact) === '' || $authors === [] || (! $wantCover && $isbn !== null)) {
+        if (trim($this->contact) === '' || $authors === []) {
             return null;
         }
 
         try {
-            return $this->find($id, $title, $authors, $isbn, $wantCover);
+            return $this->find($id, $title, $authors, $wantCover);
         } catch (Throwable $e) {
             Log::warning('Cover lookup failed.', ['book' => $id->toString(), 'exception' => $e::class]);
 
@@ -74,6 +74,8 @@ final class OpenLibraryCovers implements CoverLibrary
     public function coverForIsbn(BookId $id, Isbn $isbn): ?CoverUrl
     {
         if (trim($this->contact) === '') {
+            Log::warning('Cover lookup by ISBN skipped: no contact is configured.', ['book' => $id->toString()]);
+
             return null;
         }
 
@@ -91,23 +93,37 @@ final class OpenLibraryCovers implements CoverLibrary
     /**
      * Deletes only a file we stored for this book: on this app's host, under
      * /storage/covers/, named for the book id. The covers committed to the
-     * repository live under public/covers and never match.
+     * repository live under public/covers and never match. It compares storage
+     * paths, not whole addresses, so a cosmetic difference (a port, a query
+     * string) never deletes the file $current names.
      */
-    public function discardCover(BookId $id, CoverUrl $cover): void
+    public function discardCover(BookId $id, CoverUrl $previous, CoverUrl $current): void
     {
-        $parts = parse_url($cover->toString());
-        $ours = strtolower((string) parse_url($this->appUrl, PHP_URL_HOST));
-        $pattern = '#^/storage/(covers/'.preg_quote($id->toString(), '#').'(?:-[0-9a-f]{12})?\.jpg)$#';
+        $path = $this->storagePath($id, $previous);
 
-        if (($parts['host'] ?? '') !== $ours || preg_match($pattern, $parts['path'] ?? '', $match) !== 1) {
+        if ($path === null || $path === $this->storagePath($id, $current)) {
             return;
         }
 
         try {
-            Storage::disk('public')->delete($match[1]);
+            Storage::disk('public')->delete($path);
         } catch (Throwable $e) {
             Log::warning('Old cover could not be deleted.', ['book' => $id->toString(), 'exception' => $e::class]);
         }
+    }
+
+    /** The path on the public disk of one of our stored covers for this book, or null for any other address. */
+    private function storagePath(BookId $id, CoverUrl $cover): ?string
+    {
+        $parts = parse_url($cover->toString());
+        $ours = strtolower((string) parse_url($this->appUrl, PHP_URL_HOST));
+        $pattern = '#^/storage/(covers/'.preg_quote($id->toString(), '#').'(?:-[0-9a-f]{12})?\.jpg)\z#';
+
+        if (strtolower($parts['host'] ?? '') !== $ours || preg_match($pattern, $parts['path'] ?? '', $match) !== 1) {
+            return null;
+        }
+
+        return $match[1];
     }
 
     /**
@@ -125,7 +141,7 @@ final class OpenLibraryCovers implements CoverLibrary
     /**
      * @param  non-empty-list<Author>  $authors
      */
-    private function find(BookId $id, Title $title, array $authors, ?Isbn $isbn, bool $wantCover): ?FoundCover
+    private function find(BookId $id, Title $title, array $authors, bool $wantCover): ?FoundCover
     {
         $search = $this->request(self::SEARCH_TIMEOUT_SECONDS)->get(self::SEARCH_URL, [
             'title' => $title->toString(),
@@ -153,7 +169,7 @@ final class OpenLibraryCovers implements CoverLibrary
             $coverUrl = $this->storeCover($id, $bytes);
         }
 
-        $foundIsbn = $isbn === null ? $this->isbnOfEdition($doc['cover_edition_key'] ?? null) : null;
+        $foundIsbn = $this->isbnOfEdition($doc['cover_edition_key'] ?? null);
 
         return $coverUrl === null && $foundIsbn === null ? null : new FoundCover($coverUrl, $foundIsbn);
     }

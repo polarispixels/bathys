@@ -44,7 +44,7 @@ final class SetEdition
         $this->books->save($book);
 
         if ($cover !== null && $previous !== null && ! $previous->equals($cover)) {
-            $this->covers->discardCover($id, $previous);
+            $this->covers->discardCover($id, $previous, $cover);
         }
 
         return new SetEditionResult($book, $cover !== null);

@@ -39,13 +39,12 @@ function fakeOpenLibrary(array $docs, mixed $cover = null, mixed $edition = null
     ]);
 }
 
-function lookUp(?Isbn $isbn = null, array $authors = ['Richard Rumelt'], string $title = 'Good Strategy Bad Strategy', bool $wantCover = true): mixed
+function lookUp(array $authors = ['Richard Rumelt'], string $title = 'Good Strategy Bad Strategy', bool $wantCover = true): mixed
 {
     return coversAdapter()->coverFor(
         BookId::fromString(COVER_BOOK_ID),
         Title::fromString($title),
         array_map(Author::fromString(...), $authors),
-        $isbn,
         $wantCover,
     );
 }
@@ -110,14 +109,6 @@ it('does not fetch an edition for an unsafe key', function (mixed $key) {
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/books/'));
 })->with(['path trick' => '../authors/OL1A', 'wrong shape' => 'OL12W', 'missing' => null]);
 
-it('does not fetch an edition when the book has an ISBN', function () {
-    fakeOpenLibrary([goodDoc()]);
-
-    lookUp(Isbn::fromString('9780307886231'));
-
-    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/books/'));
-});
-
 it('makes no request for a book without authors', function () {
     Http::fake();
 
@@ -146,15 +137,6 @@ it('rejects an oversize cover by Content-Length or by the bytes actually read', 
     'undeclared' => [[]],
     'lying' => [['Content-Length' => '10']],
 ]);
-
-it('returns no ISBN when the book already has one', function () {
-    fakeOpenLibrary([goodDoc()]);
-
-    $found = lookUp(Isbn::fromString('9780307886231'));
-
-    expect($found->coverUrl)->not->toBeNull()
-        ->and($found->isbn)->toBeNull();
-});
 
 it('skips a doc without a cover and takes the next match', function () {
     fakeOpenLibrary([goodDoc(['cover_i' => null]), goodDoc(['cover_i' => 7])]);
@@ -196,7 +178,7 @@ it('makes no request when no contact is configured', function () {
     Http::fake();
 
     $found = (new OpenLibraryCovers('', 'https://bathys.test', '1.2.3'))->coverFor(
-        BookId::fromString(COVER_BOOK_ID), Title::fromString('X'), [], null,
+        BookId::fromString(COVER_BOOK_ID), Title::fromString('X'), [],
     );
 
     expect($found)->toBeNull();
@@ -342,22 +324,28 @@ it('returns null for an ISBN with no cover, not a JPEG, or too large', function 
     'too large' => fn () => Http::response(jpeg(2 * 1024 * 1024 + 10), 200),
 ]);
 
-it('makes no ISBN cover request when no contact is configured', function () {
+it('makes no ISBN cover request when no contact is configured, and logs a warning', function () {
+    Log::spy();
     Http::fake();
 
     expect(coverForIsbn(contact: ''))->toBeNull();
     Http::assertNothingSent();
+    Log::shouldHaveReceived('warning')->once();
 });
 
 it('returns null when the ISBN cover request fails', function () {
+    Log::spy();
     Http::fake(['covers.openlibrary.org/*' => fn () => throw new ConnectionException('down')]);
 
     expect(coverForIsbn())->toBeNull();
+    Log::shouldHaveReceived('warning')->once();
 });
 
-function discard(string $url): void
+const CURRENT_COVER = 'https://bathys.test/storage/covers/current.jpg';
+
+function discard(string $url, string $current = CURRENT_COVER): void
 {
-    coversAdapter()->discardCover(BookId::fromString(COVER_BOOK_ID), CoverUrl::fromString($url));
+    coversAdapter()->discardCover(BookId::fromString(COVER_BOOK_ID), CoverUrl::fromString($url), CoverUrl::fromString($current));
 }
 
 it('deletes one of our own cover files', function (string $name) {
@@ -371,6 +359,20 @@ it('deletes one of our own cover files', function (string $name) {
 })->with([
     'content-addressed' => COVER_BOOK_ID.'-0123456789ab.jpg',
     'the older plain name' => COVER_BOOK_ID.'.jpg',
+]);
+
+it('keeps the file when the old and new addresses differ only cosmetically', function (string $previous) {
+    // Regression: comparing full URLs let a cosmetic difference delete the file just written.
+    $path = 'covers/'.COVER_BOOK_ID.'-0123456789ab.jpg';
+    Storage::disk('public')->put($path, 'x');
+
+    discard($previous, 'https://bathys.test/storage/'.$path);
+
+    Storage::disk('public')->assertExists($path);
+})->with([
+    'explicit port' => 'https://bathys.test:443/storage/covers/'.COVER_BOOK_ID.'-0123456789ab.jpg',
+    'query string' => 'https://bathys.test/storage/covers/'.COVER_BOOK_ID.'-0123456789ab.jpg?v=1',
+    'host casing' => 'https://BATHYS.test/storage/covers/'.COVER_BOOK_ID.'-0123456789ab.jpg',
 ]);
 
 it('never deletes a committed public/covers file or another book\'s cover', function (string $url) {

@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
-#[Description('Choose which edition a book is: sets its ISBN and replaces its cover with that edition\'s cover from Open Library. Use the current mainstream English edition unless Ryan names another. Refused if another book has that ISBN.')]
+#[Description('Choose which edition a book is: sets its ISBN and replaces its cover with that edition\'s cover from Open Library. Use the current mainstream English edition unless Ryan names another. Refused if another book has that ISBN. If coverReplaced is false, that edition has no cover on Open Library or Open Library could not be reached; the ISBN is still set and the old cover kept.')]
 #[IsIdempotent]
 class SetEditionTool extends Tool
 {
@@ -42,7 +42,7 @@ class SetEditionTool extends Tool
 
             return Response::structured([
                 ...$catalog->document($result->book),
-                'coverReplaced' => $result->coverReplaced,
+                'meta' => ['coverReplaced' => $result->coverReplaced],
             ]);
         });
     }

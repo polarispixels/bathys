@@ -77,7 +77,7 @@ final class EnrichBook
             return $cover === null ? null : new FoundCover($cover);
         }
 
-        return $this->covers->coverFor($book->id(), $book->title(), $book->authors(), null, $wantCover);
+        return $this->covers->coverFor($book->id(), $book->title(), $book->authors(), $wantCover);
     }
 
     /** @param  list<Category>  $known */

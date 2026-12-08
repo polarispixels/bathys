@@ -26,10 +26,10 @@ final class FakeCoverLibrary implements CoverLibrary
     /** @var list<CoverUrl> */
     public array $discarded = [];
 
-    /** @param  Closure|null  $onCall  runs inside the call, to simulate the world changing during a slow lookup */
-    public function __construct(private ?FoundCover $answer = null, private ?Closure $onCall = null, private ?CoverUrl $isbnCover = null) {}
+    /** @param  Closure|null  $onCall  runs inside the call, to simulate the world changing during a slow lookup; $onDiscard runs when a cover is discarded, so a test can inspect the world at that moment */
+    public function __construct(private ?FoundCover $answer = null, private ?Closure $onCall = null, private ?CoverUrl $isbnCover = null, private ?Closure $onDiscard = null) {}
 
-    public function coverFor(BookId $id, Title $title, array $authors, ?Isbn $isbn, bool $wantCover = true): ?FoundCover
+    public function coverFor(BookId $id, Title $title, array $authors, bool $wantCover = true): ?FoundCover
     {
         $this->calls++;
         $this->lastWantCover = $wantCover;
@@ -48,8 +48,11 @@ final class FakeCoverLibrary implements CoverLibrary
         return $this->isbnCover;
     }
 
-    public function discardCover(BookId $id, CoverUrl $cover): void
+    public function discardCover(BookId $id, CoverUrl $previous, CoverUrl $current): void
     {
-        $this->discarded[] = $cover;
+        if ($this->onDiscard !== null) {
+            ($this->onDiscard)();
+        }
+        $this->discarded[] = $previous;
     }
 }

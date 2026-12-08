@@ -269,7 +269,7 @@ it('sets an edition: the ISBN, and that edition\'s cover', function () {
 
     mcp()->tool(SetEditionTool::class, ['id' => $id, 'isbn' => '978-0-451-20536-0'])
         ->assertOk()
-        ->assertStructuredContentPath('coverReplaced', true)
+        ->assertStructuredContentPath('meta.coverReplaced', true)
         ->assertStructuredContentPath('data.attributes.isbn', '9780451205360')
         ->assertStructuredContentPath('data.attributes.coverUrl', 'https://bathys.test/storage/covers/new.jpg');
 });
@@ -280,7 +280,7 @@ it('sets an edition and reports that the cover was not replaced when Open Librar
 
     mcp()->tool(SetEditionTool::class, ['id' => $id, 'isbn' => '9780451205360'])
         ->assertOk()
-        ->assertStructuredContentPath('coverReplaced', false)
+        ->assertStructuredContentPath('meta.coverReplaced', false)
         ->assertStructuredContentPath('data.attributes.isbn', '9780451205360');
 });
 

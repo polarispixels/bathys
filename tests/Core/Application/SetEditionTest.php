@@ -93,3 +93,30 @@ it('refuses a book that does not exist', function () {
     expect(fn () => $setEdition->execute(BookId::fromString('00000000-0000-7000-8000-000000000009'), Isbn::fromString(EDITION_ISBN)))
         ->toThrow(BookNotFound::class);
 });
+
+it('discards the old cover only after the book is saved', function () {
+    $books = new InMemoryBookRepository;
+    $books->save(editionBook());
+    $seenWhenDiscarding = null;
+    $covers = new FakeCoverLibrary(
+        isbnCover: CoverUrl::fromString('https://bathys.test/storage/covers/new.jpg'),
+        onDiscard: function () use ($books, &$seenWhenDiscarding) {
+            $seenWhenDiscarding = $books->find(BookId::fromString(EDITION_BOOK))->coverUrl()->toString();
+        },
+    );
+
+    (new SetEdition($books, $covers))->execute(BookId::fromString(EDITION_BOOK), Isbn::fromString(EDITION_ISBN));
+
+    expect($seenWhenDiscarding)->toBe('https://bathys.test/storage/covers/new.jpg');
+});
+
+it('accepts the ISBN the book already has', function () {
+    $book = editionBook();
+    $book->assignIsbn(Isbn::fromString(EDITION_ISBN));
+    [$setEdition, $books] = editionSetup($book, CoverUrl::fromString('https://bathys.test/storage/covers/new.jpg'));
+
+    $result = $setEdition->execute(BookId::fromString(EDITION_BOOK), Isbn::fromString(EDITION_ISBN));
+
+    expect($result->coverReplaced)->toBeTrue()
+        ->and($books->find(BookId::fromString(EDITION_BOOK))->isbn()->toString())->toBe(EDITION_ISBN);
+});
