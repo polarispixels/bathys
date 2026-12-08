@@ -37,6 +37,12 @@ final class OpenLibraryCovers implements CoverLibrary
 
     private const MAX_COVER_BYTES = 2 * 1024 * 1024;
 
+    /** Open Library's search is slow (9.6 s measured from the server on December 8, 2026). */
+    public const SEARCH_TIMEOUT_SECONDS = 30;
+
+    /** The cover and edition requests answer in well under a second. */
+    public const TIMEOUT_SECONDS = 10;
+
     public function __construct(
         private string $contact,
         private string $appUrl,
@@ -64,7 +70,7 @@ final class OpenLibraryCovers implements CoverLibrary
      */
     private function find(BookId $id, Title $title, array $authors, ?Isbn $isbn, bool $wantCover): ?FoundCover
     {
-        $search = $this->request()->get(self::SEARCH_URL, [
+        $search = $this->request(self::SEARCH_TIMEOUT_SECONDS)->get(self::SEARCH_URL, [
             'title' => $title->toString(),
             'author' => $authors[0]->toString(),
             'fields' => 'title,author_name,cover_i,cover_edition_key',
@@ -183,9 +189,9 @@ final class OpenLibraryCovers implements CoverLibrary
         return null;
     }
 
-    private function request(): PendingRequest
+    private function request(int $timeout = self::TIMEOUT_SECONDS): PendingRequest
     {
-        return Http::connectTimeout(5)->timeout(10)->withoutRedirecting()
+        return Http::connectTimeout(5)->timeout($timeout)->withoutRedirecting()
             ->withUserAgent('Bathys/'.$this->appVersion.' ('.$this->contact.')');
     }
 

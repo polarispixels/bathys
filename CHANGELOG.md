@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-08
+
+### Fixed
+- Covers were never found: Open Library's search takes about 10 seconds from the server, and enrichment gave up at 10. Searches now get 30 seconds.
+
+### Changed
+- Deployment doc: after adding or changing a Forge environment value, the settings cache must be rebuilt (`php artisan config:cache`) or the site keeps the old values.
+
 ## [0.19.0] - 2026-12-07
 
 Every new book fills itself in.
