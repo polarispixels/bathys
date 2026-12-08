@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-08
+
+### Added
+
+- The cover of The Roofing Technology Blueprint, Ryan's own book. Open Library has no edition of it, so the image Ryan supplied is kept in `public/covers` and attached by a data migration, like the first covers.
+
 ## [0.21.0] - 2026-12-08
 
 ### Added
