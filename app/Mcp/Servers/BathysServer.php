@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 use Laravel\Mcp\Server\Tool;
 
 #[Name('Bathys')]
-#[Version('0.20.0')]
+#[Version('0.20.1')]
 #[Instructions(<<<'TEXT'
 Bathys is Ryan's catalog for a personal development and business library.
 

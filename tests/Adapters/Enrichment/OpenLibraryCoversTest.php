@@ -194,3 +194,10 @@ it('makes no request when no contact is configured', function () {
     expect($found)->toBeNull();
     Http::assertNothingSent();
 });
+
+it('gives the slow search request room to answer', function () {
+    // Regression: on December 8, 2026 Open Library's search took 9.6 s from the
+    // server, and a 10 s limit turned every lookup into a ConnectionException.
+    expect(OpenLibraryCovers::SEARCH_TIMEOUT_SECONDS)->toBeGreaterThanOrEqual(30)
+        ->and(OpenLibraryCovers::TIMEOUT_SECONDS)->toBeLessThan(OpenLibraryCovers::SEARCH_TIMEOUT_SECONDS);
+});
