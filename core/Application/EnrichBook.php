@@ -61,14 +61,23 @@ final class EnrichBook
         }
     }
 
+    /**
+     * The cover follows the ISBN (spec decision 34). A book with an ISBN gets
+     * that edition's cover or none; the title search never fills it. Only a
+     * book without an ISBN is searched, and the search records the edition it found.
+     */
     private function lookUpCover(Book $book): ?FoundCover
     {
         $wantCover = $book->coverUrl() === null;
-        if (! $wantCover && $book->hasIsbn()) {
-            return null;
+        $isbn = $book->isbn();
+
+        if ($isbn !== null) {
+            $cover = $wantCover ? $this->covers->coverForIsbn($book->id(), $isbn) : null;
+
+            return $cover === null ? null : new FoundCover($cover);
         }
 
-        return $this->covers->coverFor($book->id(), $book->title(), $book->authors(), $book->isbn(), $wantCover);
+        return $this->covers->coverFor($book->id(), $book->title(), $book->authors(), $wantCover);
     }
 
     /** @param  list<Category>  $known */

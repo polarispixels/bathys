@@ -238,3 +238,31 @@ it('asks for the cover when the book has none', function () {
 
     expect($covers->lastWantCover)->toBeTrue();
 });
+
+it('uses the cover of the ISBN\'s edition and never the search when the book has an ISBN', function () {
+    $book = bareBook();
+    $book->assignIsbn(Isbn::fromString('9780306406157'));
+    $books = new InMemoryBookRepository;
+    $books->save($book);
+    $covers = new FakeCoverLibrary(foundCover(), isbnCover: CoverUrl::fromString('https://bathys.test/storage/covers/edition.jpg'));
+
+    (new EnrichBook($books, new InMemoryCategoryRepository, $covers, new FakeBookDescriber(null)))->execute($book->id());
+
+    expect($books->find($book->id())->coverUrl()->toString())->toBe('https://bathys.test/storage/covers/edition.jpg')
+        ->and($covers->lastIsbnAsked->toString())->toBe('9780306406157')
+        ->and($covers->calls)->toBe(0);
+});
+
+it('leaves the cover empty, without searching, when the ISBN\'s edition has no cover', function () {
+    $book = bareBook();
+    $book->assignIsbn(Isbn::fromString('9780306406157'));
+    $books = new InMemoryBookRepository;
+    $books->save($book);
+    $covers = new FakeCoverLibrary(foundCover(), isbnCover: null);
+
+    (new EnrichBook($books, new InMemoryCategoryRepository, $covers, new FakeBookDescriber(null)))->execute($book->id());
+
+    expect($books->find($book->id())->coverUrl())->toBeNull()
+        ->and($covers->isbnCalls)->toBe(1)
+        ->and($covers->calls)->toBe(0);
+});

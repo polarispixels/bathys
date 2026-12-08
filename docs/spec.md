@@ -2,8 +2,8 @@
 
 **Document Type:** Project Spec
 **Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
-**Version:** 0.16
-**Last Updated:** December 7, 2026
+**Version:** 0.17
+**Last Updated:** December 8, 2026
 **Owner:** Ryan Grissinger
 **Related:** [Architecture Decision Records](adr/README.md)
 
@@ -257,6 +257,7 @@ Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the 
 | 31 | How is the wishlist shown, and how are new books filled in? | **On the home page, beside the shelf, behind a Shelf and Wishlist switch, and public to read like the shelf.** Ryan, December 7, 2026. The two are one catalog seen by status, not separate lists. **Every new book is enriched as it is added,** by Bathys itself: cover and ISBN from Open Library, a summary and up to two of Ryan's existing categories from Claude. Results go straight onto the book, only into empty fields; when Bathys is not sure, the field stays empty. Enrichment never creates categories. Shipped in v0.19.0 ([ADR-0014](adr/0014-enrichment-through-ports-after-the-response.md)). |
 | 32 | Can a book carry deeper notes than a summary? | **Yes: reading notes, written with Claude and shown on the book's public page.** Ryan, December 7, 2026: "our own cliff notes for the book." The notes follow Adler's four questions: a classification, a unity statement, the author's problem, an outline of the major parts, key terms, key propositions with a few short quotes as evidence, the arguments, a critique on Adler's grounds (uninformed, misinformed, illogical, incomplete), applied takeaways, connections to other books in Bathys, and a separate section for Ryan's own notes. They are Markdown, written through the MCP server, never by enrichment. Books are enriched a few at a time, on request, not the whole catalog at once. The classification starts as a section of the notes; structured facets stay in [Later](#later). |
 | 33 | Where can Ryan get a book he finds in Bathys? | **Every book's page links to stores, libraries, and ebook and audio sources.** Ryan, December 7, 2026. The links are searches built from the book's ISBN (for print editions) or its title and first author (for used copies, ebooks, and audiobooks), so nothing is stored and nothing goes stale: Amazon, Barnes & Noble, Bookshop.org, Half Price Books, WorldCat, Libby and OverDrive, Kindle, Libro.fm, and Audible. Whether an ebook or audiobook exists is left to the source; storing it is in [Later](#later). Proposed by Claude, December 7, 2026. |
+| 34 | Which cover does a book get? | **A book's cover is the cover of the edition its ISBN names.** Ryan, December 8, 2026. Claude chooses the edition (the current mainstream English edition unless Ryan names another), checks the ISBN and looks at the cover before setting it, with the `set-edition` tool. Without an ISBN, Bathys searches and records the edition it found. Cover files are named by a fingerprint of the image, so a replaced cover shows at once. |
 
 ## Open Questions
 
@@ -271,6 +272,9 @@ The screens that change the catalog (add, edit, categories, summaries). Sign-in 
 ---
 
 ## Version History
+
+**v0.17 (December 8, 2026)**
+- Decision 34: a book's cover is the cover of its ISBN's edition, chosen with Claude through `set-edition`.
 
 **v0.16 (December 7, 2026)**
 - Decisions 32 and 33: reading notes on a book, and where-to-get links on its page. Purchase and borrow links leave Later.

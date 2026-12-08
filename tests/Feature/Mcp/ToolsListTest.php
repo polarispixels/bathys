@@ -24,12 +24,12 @@ afterEach(function () {
     File::deleteDirectory($this->keyDirectory);
 });
 
-it('lists the five tools over HTTP for a signed-in token holder', function () {
+it('lists the six tools over HTTP for a signed-in token holder', function () {
     Passport::actingAs(User::factory()->create(), ['mcp:use']);
 
     $names = collect($this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])
         ->assertOk()
         ->json('result.tools'))->pluck('name')->sort()->values()->all();
 
-    expect($names)->toBe(['add-book', 'get-book', 'list-categories', 'search-books', 'update-book']);
+    expect($names)->toBe(['add-book', 'get-book', 'list-categories', 'search-books', 'set-edition', 'update-book']);
 });

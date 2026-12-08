@@ -8,6 +8,7 @@ use App\Mcp\Tools\AddBookTool;
 use App\Mcp\Tools\GetBookTool;
 use App\Mcp\Tools\ListCategoriesTool;
 use App\Mcp\Tools\SearchBooksTool;
+use App\Mcp\Tools\SetEditionTool;
 use App\Mcp\Tools\UpdateBookTool;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
@@ -16,7 +17,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 use Laravel\Mcp\Server\Tool;
 
 #[Name('Bathys')]
-#[Version('0.20.2')]
+#[Version('0.21.0')]
 #[Instructions(<<<'TEXT'
 Bathys is Ryan's catalog for a personal development and business library.
 
@@ -37,5 +38,6 @@ class BathysServer extends Server
         ListCategoriesTool::class,
         AddBookTool::class,
         UpdateBookTool::class,
+        SetEditionTool::class,
     ];
 }

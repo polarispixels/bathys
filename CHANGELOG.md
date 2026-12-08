@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-08
+
+### Added
+- **`set-edition` MCP tool.** Claude chooses which edition a book is: it sets the ISBN and replaces the cover with that edition's cover from Open Library. It says whether the cover was replaced, and refuses an ISBN another book holds (spec decision 34).
+
+### Changed
+- A book's cover now follows its ISBN. A book with an ISBN gets that edition's cover or none, never a title-search cover; a book without one is still searched. Cover files are named by a fingerprint of the image, so a replaced cover shows at once, and the old file is deleted.
+
 ## [0.20.2] - 2026-12-08
 
 ### Fixed
