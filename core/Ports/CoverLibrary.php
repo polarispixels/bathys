@@ -6,6 +6,7 @@ namespace Bathys\Ports;
 
 use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\BookId;
+use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Title;
 
@@ -19,4 +20,17 @@ interface CoverLibrary
      * @param  list<Author>  $authors
      */
     public function coverFor(BookId $id, Title $title, array $authors, ?Isbn $isbn, bool $wantCover = true): ?FoundCover;
+
+    /**
+     * The cover of the edition this ISBN names, stored and ready to serve, or
+     * null when that edition has no usable cover. It never falls back to a search.
+     */
+    public function coverForIsbn(BookId $id, Isbn $isbn): ?CoverUrl;
+
+    /**
+     * Delete a cover file that was stored for this book, now that nothing uses
+     * it. An address that is not one of our stored files for this book is left
+     * alone; this never errors.
+     */
+    public function discardCover(BookId $id, CoverUrl $cover): void;
 }

@@ -34,6 +34,8 @@ final class OpenLibraryCovers implements CoverLibrary
 
     private const COVER_URL = 'https://covers.openlibrary.org/b/id/%d-L.jpg?default=false';
 
+    private const ISBN_COVER_URL = 'https://covers.openlibrary.org/b/isbn/%s-L.jpg?default=false';
+
     private const EDITION_URL = 'https://openlibrary.org/books/%s.json';
 
     private const MAX_COVER_BYTES = 2 * 1024 * 1024;
@@ -68,6 +70,58 @@ final class OpenLibraryCovers implements CoverLibrary
         }
     }
 
+    /** Only this exact edition: no search, no fallback. */
+    public function coverForIsbn(BookId $id, Isbn $isbn): ?CoverUrl
+    {
+        if (trim($this->contact) === '') {
+            return null;
+        }
+
+        try {
+            $bytes = $this->downloadCover($id, sprintf(self::ISBN_COVER_URL, $isbn->toString()));
+
+            return $bytes === null ? null : $this->storeCover($id, $bytes);
+        } catch (Throwable $e) {
+            Log::warning('Cover lookup by ISBN failed.', ['book' => $id->toString(), 'exception' => $e::class]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Deletes only a file we stored for this book: on this app's host, under
+     * /storage/covers/, named for the book id. The covers committed to the
+     * repository live under public/covers and never match.
+     */
+    public function discardCover(BookId $id, CoverUrl $cover): void
+    {
+        $parts = parse_url($cover->toString());
+        $ours = strtolower((string) parse_url($this->appUrl, PHP_URL_HOST));
+        $pattern = '#^/storage/(covers/'.preg_quote($id->toString(), '#').'(?:-[0-9a-f]{12})?\.jpg)$#';
+
+        if (($parts['host'] ?? '') !== $ours || preg_match($pattern, $parts['path'] ?? '', $match) !== 1) {
+            return;
+        }
+
+        try {
+            Storage::disk('public')->delete($match[1]);
+        } catch (Throwable $e) {
+            Log::warning('Old cover could not be deleted.', ['book' => $id->toString(), 'exception' => $e::class]);
+        }
+    }
+
+    /**
+     * The name includes a fingerprint of the image, so a replaced cover gets a
+     * new address and a browser never shows the old picture from its cache.
+     */
+    private function storeCover(BookId $id, string $bytes): CoverUrl
+    {
+        $path = 'covers/'.$id->toString().'-'.substr(hash('sha256', $bytes), 0, 12).'.jpg';
+        Storage::disk('public')->put($path, $bytes);
+
+        return CoverUrl::fromString(rtrim($this->appUrl, '/').'/storage/'.$path);
+    }
+
     /**
      * @param  non-empty-list<Author>  $authors
      */
@@ -91,14 +145,12 @@ final class OpenLibraryCovers implements CoverLibrary
 
         $coverUrl = null;
         if ($wantCover) {
-            $bytes = $this->downloadCover($id, $doc['cover_i']);
+            $bytes = $this->downloadCover($id, sprintf(self::COVER_URL, $doc['cover_i']));
             if ($bytes === null) {
                 return null;
             }
 
-            $path = 'covers/'.$id->toString().'.jpg';
-            Storage::disk('public')->put($path, $bytes);
-            $coverUrl = CoverUrl::fromString(rtrim($this->appUrl, '/').'/storage/'.$path);
+            $coverUrl = $this->storeCover($id, $bytes);
         }
 
         $foundIsbn = $isbn === null ? $this->isbnOfEdition($doc['cover_edition_key'] ?? null) : null;
@@ -113,10 +165,8 @@ final class OpenLibraryCovers implements CoverLibrary
      * Archive redirects again to a storage host. We follow those by hand, so each
      * hop can be checked against an allow-list before we send a request to it.
      */
-    private function downloadCover(BookId $id, int $coverId): ?string
+    private function downloadCover(BookId $id, string $url): ?string
     {
-        $url = sprintf(self::COVER_URL, $coverId);
-
         for ($hop = 0; $hop <= self::MAX_COVER_REDIRECTS; $hop++) {
             $response = $this->request()->withOptions(['stream' => true])->get($url);
 

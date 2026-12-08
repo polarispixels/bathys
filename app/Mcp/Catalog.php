@@ -21,7 +21,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 
 /**
- * What the five tools share: category names to ids, books to JSON:API
+ * What the six tools share: category names to ids, books to JSON:API
  * documents, and core refusals to tool errors. Tools stay thin; this class
  * holds no rules of its own, only translation.
  */

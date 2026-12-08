@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Doubles;
 
 use Bathys\Domain\Book\BookId;
+use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Title;
 use Bathys\Ports\CoverLibrary;
@@ -18,8 +19,15 @@ final class FakeCoverLibrary implements CoverLibrary
 
     public ?bool $lastWantCover = null;
 
+    public int $isbnCalls = 0;
+
+    public ?Isbn $lastIsbnAsked = null;
+
+    /** @var list<CoverUrl> */
+    public array $discarded = [];
+
     /** @param  Closure|null  $onCall  runs inside the call, to simulate the world changing during a slow lookup */
-    public function __construct(private ?FoundCover $answer = null, private ?Closure $onCall = null) {}
+    public function __construct(private ?FoundCover $answer = null, private ?Closure $onCall = null, private ?CoverUrl $isbnCover = null) {}
 
     public function coverFor(BookId $id, Title $title, array $authors, ?Isbn $isbn, bool $wantCover = true): ?FoundCover
     {
@@ -30,5 +38,18 @@ final class FakeCoverLibrary implements CoverLibrary
         }
 
         return $this->answer;
+    }
+
+    public function coverForIsbn(BookId $id, Isbn $isbn): ?CoverUrl
+    {
+        $this->isbnCalls++;
+        $this->lastIsbnAsked = $isbn;
+
+        return $this->isbnCover;
+    }
+
+    public function discardCover(BookId $id, CoverUrl $cover): void
+    {
+        $this->discarded[] = $cover;
     }
 }

@@ -7,6 +7,7 @@ use App\Mcp\Tools\AddBookTool;
 use App\Mcp\Tools\GetBookTool;
 use App\Mcp\Tools\ListCategoriesTool;
 use App\Mcp\Tools\SearchBooksTool;
+use App\Mcp\Tools\SetEditionTool;
 use App\Mcp\Tools\UpdateBookTool;
 use App\Models\BookRecord;
 use App\Models\CategoryRecord;
@@ -16,13 +17,16 @@ use Bathys\Application\AddCategory;
 use Bathys\Application\CategorizeBook;
 use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\BookId;
+use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryId;
 use Bathys\Domain\Category\CategoryName;
+use Bathys\Ports\CoverLibrary;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Mcp\Server\Testing\PendingTestResponse;
+use Tests\Doubles\FakeCoverLibrary;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -61,9 +65,9 @@ function titlesIn(array $document): array
     return array_map(fn (array $book) => $book['attributes']['title'], $document['data']);
 }
 
-it('registers the five tools on the server', function () {
+it('registers the six tools on the server', function () {
     mcp()->tools()->assertRegistered([
-        SearchBooksTool::class, GetBookTool::class, ListCategoriesTool::class, AddBookTool::class, UpdateBookTool::class,
+        SearchBooksTool::class, GetBookTool::class, ListCategoriesTool::class, AddBookTool::class, UpdateBookTool::class, SetEditionTool::class,
     ]);
 });
 
@@ -257,4 +261,36 @@ it('refuses an update for an unknown book, an unknown category, or a repeated IS
     mcp()->tool(UpdateBookTool::class, ['id' => $id, 'isbn' => '9780307886231'])->assertHasErrors();
 
     expect(BookRecord::query()->where('title', 'Renamed')->exists())->toBeFalse();
+});
+
+it('sets an edition: the ISBN, and that edition\'s cover', function () {
+    $this->app->instance(CoverLibrary::class, new FakeCoverLibrary(isbnCover: CoverUrl::fromString('https://bathys.test/storage/covers/new.jpg')));
+    $id = shelve('The Richest Man in Babylon', ['George S. Clason']);
+
+    mcp()->tool(SetEditionTool::class, ['id' => $id, 'isbn' => '978-0-451-20536-0'])
+        ->assertOk()
+        ->assertStructuredContentPath('coverReplaced', true)
+        ->assertStructuredContentPath('data.attributes.isbn', '9780451205360')
+        ->assertStructuredContentPath('data.attributes.coverUrl', 'https://bathys.test/storage/covers/new.jpg');
+});
+
+it('sets an edition and reports that the cover was not replaced when Open Library has none', function () {
+    $this->app->instance(CoverLibrary::class, new FakeCoverLibrary);
+    $id = shelve('The Richest Man in Babylon');
+
+    mcp()->tool(SetEditionTool::class, ['id' => $id, 'isbn' => '9780451205360'])
+        ->assertOk()
+        ->assertStructuredContentPath('coverReplaced', false)
+        ->assertStructuredContentPath('data.attributes.isbn', '9780451205360');
+});
+
+it('refuses set-edition for an unknown book, a bad ISBN, or an ISBN another book holds', function () {
+    $this->app->instance(CoverLibrary::class, new FakeCoverLibrary);
+    $id = shelve('Mine');
+    shelve('Theirs', isbn: '9780451205360');
+
+    mcp()->tool(SetEditionTool::class, ['id' => '0198d6a2-1111-7000-8000-000000000000', 'isbn' => '9780306406157'])->assertHasErrors();
+    mcp()->tool(SetEditionTool::class, ['id' => $id, 'isbn' => 'not an isbn'])->assertHasErrors();
+    mcp()->tool(SetEditionTool::class, ['id' => $id, 'isbn' => '9780451205360'])
+        ->assertHasErrors(['The catalog already has a book with the ISBN 9780451205360: Theirs. Its id is '.BookRecord::query()->where('title', 'Theirs')->value('id').'.']);
 });
