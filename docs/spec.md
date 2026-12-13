@@ -83,7 +83,8 @@ Bathys has a second purpose: it is a **teaching codebase**. The repository is me
 | Status | Yes | **On the shelf** or **Wanted**. Defaults to on the shelf. |
 | Categories | No | Zero or more, from Ryan's editable list |
 | Summary | No | Two or three plain sentences on what the book is about (decision 28) |
-| Reading notes | No | A long-form study guide in Markdown, up to 50,000 characters, shaped by Adler's questions (decision 32) |
+| Inspectional notes | No | What an inspectional read tells you: the one thing, the problem, key ideas, and books it pairs with, in Markdown up to 10,000 characters; written automatically (decision 35) |
+| Reading notes | No | A long-form study guide in Markdown, up to 50,000 characters, shaped by Adler's questions; shown as "Analytical notes" (decisions 32 and 35) |
 | Depth | Yes | Level 0 to 5 (below). Defaults to 0. |
 
 **Categories** are an editable list, never hardcoded. Ryan can add, rename, and remove them. Removing a category takes it off its books; it never removes the books.
@@ -258,6 +259,7 @@ Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the 
 | 32 | Can a book carry deeper notes than a summary? | **Yes: reading notes, written with Claude and shown on the book's public page.** Ryan, December 7, 2026: "our own cliff notes for the book." The notes follow Adler's four questions: a classification, a unity statement, the author's problem, an outline of the major parts, key terms, key propositions with a few short quotes as evidence, the arguments, a critique on Adler's grounds (uninformed, misinformed, illogical, incomplete), applied takeaways, connections to other books in Bathys, and a separate section for Ryan's own notes. They are Markdown, written through the MCP server, never by enrichment. Books are enriched a few at a time, on request, not the whole catalog at once. The classification starts as a section of the notes; structured facets stay in [Later](#later). |
 | 33 | Where can Ryan get a book he finds in Bathys? | **Every book's page links to stores, libraries, and ebook and audio sources.** Ryan, December 7, 2026. The links are searches built from the book's ISBN (for print editions) or its title and first author (for used copies, ebooks, and audiobooks), so nothing is stored and nothing goes stale: Amazon, Barnes & Noble, Bookshop.org, Half Price Books, WorldCat, Libby and OverDrive, Kindle, Libro.fm, and Audible. Whether an ebook or audiobook exists is left to the source; storing it is in [Later](#later). Proposed by Claude, December 7, 2026. |
 | 34 | Which cover does a book get? | **A book's cover is the cover of the edition its ISBN names.** Ryan, December 8, 2026. Claude chooses the edition (the current mainstream English edition unless Ryan names another), checks the ISBN and looks at the cover before setting it, with the `set-edition` tool. Without an ISBN, Bathys searches and records the edition it found. Cover files are named by a fingerprint of the image, so a replaced cover shows at once. |
+| 35 | What does a fan of the book tell you? | **Inspectional notes on every book, written automatically.** Ryan, December 13, 2026: "If I ran into somebody at the bookstore who is a big fan of this book... what is this book about, if there's one thing I could learn from it what would it be?" The notes hold the one thing, the problem, three to six key ideas, an optional Keep in mind, an optional and general Try this, and two to four books it pairs with (library books first, others only when a real fan would mention them). Enrichment writes them for every new book, and the catalog is backfilled. The book page shows "Inspectional notes", then "Analytical notes" (the reading notes of decision 32, still written only on request). A book named in either kind of notes links to its page when it is in the library; otherwise it shows a "not in the library" tag, and nothing is added to the wishlist automatically. Built as [ADR-0015](adr/0015-inspectional-notes-and-book-references.md). |
 
 ## Open Questions
 
@@ -272,6 +274,9 @@ The screens that change the catalog (add, edit, categories, summaries). Sign-in 
 ---
 
 ## Version History
+
+**v0.18 (December 13, 2026)**
+- Decision 35: inspectional notes on every book, written automatically; reading notes are shown as analytical notes; books named in notes link to their pages.
 
 **v0.17 (December 8, 2026)**
 - Decision 34: a book's cover is the cover of its ISBN's edition, chosen with Claude through `set-edition`.
