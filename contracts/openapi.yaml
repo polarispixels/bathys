@@ -459,6 +459,7 @@ components:
                     depth,
                     summary,
                     readingNotes,
+                    inspectionalNotes,
                     addedAt,
                 ]
             properties:
@@ -478,6 +479,8 @@ components:
                     $ref: '#/components/schemas/Summary'
                 readingNotes:
                     $ref: '#/components/schemas/ReadingNotes'
+                inspectionalNotes:
+                    $ref: '#/components/schemas/InspectionalNotes'
                 addedAt:
                     type: string
                     format: date-time
@@ -623,9 +626,15 @@ components:
 
         ReadingNotes:
             description: >-
-                Long-form study notes on the book in Markdown (CommonMark with GitHub tables), or null when it has none. A client that renders them must strip raw HTML and refuse unsafe links. Read only here; they are written through the MCP server.
+                Long-form study notes on the book in Markdown (CommonMark with GitHub tables), or null when it has none. A client that renders them must strip raw HTML and refuse unsafe links. Read only here; they are written through the MCP server. Another book may be named as `[[Exact Title]]`, which a renderer resolves to a link when the book is in the catalog.
             type: [string, 'null']
             maxLength: 50000
+
+        InspectionalNotes:
+            description: >-
+                What an inspectional read tells you about the book, in Markdown (CommonMark with GitHub tables), or null when it has none. Written automatically by enrichment. A client that renders them must strip raw HTML and refuse unsafe links. Read only here; they are written through the MCP server. Other books are named as `[[Exact Title]]`, which a renderer resolves to a link when the book is in the catalog.
+            type: [string, 'null']
+            maxLength: 10000
 
         BookStatus:
             type: string

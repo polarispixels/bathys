@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Search the catalog. Every filter is optional. Returns books as a JSON:API document, with their categories under "included". Status "any" (the default) lists shelf books, then wanted books.')]
+#[Description('Search the catalog. Every filter is optional. Returns books as a JSON:API document, with their categories under "included". Notes are left out of the results; use get-book for the notes of one book. Status "any" (the default) lists shelf books, then wanted books.')]
 #[IsReadOnly]
 class SearchBooksTool extends Tool
 {
@@ -57,7 +57,7 @@ class SearchBooksTool extends Tool
                 array_push($books, ...$listBooks->execute($status, $filter));
             }
 
-            return Response::structured($catalog->document($books));
+            return Response::structured($catalog->document($books, withNotes: false));
         });
     }
 }

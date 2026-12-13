@@ -59,7 +59,7 @@ final class Catalog
      * @param  Book|list<Book>  $books
      * @return array{data: array<mixed>, included: list<array<mixed>>}
      */
-    public function document(Book|array $books): array
+    public function document(Book|array $books, bool $withNotes = true): array
     {
         $list = $books instanceof Book ? [$books] : $books;
         $wanted = [];
@@ -77,10 +77,24 @@ final class Catalog
 
         return [
             'data' => $books instanceof Book
-                ? (new BookResource($books))->resolve()
-                : array_map(fn (Book $book): array => (new BookResource($book))->resolve(), $list),
+                ? $this->resolved($books, $withNotes)
+                : array_map(fn (Book $book): array => $this->resolved($book, $withNotes), $list),
             'included' => $included,
         ];
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function resolved(Book $book, bool $withNotes): array
+    {
+        $resolved = (new BookResource($book))->resolve();
+
+        if (! $withNotes) {
+            unset($resolved['attributes']['readingNotes'], $resolved['attributes']['inspectionalNotes']);
+        }
+
+        return $resolved;
     }
 
     /**

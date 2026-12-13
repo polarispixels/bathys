@@ -27,7 +27,11 @@ Depth runs 0 to 5 and follows Mortimer Adler's reading levels: 0 not yet read, 1
 
 Adding a book that is already in the catalog is refused. The one exception: a wanted book added for the shelf moves to the shelf.
 
-Reading notes are a book's long-form study guide in Markdown, shown on its public page. Write them only when Ryan asks, and quote the book sparingly.
+Inspectional notes (the inspectionalNotes field) say what an inspectional read tells you about a book. They are written automatically for every book, and you can rewrite them with update-book.
+
+Analytical notes (the readingNotes field) are a book's long-form study guide in Markdown, shown on its public page. Write them only when Ryan asks, and quote the book sparingly.
+
+Name another book in either kind of notes as [[Exact Title]], using its title in the catalog.
 TEXT)]
 class BathysServer extends Server
 {

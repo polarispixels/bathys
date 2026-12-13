@@ -11,6 +11,7 @@ use Bathys\Domain\Book\Book;
 use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
+use Bathys\Domain\Book\InspectionalNotes;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\ReadingNotes;
 use Bathys\Domain\Book\Status;
@@ -56,6 +57,7 @@ final class BookMapper
             Depth::from($record->depth),
             $record->summary === null ? null : Summary::fromString($record->summary),
             $record->reading_notes === null ? null : ReadingNotes::fromString($record->reading_notes),
+            $record->inspectional_notes === null ? null : InspectionalNotes::fromString($record->inspectional_notes),
         );
     }
 
@@ -71,6 +73,7 @@ final class BookMapper
             'depth' => $book->depth()->value,
             'summary' => $book->summary()?->toString(),
             'reading_notes' => $book->readingNotes()?->toString(),
+            'inspectional_notes' => $book->inspectionalNotes()?->toString(),
         ]);
 
         return $record;

@@ -10,6 +10,7 @@ use Bathys\Application\ChangeBook;
 use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\Depth;
+use Bathys\Domain\Book\InspectionalNotes;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\ReadingNotes;
 use Bathys\Domain\Book\Status;
@@ -23,7 +24,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
-#[Description('Change a book. Send only the fields to change; at least one is required. An empty or null isbn, summary, or readingNotes clears it. "categories" replaces the whole set (an empty list clears it): to add one category, read the book with get-book first and send its current categories plus the new one. Books cannot be removed here.')]
+#[Description('Change a book. Send only the fields to change; at least one is required. An empty or null isbn, summary, readingNotes, or inspectionalNotes clears it. "categories" replaces the whole set (an empty list clears it): to add one category, read the book with get-book first and send its current categories plus the new one. Books cannot be removed here.')]
 #[IsIdempotent]
 class UpdateBookTool extends Tool
 {
@@ -37,6 +38,7 @@ class UpdateBookTool extends Tool
             'authors' => $schema->array()->items($schema->string())->description('Replaces the authors.'),
             'isbn' => $schema->string()->nullable()->description('A new ISBN; empty or null clears it.'),
             'summary' => $schema->string()->nullable()->description('A new summary; empty or null clears it.'),
+            'inspectionalNotes' => $schema->string()->nullable()->description('Inspectional notes in Markdown (up to 10,000 characters): what an inspectional read tells you. Drafted automatically for every book; send this to rewrite them. Name another book as [[Exact Title]]. Empty or null clears them. Replaces the whole text: read the book first to edit part of it.'),
             'readingNotes' => $schema->string()->nullable()->description('Long-form study notes in Markdown (up to 50,000 characters), shown on the book\'s public page; empty or null clears them. Replaces the whole text: read the book first to edit part of it.'),
             'status' => $schema->string()->enum(['shelf', 'wanted'])->description('Move the book to the shelf or the wishlist.'),
             'depth' => $schema->integer()->min(0)->max(5)->description('Reading depth 0 to 5.'),
@@ -54,6 +56,7 @@ class UpdateBookTool extends Tool
             'isbn' => ['sometimes', 'nullable', 'string'],
             'summary' => ['sometimes', 'nullable', 'string'],
             'readingNotes' => ['sometimes', 'nullable', 'string'],
+            'inspectionalNotes' => ['sometimes', 'nullable', 'string'],
             'status' => ['sometimes', 'in:shelf,wanted'],
             'depth' => ['sometimes', 'integer', 'between:0,5'],
             'categories' => ['sometimes', 'array', 'max:50'],
@@ -76,6 +79,9 @@ class UpdateBookTool extends Tool
             if (array_key_exists('summary', $input)) {
                 $changes = $changes->withSummary(trim($input['summary'] ?? '') === '' ? null : Summary::fromString($input['summary']));
             }
+            if (array_key_exists('inspectionalNotes', $input)) {
+                $changes = $changes->withInspectionalNotes(trim($input['inspectionalNotes'] ?? '') === '' ? null : InspectionalNotes::fromString($input['inspectionalNotes']));
+            }
             if (array_key_exists('readingNotes', $input)) {
                 $changes = $changes->withReadingNotes(trim($input['readingNotes'] ?? '') === '' ? null : ReadingNotes::fromString($input['readingNotes']));
             }
@@ -90,7 +96,7 @@ class UpdateBookTool extends Tool
             }
 
             if ($changes->isEmpty()) {
-                return Response::error('Nothing to change: send at least one of title, authors, isbn, summary, readingNotes, status, depth, or categories.');
+                return Response::error('Nothing to change: send at least one of title, authors, isbn, summary, readingNotes, inspectionalNotes, status, depth, or categories.');
             }
 
             return Response::structured($catalog->document($changeBook->execute($id, $changes)));

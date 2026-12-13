@@ -38,6 +38,7 @@ final class Book
         private Depth $depth = Depth::NotYetRead,
         private ?Summary $summary = null,
         private ?ReadingNotes $readingNotes = null,
+        private ?InspectionalNotes $inspectionalNotes = null,
     ) {
         $this->authors = self::withoutRepeatedAuthors($authors);
         $this->categoryIds = self::withoutRepeatedCategories($categoryIds);
@@ -85,6 +86,12 @@ final class Book
     public function writeNotes(?ReadingNotes $readingNotes): void
     {
         $this->readingNotes = $readingNotes;
+    }
+
+    /** Sets the inspectional notes, or clears them with null. A book may have none. */
+    public function writeInspectionalNotes(?InspectionalNotes $inspectionalNotes): void
+    {
+        $this->inspectionalNotes = $inspectionalNotes;
     }
 
     /** Moves the book to the shelf; everything else about it is untouched. Already there is fine. */
@@ -197,6 +204,11 @@ final class Book
     public function readingNotes(): ?ReadingNotes
     {
         return $this->readingNotes;
+    }
+
+    public function inspectionalNotes(): ?InspectionalNotes
+    {
+        return $this->inspectionalNotes;
     }
 
     public function isOnShelf(): bool
