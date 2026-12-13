@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Web\BookTitles;
-use App\Http\Web\ReadingNotesRenderer;
+use App\Http\Web\NotesRenderer;
 use Bathys\Domain\Book\Book;
 use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\InspectionalNotes;
@@ -25,7 +25,7 @@ function titles(string ...$titles): BookTitles
 
 function renderNotes(string $markdown, ?BookTitles $titles = null): string
 {
-    return (new ReadingNotesRenderer)->render(InspectionalNotes::fromString($markdown), $titles ?? titles('Walden'));
+    return (new NotesRenderer)->render(InspectionalNotes::fromString($markdown), $titles ?? titles('Walden'));
 }
 
 it('links a catalog title to the book page in the same tab', function () {
@@ -79,5 +79,5 @@ it('leaves brackets with a line break inside as text', function () {
 });
 
 it('renders reading notes with no references unchanged', function () {
-    expect((new ReadingNotesRenderer)->render(ReadingNotes::fromString('A **plain** note.')))->toBe("<p>A <strong>plain</strong> note.</p>\n");
+    expect((new NotesRenderer)->render(ReadingNotes::fromString('A **plain** note.')))->toBe("<p>A <strong>plain</strong> note.</p>\n");
 });

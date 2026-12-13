@@ -8,7 +8,7 @@ use App\Http\Resources\BookResource;
 use App\Http\Resources\CategoryResource;
 use App\Http\Resources\DepthLevelResource;
 use App\Http\Web\BookTitles;
-use App\Http\Web\ReadingNotesRenderer;
+use App\Http\Web\NotesRenderer;
 use Bathys\Application\BookNotFound;
 use Bathys\Application\ListBooks;
 use Bathys\Application\ListCategories;
@@ -33,7 +33,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class BookPageController
 {
-    public function __invoke(string $id, ShowBook $showBook, ListCategories $listCategories, ListBooks $listBooks, ReadingNotesRenderer $notes): Response
+    public function __invoke(string $id, ShowBook $showBook, ListCategories $listCategories, ListBooks $listBooks, NotesRenderer $notes): Response
     {
         try {
             $book = $showBook->execute(BookId::fromString($id));

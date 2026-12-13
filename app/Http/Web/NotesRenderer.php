@@ -21,7 +21,7 @@ use League\CommonMark\MarkdownConverter;
  * untrusted: raw HTML is stripped and javascript: style links are dropped
  * before the browser ever sees them. Links to other sites open in a new tab.
  */
-final class ReadingNotesRenderer
+final class NotesRenderer
 {
     public function render(ReadingNotes|InspectionalNotes $notes, BookTitles $titles = new BookTitles): string
     {
