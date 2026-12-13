@@ -7,6 +7,7 @@ use Bathys\Application\AddBook;
 use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Title;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\Contract;
@@ -145,4 +146,20 @@ it('stays light when the appearance cookie asks for dark', function () {
 
     expect($htmlTag[0])->not->toMatch('/\\bdark\\b/')
         ->and($html)->not->toContain('prefers-color-scheme');
+});
+
+it('leaves every book\'s notes out of the shelf and wishlist props', function () {
+    $shelf = app(AddBook::class)->execute(Title::fromString('Walden'))->book();
+    $wanted = app(AddBook::class)->execute(Title::fromString('Emma'), [], Status::Wanted)->book();
+    DB::table('books')->whereIn('id', [$shelf->id()->toString(), $wanted->id()->toString()])
+        ->update(['reading_notes' => 'Studied.', 'inspectional_notes' => 'Inspected.']);
+
+    $this->get('/')->assertOk()->assertInertia(function (Assert $page) {
+        $props = $page->toArray()['props'];
+
+        foreach ([...$props['books']['data'], ...$props['wanted']['data']] as $book) {
+            expect($book['attributes'])->not->toHaveKeys(['readingNotes', 'inspectionalNotes']);
+        }
+        expect($props['wanted']['data'])->not->toBeEmpty();
+    });
 });

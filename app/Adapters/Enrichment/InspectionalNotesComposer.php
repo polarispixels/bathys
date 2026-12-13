@@ -43,12 +43,12 @@ final class InspectionalNotesComposer
             return null;
         }
 
-        $sections = ["### The one thing\n\n{$oneThing}", "### The problem\n\n{$problem}", "### Key ideas\n\n".implode("\n", $ideas)];
+        $sections = ["### The one thing\n\n".$this->leading($oneThing), "### The problem\n\n".$this->leading($problem), "### Key ideas\n\n".implode("\n", $ideas)];
         if ($keepInMind !== null) {
-            $sections[] = "### Keep in mind\n\n{$keepInMind}";
+            $sections[] = "### Keep in mind\n\n".$this->leading($keepInMind);
         }
         if ($tryThis !== null) {
-            $sections[] = "### Try this\n\n{$tryThis}";
+            $sections[] = "### Try this\n\n".$this->leading($tryThis);
         }
         $sections[] = "### Pairs with\n\n".implode("\n", $pairs);
 
@@ -99,7 +99,7 @@ final class InspectionalNotesComposer
             $title = is_array($pair) ? $this->text($pair['title'] ?? null, 200) : null;
             $author = is_array($pair) ? $this->text($pair['author'] ?? null, 120) : null;
             $note = is_array($pair) ? $this->text($pair['note'] ?? null, 300) : null;
-            if ($title === null || $author === null || $note === null || preg_match('/[\[\]]/', $title) === 1) {
+            if ($title === null || $author === null || $note === null) {
                 return null;
             }
 
@@ -144,7 +144,13 @@ final class InspectionalNotesComposer
         return mb_strtolower(trim(strtr($title, ['‘' => "'", '’' => "'", '“' => '"', '”' => '"'])));
     }
 
-    /** A trimmed, non-empty, single-line, link-free string within the limit, or null. */
+    /**
+     * A trimmed, non-empty, single-line string within the limit, or null.
+     *
+     * The text lands on a public page, so it carries no Markdown links, images,
+     * autolinks, HTML, escapes, or addresses. Rather than parse every link
+     * form, we refuse the characters and patterns they all need.
+     */
     private function text(mixed $value, int $max): ?string
     {
         if (! is_string($value)) {
@@ -156,13 +162,20 @@ final class InspectionalNotesComposer
         if ($value === ''
             || mb_strlen($value) > $max
             || preg_match('/[\r\n]/', $value) === 1
-            || str_contains($value, '[[')
-            || str_contains($value, ']]')
-            || preg_match('~https?://|www\.~i', $value) === 1) {
+            || preg_match('/[\[\]<>\\\\`]/', $value) === 1
+            || str_contains($value, '://')
+            || preg_match('/www\./i', $value) === 1
+            || preg_match('/\S@\S+\.\S/', $value) === 1) {
             return null;
         }
 
         return $value;
+    }
+
+    /** A line-leading field with a backslash before any character that would start a Markdown block. */
+    private function leading(string $text): string
+    {
+        return preg_match('/^[#+*|=-]/', $text) === 1 ? '\\'.$text : $text;
     }
 
     /** null for none, false for a value that breaks a rule, else the text */

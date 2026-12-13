@@ -219,6 +219,17 @@ it('drops only the inspectional notes when they break a rule, and keeps the summ
         'a www link' => [['oneThing' => 'Visit www.example.com now.']],
         'a newline' => [['oneThing' => "Line one.\nLine two."]],
         'a wiki link' => [['problem' => 'It echoes [[Another Book]].']],
+        'a markdown image' => [['oneThing' => 'Look ![](//x.gif) here.']],
+        'a protocol-relative link' => [['problem' => 'See [a](//evil) now.']],
+        'an escaped scheme' => [['problem' => 'Go to https\\://evil today.']],
+        'an ftp scheme' => [['oneThing' => 'Fetch ftp://evil now.']],
+        'an email address' => [['keepInMind' => 'Write admin@evil.example today.']],
+        'an angle bracket' => [['tryThis' => 'Use <b>bold</b> text.']],
+        'an autolink' => [['oneThing' => 'Open <//evil> now.']],
+        'a backtick' => [['problem' => 'Run `rm` now.']],
+        'a backslash' => [['oneThing' => 'A back\\slash.']],
+        'a bracket in an idea text' => [['keyIdeas' => [['lead' => 'Lead.', 'text' => 'Has [brackets].'], $idea, $idea]]],
+        'a link in a pair note' => [['pairsWith' => [['title' => 'Atomic Habits', 'author' => 'James Clear', 'note' => 'See www.evil.example.'], $pair]]],
         'a closing wiki bracket' => [['problem' => 'It echoes Another Book]].']],
         'a bracket in a pair title' => [['pairsWith' => [['title' => 'Bad [Title]', 'author' => 'A', 'note' => 'n.'], $pair]]],
         'an overlong field' => [['oneThing' => str_repeat('a', 601)]],
@@ -251,3 +262,11 @@ it('sends the library titles, the inspectional schema, and a larger token budget
         ->and($body['output_config']['format']['schema']['properties'])->toHaveKey('inspectional')
         ->and($body['system'])->toContain('inspectional notes');
 });
+
+it('neutralizes block syntax at the start of a line-leading field', function (string $start) {
+    $described = ask(describer([answerWith(inspectional(['oneThing' => "{$start} Big idea.", 'keepInMind' => "{$start} Careful."]))]));
+
+    expect($described->inspectionalNotes->toString())
+        ->toContain("### The one thing\n\n\\{$start} Big idea.")
+        ->toContain("### Keep in mind\n\n\\{$start} Careful.");
+})->with(['#', '-', '+', '*', '|', '=']);

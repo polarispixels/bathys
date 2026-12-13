@@ -74,3 +74,17 @@ it('serializes a missing summary and missing reading notes as null', function ()
         ->and($attributes['readingNotes'])->toBeNull()
         ->and($attributes['inspectionalNotes'])->toBeNull();
 });
+
+it('leaves both notes attributes out when serialized for a list', function () {
+    $book = Book::add(
+        BookId::fromString('11111111-1111-4111-8111-111111111111'),
+        Title::fromString('Dune'),
+        new DateTimeImmutable('2026-01-02 03:04:05', new DateTimeZone('UTC')),
+    );
+    $book->writeInspectionalNotes(InspectionalNotes::fromString('### The one thing'));
+
+    $attributes = BookResource::forList($book)->toArray(Request::create('/'))['attributes'];
+
+    expect($attributes)->not->toHaveKeys(['readingNotes', 'inspectionalNotes'])
+        ->and($attributes['title'])->toBe('Dune');
+});

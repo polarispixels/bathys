@@ -25,4 +25,4 @@ Ryan wants short inspectional notes on every book, written automatically, beside
 
 - API and MCP clients see `[[Title]]` in the raw Markdown; the contract describes the convention.
 - A title written slightly differently from the catalog's (a subtitle, a different spelling) shows as "not in the library". Writers use the catalog's exact title; matching forgives only case, spacing, and quote style.
-- `search-books` leaves notes out of its results, so a catalog listing stays readable; `get-book` returns them.
+- Lists leave notes out: `search-books`, the REST book list, and the shelf page props omit both notes attributes, so a listing stays readable and the public shelf page does not carry every book's notes. A single book (`get-book`, the REST book, the book page) includes them.

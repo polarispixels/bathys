@@ -88,13 +88,7 @@ final class Catalog
      */
     private function resolved(Book $book, bool $withNotes): array
     {
-        $resolved = (new BookResource($book))->resolve();
-
-        if (! $withNotes) {
-            unset($resolved['attributes']['readingNotes'], $resolved['attributes']['inspectionalNotes']);
-        }
-
-        return $resolved;
+        return ($withNotes ? new BookResource($book) : BookResource::forList($book))->resolve();
     }
 
     /**

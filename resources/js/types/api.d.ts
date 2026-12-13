@@ -156,8 +156,8 @@ export interface components {
             status: components["schemas"]["BookStatus"];
             depth: components["schemas"]["DepthValue"];
             summary: components["schemas"]["Summary"];
-            readingNotes: components["schemas"]["ReadingNotes"];
-            inspectionalNotes: components["schemas"]["InspectionalNotes"];
+            readingNotes?: components["schemas"]["ReadingNotes"];
+            inspectionalNotes?: components["schemas"]["InspectionalNotes"];
             /**
              * Format: date-time
              * @description When the book entered the catalog, in UTC (RFC 3339). Never set by a client.
@@ -229,9 +229,9 @@ export interface components {
         CoverUrl: string | null;
         /** @description A few plain sentences about what the book is about, or null when it has none. Plain text with line breaks allowed. A client must show it as text, never as markup. Read only, since no request body carries it yet. */
         Summary: string | null;
-        /** @description Long-form study notes on the book in Markdown (CommonMark with GitHub tables), or null when it has none. A client that renders them must strip raw HTML and refuse unsafe links. Read only here; they are written through the MCP server. Another book may be named as `[[Exact Title]]`, which a renderer resolves to a link when the book is in the catalog. */
+        /** @description Long-form study notes on the book in Markdown (CommonMark with GitHub tables), or null when it has none. A client that renders them must strip raw HTML and refuse unsafe links. Present on a single book and left out of lists. Read only here; they are written through the MCP server. Another book may be named as `[[Exact Title]]`, which a renderer resolves to a link when the book is in the catalog. */
         ReadingNotes: string | null;
-        /** @description What an inspectional read tells you about the book, in Markdown (CommonMark with GitHub tables), or null when it has none. Written automatically by enrichment. A client that renders them must strip raw HTML and refuse unsafe links. Read only here; they are written through the MCP server. Other books are named as `[[Exact Title]]`, which a renderer resolves to a link when the book is in the catalog. */
+        /** @description What an inspectional read tells you about the book, in Markdown (CommonMark with GitHub tables), or null when it has none. Written automatically by enrichment. A client that renders them must strip raw HTML and refuse unsafe links. Present on a single book and left out of lists. Read only here; they are written through the MCP server. Other books are named as `[[Exact Title]]`, which a renderer resolves to a link when the book is in the catalog. */
         InspectionalNotes: string | null;
         /**
          * @description On the shelf (owned) or wanted. A book added without a status goes on the shelf.

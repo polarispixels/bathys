@@ -15,6 +15,7 @@ use Bathys\Domain\Book\Status;
 use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryName;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Contract;
 use Tests\TestCase;
@@ -125,3 +126,17 @@ it('answers 404 for a book that does not exist and for an id that is not a uuid'
     'unknown id' => '0199a000-0000-7000-8000-00000000ffff',
     'not a uuid' => 'not-a-uuid',
 ]);
+
+it('leaves the notes out of lists and includes them on a single book', function () {
+    $book = app(AddBook::class)->execute(Title::fromString('Walden'))->book();
+    DB::table('books')->where('id', $book->id()->toString())->update(['reading_notes' => 'Studied.', 'inspectional_notes' => 'Inspected.']);
+
+    $list = $this->getJson('/api/books')->assertOk();
+    $one = $this->getJson('/api/books/'.$book->id()->toString())->assertOk();
+
+    expect($list->json('data.0.attributes'))->not->toHaveKeys(['readingNotes', 'inspectionalNotes'])
+        ->and($one->json('data.attributes.readingNotes'))->toBe('Studied.')
+        ->and($one->json('data.attributes.inspectionalNotes'))->toBe('Inspected.');
+    Contract::assertResponseMatches($list, 'listBooks');
+    Contract::assertResponseMatches($one, 'showBook');
+});
