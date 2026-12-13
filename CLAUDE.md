@@ -90,15 +90,12 @@ Kept here, not in a skill, because it must run on every release. Details: [Versi
 
 ## Agents and models
 
-Full routing, with reasons and costs: [`docs/ai-tooling.md`](docs/ai-tooling.md).
+Model tiers and delegation rules: see global ~/.claude/CLAUDE.md. Full routing for this project, with reasons and costs: [`docs/ai-tooling.md`](docs/ai-tooling.md).
 
-- **Top-level session (Fable 5.2):** brainstorming, design, plans, architecture, contract review, ship judgment.
-- **Named subagents in `.claude/agents/`** carry their own model and effort. Dispatch plan work to them by name:
-  - `implementer` (Sonnet, medium): one plan task, test-first, committed. If it fails a task twice, escalate that task to an Opus subagent, not to Fable.
-  - `reviewer` (Opus, high, read-only): independent review of every branch.
-  - `security-reviewer` (Opus, high, read-only): any change touching auth, passkeys, secrets, external input, or the deploy pipeline.
-  - `scout` (Haiku, low, read-only): searches, doc-sync sweeps, log triage.
-- Work solo when delegating would cost more than it saves. If a session starts on a lesser model with architectural work ahead, say so early.
+- **Project agents in `.claude/agents/`** (`implementer`, `reviewer`, `security-reviewer`, `scout`) override the global ones. Project specifics:
+  - The top-level session also owns contract review.
+  - `implementer` commits its task.
+  - `security-reviewer` covers any change touching auth, passkeys, secrets, external input, or the deploy pipeline.
 - **Make targeted edits;** don't rewrite a whole file to change part of it.
 - **Batch independent reads, searches, and test runs** into one turn.
 - **Write the tests a change needs** and its important failure modes; no more.
