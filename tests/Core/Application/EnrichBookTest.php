@@ -17,6 +17,7 @@ use Bathys\Domain\Category\CategoryName;
 use Bathys\Ports\BookDescription;
 use Bathys\Ports\BookRepository;
 use Bathys\Ports\FoundCover;
+use Bathys\Ports\LibraryBook;
 use Tests\Doubles\FakeBookDescriber;
 use Tests\Doubles\FakeCoverLibrary;
 use Tests\Doubles\InMemoryBookRepository;
@@ -308,7 +309,7 @@ it('keeps inspectional notes written while the lookups were running', function (
     expect($books->find(BookId::fromString(ENRICH_ID))->inspectionalNotes()->toString())->toBe('Mine.');
 });
 
-it('gives the describer the other books as "Title by First Author", never the book itself', function () {
+it('gives the describer the other books with their first author, never the book itself', function () {
     $withAuthor = Book::add(BookId::fromString('00000000-0000-7000-8000-000000000002'), Title::fromString('Atomic Habits'), new DateTimeImmutable('2026-11-07T15:04:05+00:00'));
     $withAuthor->creditAuthors(Author::fromString('James Clear'), Author::fromString('Someone Else'));
     $noAuthor = Book::add(BookId::fromString('00000000-0000-7000-8000-000000000003'), Title::fromString('Deep Work'), new DateTimeImmutable('2026-11-07T15:04:05+00:00'));
@@ -318,5 +319,6 @@ it('gives the describer the other books as "Title by First Author", never the bo
 
     $enrich->execute(BookId::fromString(ENRICH_ID));
 
-    expect($describer->offeredLibraryTitles)->toEqualCanonicalizing(['Atomic Habits by James Clear', 'Deep Work']);
+    $offered = array_map(fn (LibraryBook $b): string => $b->title->toString().' / '.($b->firstAuthor?->toString() ?? '-'), $describer->offeredLibrary);
+    expect($offered)->toEqualCanonicalizing(['Atomic Habits / James Clear', 'Deep Work / -']);
 });

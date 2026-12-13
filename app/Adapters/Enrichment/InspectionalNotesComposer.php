@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Adapters\Enrichment;
 
 use Bathys\Domain\Book\InspectionalNotes;
+use Bathys\Domain\Book\Title;
+use Bathys\Ports\LibraryBook;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
  * Checks the structured inspectional answer from Claude and composes the
  * Markdown the page shows. Anything that breaks a rule returns null, so a
  * bad answer costs the notes and nothing else. Schemas cannot enforce counts
- * or lengths, so the checks live here.
+ * or lengths, so the checks live here. A rejection is logged with the rule
+ * that failed, never with the text.
  */
 final class InspectionalNotesComposer
 {
@@ -24,24 +28,37 @@ final class InspectionalNotesComposer
     private const MAX_PAIRS = 4;
 
     /**
-     * @param  list<string>  $libraryTitles  "Title by First Author" or "Title", as sent in the prompt
+     * @param  list<LibraryBook>  $library  the other books in the catalog
+     * @param  Title  $book  the book being described, for the log
      */
-    public function compose(mixed $data, array $libraryTitles): ?InspectionalNotes
+    public function compose(mixed $data, array $library, Title $book): ?InspectionalNotes
+    {
+        try {
+            return $this->build($data, $library);
+        } catch (RejectedAnswer $rejected) {
+            Log::warning('Inspectional notes rejected.', ['title' => $book->toString(), 'rule' => $rejected->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /**
+     * @param  list<LibraryBook>  $library
+     *
+     * @throws RejectedAnswer
+     */
+    private function build(mixed $data, array $library): InspectionalNotes
     {
         if (! is_array($data)) {
-            return null;
+            throw new RejectedAnswer('the inspectional answer is not an object');
         }
 
-        $oneThing = $this->text($data['oneThing'] ?? null, 600);
-        $problem = $this->text($data['problem'] ?? null, 600);
-        $keepInMind = $this->optionalText($data['keepInMind'] ?? null, 500);
-        $tryThis = $this->optionalText($data['tryThis'] ?? null, 500);
+        $oneThing = $this->text($data['oneThing'] ?? null, 600, 'oneThing');
+        $problem = $this->text($data['problem'] ?? null, 600, 'problem');
+        $keepInMind = $this->optionalText($data['keepInMind'] ?? null, 500, 'keepInMind');
+        $tryThis = $this->optionalText($data['tryThis'] ?? null, 500, 'tryThis');
         $ideas = $this->ideas($data['keyIdeas'] ?? null);
-        $pairs = $this->pairs($data['pairsWith'] ?? null, $libraryTitles);
-
-        if ($oneThing === null || $problem === null || $keepInMind === false || $tryThis === false || $ideas === null || $pairs === null) {
-            return null;
-        }
+        $pairs = $this->pairs($data['pairsWith'] ?? null, $library);
 
         $sections = ["### The one thing\n\n".$this->leading($oneThing), "### The problem\n\n".$this->leading($problem), "### Key ideas\n\n".implode("\n", $ideas)];
         if ($keepInMind !== null) {
@@ -55,24 +72,25 @@ final class InspectionalNotesComposer
         try {
             return InspectionalNotes::fromString(implode("\n\n", $sections));
         } catch (Throwable) {
-            return null;
+            throw new RejectedAnswer('the composed notes break the domain rules (length or characters)');
         }
     }
 
-    /** @return list<string>|null numbered Markdown lines */
-    private function ideas(mixed $ideas): ?array
+    /**
+     * @return list<string> numbered Markdown lines
+     *
+     * @throws RejectedAnswer
+     */
+    private function ideas(mixed $ideas): array
     {
         if (! is_array($ideas) || ! array_is_list($ideas) || count($ideas) < self::MIN_IDEAS || count($ideas) > self::MAX_IDEAS) {
-            return null;
+            throw new RejectedAnswer('keyIdeas is not a list of 3 to 6');
         }
 
         $lines = [];
         foreach ($ideas as $position => $idea) {
-            $lead = is_array($idea) ? $this->text($idea['lead'] ?? null, 80) : null;
-            $text = is_array($idea) ? $this->text($idea['text'] ?? null, 400) : null;
-            if ($lead === null || $text === null) {
-                return null;
-            }
+            $lead = $this->text(is_array($idea) ? ($idea['lead'] ?? null) : null, 80, 'keyIdeas.lead');
+            $text = $this->text(is_array($idea) ? ($idea['text'] ?? null) : null, 400, 'keyIdeas.text');
             // A lead reads as a heading sentence, so it ends in punctuation.
             if (preg_match('/[.!?:]$/u', $lead) !== 1) {
                 $lead .= '.';
@@ -84,27 +102,36 @@ final class InspectionalNotesComposer
     }
 
     /**
-     * @param  list<string>  $libraryTitles
-     * @return list<string>|null Markdown lines, library books first
+     * @param  list<LibraryBook>  $library
+     * @return list<string> Markdown lines, library books first, repeats dropped
+     *
+     * @throws RejectedAnswer
      */
-    private function pairs(mixed $pairs, array $libraryTitles): ?array
+    private function pairs(mixed $pairs, array $library): array
     {
         if (! is_array($pairs) || ! array_is_list($pairs) || count($pairs) < self::MIN_PAIRS || count($pairs) > self::MAX_PAIRS) {
-            return null;
+            throw new RejectedAnswer('pairsWith is not a list of 2 to 4');
         }
 
+        $catalog = $this->catalogKeys($library);
+        $seen = [];
         $inLibrary = [];
         $outside = [];
-        foreach ($pairs as $pair) {
-            $title = is_array($pair) ? $this->text($pair['title'] ?? null, 200) : null;
-            $author = is_array($pair) ? $this->text($pair['author'] ?? null, 120) : null;
-            $note = is_array($pair) ? $this->text($pair['note'] ?? null, 300) : null;
-            if ($title === null || $author === null || $note === null) {
-                return null;
-            }
 
-            $catalogTitle = $this->catalogTitle($title, $libraryTitles);
-            $line = '- **[['.($catalogTitle ?? $title)."]]**, by {$author}: {$note}";
+        foreach ($pairs as $pair) {
+            $title = $this->text(is_array($pair) ? ($pair['title'] ?? null) : null, 200, 'pairsWith.title');
+            $author = $this->text(is_array($pair) ? ($pair['author'] ?? null) : null, 120, 'pairsWith.author');
+            $note = $this->text(is_array($pair) ? ($pair['note'] ?? null) : null, 300, 'pairsWith.note');
+
+            $catalogTitle = $catalog[Title::matchKey($title)] ?? null;
+            $used = $catalogTitle ?? $title;
+
+            if (isset($seen[Title::matchKey($used)])) {
+                continue;
+            }
+            $seen[Title::matchKey($used)] = true;
+
+            $line = "- **[[{$used}]]**, by {$author}: {$note}";
             if ($catalogTitle === null) {
                 $outside[] = $line;
             } else {
@@ -112,79 +139,92 @@ final class InspectionalNotesComposer
             }
         }
 
+        if (count($seen) < self::MIN_PAIRS) {
+            throw new RejectedAnswer('pairsWith has fewer than 2 distinct books');
+        }
+
         return [...$inLibrary, ...$outside];
     }
 
     /**
-     * The catalog's own spelling of a title, when the library has it.
+     * Match keys that point at a catalog title, for both "Title" and "Title by Author".
+     * A catalog title with square brackets is left out: it could not be used in a [[reference]].
      *
-     * @param  list<string>  $libraryTitles
+     * @param  list<LibraryBook>  $library
+     * @return array<string, string> match key => the catalog's exact title
      */
-    private function catalogTitle(string $title, array $libraryTitles): ?string
+    private function catalogKeys(array $library): array
     {
-        $wanted = $this->normalize($title);
+        $keys = [];
+        foreach ($library as $entry) {
+            $title = $entry->title->toString();
+            if (preg_match('/[\[\]]/', $title) === 1) {
+                continue;
+            }
 
-        foreach ($libraryTitles as $entry) {
-            $cut = mb_strrpos($entry, ' by ');
-            $bare = $cut === false ? $entry : mb_substr($entry, 0, $cut);
-
-            // A title with no author may itself contain " by ", so try both readings.
-            foreach (array_unique([$bare, $entry]) as $candidate) {
-                if ($this->normalize($candidate) === $wanted && preg_match('/\[\[|\]\]/', $candidate) !== 1) {
-                    return $candidate;
-                }
+            $keys[Title::matchKey($title)] ??= $title;
+            if ($entry->firstAuthor !== null) {
+                $keys[Title::matchKey("{$title} by {$entry->firstAuthor->toString()}")] ??= $title;
             }
         }
 
-        return null;
-    }
-
-    private function normalize(string $title): string
-    {
-        return mb_strtolower(trim(strtr($title, ['‘' => "'", '’' => "'", '“' => '"', '”' => '"'])));
+        return $keys;
     }
 
     /**
-     * A trimmed, non-empty, single-line string within the limit, or null.
+     * A trimmed, non-empty, single-line string within the limit.
      *
      * The text lands on a public page, so it carries no Markdown links, images,
      * autolinks, HTML, escapes, or addresses. Rather than parse every link
      * form, we refuse the characters and patterns they all need.
+     *
+     * @throws RejectedAnswer
      */
-    private function text(mixed $value, int $max): ?string
+    private function text(mixed $value, int $max, string $field): string
     {
         if (! is_string($value)) {
-            return null;
+            throw new RejectedAnswer("{$field} is missing or not a string");
         }
 
         $value = trim($value);
 
-        if ($value === ''
-            || mb_strlen($value) > $max
-            || preg_match('/[\r\n]/', $value) === 1
-            || preg_match('/[\[\]<>\\\\`]/', $value) === 1
-            || str_contains($value, '://')
-            || preg_match('/www\./i', $value) === 1
-            || preg_match('/\S@\S+\.\S/', $value) === 1) {
-            return null;
+        if ($value === '') {
+            throw new RejectedAnswer("{$field} is blank");
+        }
+        if (mb_strlen($value) > $max) {
+            throw new RejectedAnswer("{$field} is longer than {$max} characters");
+        }
+        if (preg_match('/[\r\n]/', $value) === 1) {
+            throw new RejectedAnswer("{$field} has a line break");
+        }
+        if (preg_match('/[\[\]<>\\\\`]/', $value) === 1) {
+            throw new RejectedAnswer("{$field} has a bracket, angle bracket, backslash, or backtick");
+        }
+        if (str_contains($value, '://') || preg_match('/www\./i', $value) === 1) {
+            throw new RejectedAnswer("{$field} has a link");
+        }
+        if (preg_match('/\S@\S+\.\S/', $value) === 1) {
+            throw new RejectedAnswer("{$field} has an email address");
         }
 
         return $value;
+    }
+
+    /**
+     * @throws RejectedAnswer
+     */
+    private function optionalText(mixed $value, int $max, string $field): ?string
+    {
+        if ($value === null || (is_string($value) && trim($value) === '')) {
+            return null;
+        }
+
+        return $this->text($value, $max, $field);
     }
 
     /** A line-leading field with a backslash before any character that would start a Markdown block. */
     private function leading(string $text): string
     {
         return preg_match('/^[#+*|=-]/', $text) === 1 ? '\\'.$text : $text;
-    }
-
-    /** null for none, false for a value that breaks a rule, else the text */
-    private function optionalText(mixed $value, int $max): string|false|null
-    {
-        if ($value === null || (is_string($value) && trim($value) === '')) {
-            return null;
-        }
-
-        return $this->text($value, $max) ?? false;
     }
 }

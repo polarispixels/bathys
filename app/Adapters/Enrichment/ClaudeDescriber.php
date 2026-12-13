@@ -12,6 +12,7 @@ use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
 use Bathys\Ports\BookDescriber;
 use Bathys\Ports\BookDescription;
+use Bathys\Ports\LibraryBook;
 use GuzzleHttp\Client as Guzzle;
 use Illuminate\Support\Facades\Log;
 use JsonException;
@@ -52,7 +53,8 @@ TEXT;
 
     private const MAX_SUMMARY_CHARACTERS = 700;
 
-    private const SCHEMA = [
+    /** Public so a test can check that every object in it is closed. */
+    public const SCHEMA = [
         'type' => 'object',
         'properties' => [
             'known' => ['type' => 'boolean'],
@@ -100,7 +102,7 @@ TEXT;
         private int $maxRetries = 0,
     ) {}
 
-    public function describe(Title $title, array $authors, array $categoryNames, array $libraryTitles): ?BookDescription
+    public function describe(Title $title, array $authors, array $categoryNames, array $library): ?BookDescription
     {
         if ($this->apiKey === '') {
             return null;
@@ -109,7 +111,7 @@ TEXT;
         try {
             $message = $this->client()->messages->create(
                 maxTokens: 4000,
-                messages: [['role' => 'user', 'content' => $this->prompt($title, $authors, $categoryNames, $libraryTitles)]],
+                messages: [['role' => 'user', 'content' => $this->prompt($title, $authors, $categoryNames, $library)]],
                 model: $this->model,
                 outputConfig: ['effort' => 'low', 'format' => ['type' => 'json_schema', 'schema' => self::SCHEMA]],
                 system: self::SYSTEM_PROMPT,
@@ -119,9 +121,16 @@ TEXT;
                 return null;
             }
 
+            if ($message->stopReason === 'max_tokens') {
+                // The JSON was cut off, so there is nothing safe to read. Raise maxTokens if this recurs.
+                Log::warning('Book description cut off at the token limit.', ['title' => $title->toString(), 'stopReason' => 'max_tokens']);
+
+                return null;
+            }
+
             foreach ($message->content as $block) {
                 if ($block instanceof TextBlock) {
-                    return $this->descriptionFrom($block->text, $libraryTitles);
+                    return $this->descriptionFrom($block->text, $title, $library);
                 }
             }
 
@@ -134,11 +143,11 @@ TEXT;
     }
 
     /**
-     * @param  list<string>  $libraryTitles
+     * @param  list<LibraryBook>  $library
      *
      * @throws JsonException
      */
-    private function descriptionFrom(string $json, array $libraryTitles): ?BookDescription
+    private function descriptionFrom(string $json, Title $title, array $library): ?BookDescription
     {
         $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
 
@@ -149,7 +158,7 @@ TEXT;
         return new BookDescription(
             $this->summaryFrom($data['summary'] ?? null),
             array_values(array_filter((array) ($data['categories'] ?? []), is_string(...))),
-            (new InspectionalNotesComposer)->compose($data['inspectional'] ?? null, $libraryTitles),
+            (new InspectionalNotesComposer)->compose($data['inspectional'] ?? null, $library, $title),
         );
     }
 
@@ -172,14 +181,20 @@ TEXT;
     /**
      * @param  list<Author>  $authors
      * @param  list<string>  $categoryNames
-     * @param  list<string>  $libraryTitles
+     * @param  list<LibraryBook>  $library
      */
-    private function prompt(Title $title, array $authors, array $categoryNames, array $libraryTitles): string
+    private function prompt(Title $title, array $authors, array $categoryNames, array $library): string
     {
         return "Title: {$title->toString()}\n"
             .'Authors: '.($authors === [] ? '(none given)' : implode(', ', array_map(static fn (Author $a): string => $a->toString(), $authors)))."\n"
             .'Categories: '.($categoryNames === [] ? '(none)' : implode(', ', $categoryNames))."\n"
-            .'Library: '.($libraryTitles === [] ? '(none)' : implode('; ', $libraryTitles));
+            .'Library: '.($library === [] ? '(none)' : implode('; ', array_map($this->libraryLine(...), $library)));
+    }
+
+    /** "Title by First Author", or just "Title". The prompt's format is this adapter's business. */
+    private function libraryLine(LibraryBook $entry): string
+    {
+        return $entry->title->toString().($entry->firstAuthor === null ? '' : ' by '.$entry->firstAuthor->toString());
     }
 
     private function client(): Client

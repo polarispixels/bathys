@@ -14,6 +14,7 @@ use Bathys\Ports\BookRepository;
 use Bathys\Ports\CategoryRepository;
 use Bathys\Ports\CoverLibrary;
 use Bathys\Ports\FoundCover;
+use Bathys\Ports\LibraryBook;
 
 /**
  * Fills in what a book is missing: a cover, an ISBN, a summary, categories, inspectional notes.
@@ -89,26 +90,24 @@ final class EnrichBook
 
         $names = array_map(static fn (Category $category): string => $category->name()->toString(), $known);
 
-        return $this->describer->describe($book->title(), $book->authors(), $names, $this->libraryTitles($book));
+        return $this->describer->describe($book->title(), $book->authors(), $names, $this->library($book));
     }
 
     /**
      * The other books in the catalog, so the describer can suggest pairings from the library.
      *
-     * @return list<string>
+     * @return list<LibraryBook>
      */
-    private function libraryTitles(Book $book): array
+    private function library(Book $book): array
     {
-        $titles = [];
+        $library = [];
         foreach ($this->books->all() as $other) {
-            if ($other->id()->equals($book->id())) {
-                continue;
+            if (! $other->id()->equals($book->id())) {
+                $library[] = new LibraryBook($other->title(), $other->authors()[0] ?? null);
             }
-            $first = $other->authors()[0] ?? null;
-            $titles[] = $other->title()->toString().($first === null ? '' : ' by '.$first->toString());
         }
 
-        return $titles;
+        return $library;
     }
 
     private function applyCoverAndIsbn(Book $book, ?FoundCover $found): bool

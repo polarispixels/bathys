@@ -33,6 +33,22 @@ final readonly class Title
         return new self($normalized);
     }
 
+    /**
+     * The key two spellings of a title share when they should count as the same
+     * book: case, curly versus straight quotes, and runs of whitespace do not
+     * matter. The one rule for "the same title" in the catalog, the notes, and
+     * enrichment. It never replaces equals(), which stays exact.
+     */
+    public static function matchKey(string $text): string
+    {
+        $straight = strtr($text, [
+            "\u{2018}" => "'", "\u{2019}" => "'", "\u{201A}" => "'", "\u{201B}" => "'",
+            "\u{201C}" => '"', "\u{201D}" => '"', "\u{201E}" => '"', "\u{201F}" => '"',
+        ]);
+
+        return trim(preg_replace('/\s+/u', ' ', mb_strtolower($straight)) ?? '');
+    }
+
     public function toString(): string
     {
         return $this->value;
