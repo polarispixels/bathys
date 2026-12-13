@@ -24,3 +24,11 @@ it('says so when text is not valid UTF-8', function () {
         expect($e->getMessage())->not->toContain('blank')->and($e->getMessage())->toContain('UTF-8');
     }
 });
+
+it('gives one match key to titles that differ only in case, curly quotes, or spacing', function () {
+    $key = Title::matchKey("Don't Make Me Think");
+
+    expect(Title::matchKey("  DON\u{2019}T  make\tme\u{00A0}think "))->toBe($key)
+        ->and(Title::matchKey("\u{201C}Quoted\u{201D} \u{2018}Title\u{2019}"))->toBe(Title::matchKey('"quoted" \'title\''))
+        ->and(Title::matchKey('Deep Work'))->not->toBe($key);
+});

@@ -13,6 +13,7 @@ interface BookDescriber
     /**
      * @param  list<Author>  $authors
      * @param  list<string>  $categoryNames  the category names the book may be placed in
+     * @param  list<LibraryBook>  $library  every other book in the catalog
      */
-    public function describe(Title $title, array $authors, array $categoryNames): ?BookDescription;
+    public function describe(Title $title, array $authors, array $categoryNames, array $library): ?BookDescription;
 }

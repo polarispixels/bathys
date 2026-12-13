@@ -7,6 +7,7 @@ use App\Models\CategoryRecord;
 use Bathys\Application\AddBook;
 use Bathys\Application\AddCategory;
 use Bathys\Domain\Book\CoverUrl;
+use Bathys\Domain\Book\InspectionalNotes;
 use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
 use Bathys\Domain\Category\CategoryName;
@@ -32,7 +33,7 @@ beforeEach(function () {
     $this->app->instance(EnrichmentRequests::class, new RecordingEnrichmentRequests);
     app(AddCategory::class)->execute(CategoryName::fromString('Business'));
     $this->covers = new FakeCoverLibrary(new FoundCover(CoverUrl::fromString('https://bathys.test/storage/covers/x.jpg')));
-    $this->describer = new FakeBookDescriber(new BookDescription(Summary::fromString('About strategy.'), ['Business']));
+    $this->describer = new FakeBookDescriber(new BookDescription(Summary::fromString('About strategy.'), ['Business'], InspectionalNotes::fromString('### The one thing')));
     $this->app->instance(CoverLibrary::class, $this->covers);
     $this->app->instance(BookDescriber::class, $this->describer);
 });
@@ -47,8 +48,8 @@ it('enriches every book that is missing something and prints one line each', fun
     addBare('Beta');
 
     $this->artisan('bathys:enrich', ['--pause' => 0])
-        ->expectsOutputToContain('Alpha: cover, summary, categories')
-        ->expectsOutputToContain('Beta: cover, summary, categories')
+        ->expectsOutputToContain('Alpha: cover, summary, categories, inspectional notes')
+        ->expectsOutputToContain('Beta: cover, summary, categories, inspectional notes')
         ->assertSuccessful();
 
     expect(BookRecord::query()->whereNotNull('cover_url')->whereNotNull('summary')->count())->toBe(2);
@@ -69,7 +70,7 @@ it('enriches one book by id', function () {
     addBare('Beta');
 
     $this->artisan('bathys:enrich', ['id' => $id, '--pause' => 0])
-        ->expectsOutputToContain('Alpha: cover, summary, categories')
+        ->expectsOutputToContain('Alpha: cover, summary, categories, inspectional notes')
         ->doesntExpectOutputToContain('Beta')
         ->assertSuccessful();
 });
@@ -117,4 +118,18 @@ it('fails when the one book asked for throws', function () {
     $this->artisan('bathys:enrich', ['id' => $id, '--pause' => 0])
         ->expectsOutputToContain('Alpha: failed (RuntimeException)')
         ->assertFailed();
+});
+
+it('treats a book with all five fields as done, and one missing only inspectional notes as a target', function () {
+    $id = addBare('Alpha');
+    $this->artisan('bathys:enrich', ['--pause' => 0])->assertSuccessful();
+    $calls = $this->describer->calls;
+
+    $this->artisan('bathys:enrich', ['--pause' => 0])->assertSuccessful();
+    expect($this->describer->calls)->toBe($calls);
+
+    BookRecord::query()->where('id', $id)->update(['inspectional_notes' => null]);
+    $this->artisan('bathys:enrich', ['--pause' => 0])
+        ->expectsOutputToContain('Alpha: inspectional notes')
+        ->assertSuccessful();
 });

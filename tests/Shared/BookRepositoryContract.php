@@ -9,6 +9,7 @@ use Bathys\Domain\Book\Book;
 use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
+use Bathys\Domain\Book\InspectionalNotes;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\ReadingNotes;
 use Bathys\Domain\Book\Status;
@@ -244,6 +245,24 @@ trait BookRepositoryContract
         $repository->save($book);
 
         $this->assertNull($repository->find($id)?->readingNotes());
+    }
+
+    public function test_inspectional_notes_survive_a_save_and_can_be_cleared(): void
+    {
+        $repository = $this->makeRepository();
+        $id = BookId::fromString('00000000-0000-7000-8000-0000000000cb');
+        $book = Book::add($id, Title::fromString('Dune'), new \DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+        $book->writeInspectionalNotes(InspectionalNotes::fromString("### The one thing\n\nSee [[Cosmos]]."));
+        $repository->save($book);
+
+        $found = $repository->find($id);
+        $this->assertSame("### The one thing\n\nSee [[Cosmos]].", $found?->inspectionalNotes()?->toString());
+        $this->assertNull($found?->readingNotes());
+
+        $book->writeInspectionalNotes(null);
+        $repository->save($book);
+
+        $this->assertNull($repository->find($id)?->inspectionalNotes());
     }
 
     public function test_a_books_categories_survive_a_save(): void

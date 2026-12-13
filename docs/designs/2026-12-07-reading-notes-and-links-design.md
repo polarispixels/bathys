@@ -15,7 +15,7 @@ The notes template was worked out with Ryan on Man's Search for Meaning, shaped 
 - **Persistence.** A nullable `reading_notes` text column; the mapper and the shared repository suite cover it.
 - **Contract.** `BookAttributes.readingNotes` (string or null, `maxLength` 50,000), read only through the API, like the summary. The contract-limits test keeps the two limits equal.
 - **MCP.** `update-book` takes `readingNotes`; an empty string or null clears it. Every tool that returns a book returns its notes. Enrichment never writes notes: they are written on request.
-- **Web.** The book page gets a fifth prop, `readingNotesHtml`. It is not new data but the contract's `readingNotes` rendered on the server by `App\Http\Web\ReadingNotesRenderer` (CommonMark with GitHub tables, raw HTML stripped, unsafe links dropped, external links opening in a new tab). Rendering on the server means no new frontend dependency and one place that decides what HTML is safe. The page shows the notes below the book, under "Reading notes", with a line saying they were drafted with Claude.
+- **Web.** The book page gets a fifth prop, `readingNotesHtml`. It is not new data but the contract's `readingNotes` rendered on the server by `App\Http\Web\NotesRenderer` (CommonMark with GitHub tables, raw HTML stripped, unsafe links dropped, external links opening in a new tab). Rendering on the server means no new frontend dependency and one place that decides what HTML is safe. The page shows the notes below the book, under "Reading notes", with a line saying they were drafted with Claude.
 
 The notes are public, like the rest of a book's page (spec decision 20). They hold short quotes only, as evidence for a claim, which keeps them on the right side of copyright.
 

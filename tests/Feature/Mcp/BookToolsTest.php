@@ -246,6 +246,36 @@ it('writes, keeps, and clears reading notes', function () {
         ->assertStructuredContentPath('data.attributes.readingNotes', null);
 });
 
+it('writes, keeps, and clears inspectional notes, apart from the reading notes', function () {
+    $id = shelve('Cosmos');
+    $notes = "### The one thing\n\nPairs with [[Walden]].";
+
+    mcp()->tool(UpdateBookTool::class, ['id' => $id, 'inspectionalNotes' => $notes])
+        ->assertOk()
+        ->assertStructuredContentPath('data.attributes.inspectionalNotes', $notes)
+        ->assertStructuredContentPath('data.attributes.readingNotes', null);
+
+    mcp()->tool(UpdateBookTool::class, ['id' => $id, 'depth' => 1])
+        ->assertStructuredContentPath('data.attributes.inspectionalNotes', $notes);
+
+    mcp()->tool(GetBookTool::class, ['id' => $id])
+        ->assertStructuredContentPath('data.attributes.inspectionalNotes', $notes);
+
+    mcp()->tool(UpdateBookTool::class, ['id' => $id, 'inspectionalNotes' => null])
+        ->assertStructuredContentPath('data.attributes.inspectionalNotes', null);
+});
+
+it('leaves both kinds of notes out of search results', function () {
+    $id = shelve('Cosmos');
+    mcp()->tool(UpdateBookTool::class, ['id' => $id, 'inspectionalNotes' => 'Inspected.', 'readingNotes' => 'Studied.']);
+
+    $response = mcp()->tool(SearchBooksTool::class, []);
+
+    $response->assertOk()
+        ->assertStructuredContentPath('data.0.attributes.title', 'Cosmos')
+        ->assertStructuredContentPath('data.0.attributes', fn (array $attributes) => ! array_key_exists('inspectionalNotes', $attributes) && ! array_key_exists('readingNotes', $attributes));
+});
+
 it('refuses an update with nothing to change', function () {
     $id = shelve('Cosmos');
 

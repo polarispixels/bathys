@@ -11,7 +11,8 @@ type Props = {
     categories: components['schemas']['CategoryCollection'];
     depthLevel: { data: components['schemas']['DepthLevelResource'] };
     depthLevels: components['schemas']['DepthLevelCollection'];
-    // The contract's readingNotes, already turned into safe HTML by the server.
+    // The contract's inspectionalNotes and readingNotes, already turned into safe HTML by the server.
+    inspectionalNotesHtml: string | null;
     readingNotesHtml: string | null;
 };
 
@@ -24,6 +25,7 @@ export default function Book({
     categories,
     depthLevel,
     depthLevels,
+    inspectionalNotesHtml,
     readingNotesHtml,
 }: Props) {
     const { auth } = usePage().props;
@@ -167,16 +169,40 @@ export default function Book({
                         </section>
                     </div>
                 </article>
-                {readingNotesHtml && (
+                {inspectionalNotesHtml && (
                     <section
-                        aria-labelledby="reading-notes"
+                        aria-labelledby="inspectional-notes"
                         className="mt-12 border-t border-border pt-8"
                     >
                         <h2
-                            id="reading-notes"
+                            id="inspectional-notes"
                             className="font-serif text-3xl font-medium tracking-tight"
                         >
-                            Reading notes
+                            Inspectional notes
+                        </h2>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                            Drafted by Claude: what an inspectional read tells
+                            you, in Adler's sense.
+                        </p>
+                        {/* Safe to inject: the server strips raw HTML and unsafe links before it gets here. */}
+                        <div
+                            className="prose mt-6 max-w-none font-serif prose-headings:font-medium prose-table:text-sm"
+                            dangerouslySetInnerHTML={{
+                                __html: inspectionalNotesHtml,
+                            }}
+                        />
+                    </section>
+                )}
+                {readingNotesHtml && (
+                    <section
+                        aria-labelledby="analytical-notes"
+                        className="mt-12 border-t border-border pt-8"
+                    >
+                        <h2
+                            id="analytical-notes"
+                            className="font-serif text-3xl font-medium tracking-tight"
+                        >
+                            Analytical notes
                         </h2>
                         <p className="mt-2 text-xs text-muted-foreground">
                             Drafted with Claude, following Adler's How to Read a

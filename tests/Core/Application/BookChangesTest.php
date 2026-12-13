@@ -50,3 +50,12 @@ it('tells reading notes sent as null from notes not sent', function () {
         ->and($cleared->readingNotes())->toBeNull()
         ->and($cleared->isEmpty())->toBeFalse();
 });
+
+it('tells inspectional notes sent as null from notes not sent', function () {
+    $cleared = BookChanges::none()->withInspectionalNotes(null);
+
+    expect(BookChanges::none()->changesInspectionalNotes())->toBeFalse()
+        ->and($cleared->changesInspectionalNotes())->toBeTrue()
+        ->and($cleared->inspectionalNotes())->toBeNull()
+        ->and($cleared->isEmpty())->toBeFalse();
+});

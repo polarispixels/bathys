@@ -14,9 +14,10 @@ use Bathys\Ports\BookRepository;
 use Bathys\Ports\CategoryRepository;
 use Bathys\Ports\CoverLibrary;
 use Bathys\Ports\FoundCover;
+use Bathys\Ports\LibraryBook;
 
 /**
- * Fills in what a book is missing: a cover, an ISBN, a summary, categories.
+ * Fills in what a book is missing: a cover, an ISBN, a summary, categories, inspectional notes.
  * It only ever fills empty fields, so it never undoes something Ryan set, and
  * it never creates categories. Both outside sources may know nothing or fail
  * (they return null); then the book is left as it was.
@@ -83,13 +84,30 @@ final class EnrichBook
     /** @param  list<Category>  $known */
     private function lookUpDescription(Book $book, array $known): ?BookDescription
     {
-        if ($book->summary() !== null && $book->categoryIds() !== []) {
+        if ($book->summary() !== null && $book->categoryIds() !== [] && $book->inspectionalNotes() !== null) {
             return null;
         }
 
         $names = array_map(static fn (Category $category): string => $category->name()->toString(), $known);
 
-        return $this->describer->describe($book->title(), $book->authors(), $names);
+        return $this->describer->describe($book->title(), $book->authors(), $names, $this->library($book));
+    }
+
+    /**
+     * The other books in the catalog, so the describer can suggest pairings from the library.
+     *
+     * @return list<LibraryBook>
+     */
+    private function library(Book $book): array
+    {
+        $library = [];
+        foreach ($this->books->all() as $other) {
+            if (! $other->id()->equals($book->id())) {
+                $library[] = new LibraryBook($other->title(), $other->authors()[0] ?? null);
+            }
+        }
+
+        return $library;
     }
 
     private function applyCoverAndIsbn(Book $book, ?FoundCover $found): bool
@@ -121,6 +139,10 @@ final class EnrichBook
         $changed = false;
         if ($book->summary() === null && $description->summary !== null) {
             $book->summarize($description->summary);
+            $changed = true;
+        }
+        if ($book->inspectionalNotes() === null && $description->inspectionalNotes !== null) {
+            $book->writeInspectionalNotes($description->inspectionalNotes);
             $changed = true;
         }
         if ($book->categoryIds() === []) {

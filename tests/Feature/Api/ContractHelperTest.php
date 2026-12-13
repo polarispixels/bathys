@@ -40,6 +40,7 @@ function contractHelperBook(): array
             'depth' => 2,
             'summary' => null,
             'readingNotes' => null,
+            'inspectionalNotes' => null,
             'addedAt' => '2026-12-05T10:00:00+00:00',
         ],
         'relationships' => ['categories' => ['data' => []]],

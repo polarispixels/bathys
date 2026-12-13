@@ -15,7 +15,7 @@ class EnrichBooks extends Command
 {
     protected $signature = 'bathys:enrich {id? : Enrich only this book} {--pause=1 : Seconds to wait between books}';
 
-    protected $description = 'Fill in missing covers, ISBNs, summaries, and categories, one book at a time';
+    protected $description = 'Fill in missing covers, ISBNs, summaries, categories, and inspectional notes, one book at a time';
 
     public function handle(BookRepository $books, EnrichBook $enrich): int
     {
@@ -69,7 +69,7 @@ class EnrichBooks extends Command
             return $book === null ? null : [$book];
         }
 
-        return array_values(array_filter($books->all(), static fn (Book $book): bool => count(self::filled($book)) < 4));
+        return array_values(array_filter($books->all(), static fn (Book $book): bool => count(self::filled($book)) < 5));
     }
 
     /** @return list<string> the fields the book has, in a fixed order */
@@ -80,6 +80,7 @@ class EnrichBooks extends Command
             'ISBN' => $book->hasIsbn(),
             'summary' => $book->summary() !== null,
             'categories' => $book->categoryIds() !== [],
+            'inspectional notes' => $book->inspectionalNotes() !== null,
         ]));
     }
 }

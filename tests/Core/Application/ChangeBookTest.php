@@ -13,6 +13,7 @@ use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
+use Bathys\Domain\Book\InspectionalNotes;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\ReadingNotes;
 use Bathys\Domain\Book\Status;
@@ -240,4 +241,18 @@ it('sets, keeps, and clears the reading notes', function () {
 
     $change->execute($id, BookChanges::none()->withReadingNotes(null));
     expect($books->find($id)->readingNotes())->toBeNull();
+});
+
+it('sets, keeps, and clears the inspectional notes', function () {
+    [$books, , $add, , $change] = changeBookWorld();
+    $id = changeBookOriginal($add);
+
+    $change->execute($id, BookChanges::none()->withInspectionalNotes(InspectionalNotes::fromString('### The one thing')));
+    expect($books->find($id)->inspectionalNotes()->toString())->toBe('### The one thing');
+
+    $change->execute($id, BookChanges::none()->withSummary(Summary::fromString('Kept.')));
+    expect($books->find($id)->inspectionalNotes()->toString())->toBe('### The one thing');
+
+    $change->execute($id, BookChanges::none()->withInspectionalNotes(null));
+    expect($books->find($id)->inspectionalNotes())->toBeNull();
 });

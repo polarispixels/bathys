@@ -31,7 +31,7 @@ final class BookController
         $read = $reader->read($request);
 
         return JsonApiResponse::data([
-            'data' => BookResource::collection($listBooks->execute($read['status'], $read['filter']))->resolve(),
+            'data' => BookResource::listOf($listBooks->execute($read['status'], $read['filter'])),
         ]);
     }
 

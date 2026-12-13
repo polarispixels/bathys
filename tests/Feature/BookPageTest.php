@@ -95,6 +95,7 @@ it('renders a book that has only a title', function () {
         ->where('book.data.attributes.summary', null)
         ->where('book.data.attributes.readingNotes', null)
         ->where('readingNotesHtml', null)
+        ->where('inspectionalNotesHtml', null)
         ->where('depthLevel.data.attributes.value', 0)
         ->has('categories.data', 0));
 });
@@ -128,6 +129,27 @@ it('passes the reading notes as Markdown and as safe HTML', function () {
             ->toContain('target="_blank"')
             ->not->toContain('<script')
             ->not->toContain('javascript:');
+    });
+});
+
+it('turns [[Title]] in either kind of notes into a link or a tag', function () {
+    $book = app(AddBook::class)->execute(Title::fromString('Walden'))->book();
+    $wanted = app(AddBook::class)->execute(Title::fromString('Emma'), [], Status::Wanted)->book();
+    DB::table('books')->where('id', $book->id()->toString())->update([
+        'inspectional_notes' => "### Pairs with\n\n- **[[emma]]**, by Jane Austen\n- [[Unknown Book]]",
+        'reading_notes' => 'Compare [[Walden]] and [[Missing]].',
+    ]);
+
+    $this->get('/books/'.$book->id()->toString())->assertOk()->assertInertia(function (Assert $page) use ($book, $wanted) {
+        $props = $page->toArray()['props'];
+
+        expect($props['inspectionalNotesHtml'])
+            ->toContain('<a href="/books/'.$wanted->id()->toString().'">emma</a>')
+            ->toContain('Unknown Book <span class="not-in-library">not in the library</span>')
+            ->and($props['readingNotesHtml'])
+            ->toContain('<a href="/books/'.$book->id()->toString().'">Walden</a>')
+            ->toContain('Missing <span class="not-in-library">');
+        Contract::assertMatchesSchema($props['book'], 'BookDocument');
     });
 });
 

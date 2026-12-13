@@ -6,6 +6,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-13
+
+### Added
+- **Inspectional notes on every book.** What a big fan of the book would tell you in a bookstore: the one thing, the problem, key ideas, an optional Keep in mind and Try this, and the books it pairs with. Enrichment writes them for every new book, and `php artisan bathys:enrich` fills them in for books that lack them (spec decision 35, [ADR-0015](docs/adr/0015-inspectional-notes-and-book-references.md)).
+- **Book references in notes.** `[[Exact Title]]` in either kind of notes links to that book's page when it is in the library, and shows a "not in the library" tag when it is not. Links are worked out when the page is shown, so a book added later is linked everywhere at once.
+- `update-book` takes `inspectionalNotes`.
+
+### Changed
+- The book page shows "Inspectional notes", then "Analytical notes" (the reading notes, still written only on request).
+- Lists leave notes out: `search-books`, the API's book list, and the shelf page carry no notes. A single book (`get-book`, the API's book, the book page) includes them.
+
+### Security
+- Text Claude writes for inspectional notes can't carry links, images, or HTML: fields with brackets, angle brackets, backslashes, backticks, web addresses, or email addresses are refused.
+
 ## [0.21.1] - 2026-12-08
 
 ### Added

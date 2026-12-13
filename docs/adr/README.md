@@ -63,6 +63,7 @@ A guiding observation: the lines between technology stacks are getting blurrier 
 | [0012](0012-one-theme-file-of-named-colors-and-fonts.md) | One Theme File of Named Colors and Fonts | Accepted |
 | [0013](0013-mcp-sign-in-with-oauth-through-passport.md) | MCP Clients Sign In With OAuth Through Passport | Accepted |
 | [0014](0014-enrichment-through-ports-after-the-response.md) | Enrichment Runs Through Ports, After the Response | Accepted |
+| [0015](0015-inspectional-notes-and-book-references.md) | Inspectional Notes Get Their Own Field, and Book References Resolve When the Page Is Shown | Accepted |
 
 ## Origin
 

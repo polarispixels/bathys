@@ -7,6 +7,7 @@ use Bathys\Domain\Book\Book;
 use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
+use Bathys\Domain\Book\InspectionalNotes;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\ReadingNotes;
 use Bathys\Domain\Book\Status;
@@ -247,4 +248,17 @@ it('starts with no reading notes, takes some, and gives them up', function () {
 
     $book->writeNotes(null);
     expect($book->readingNotes())->toBeNull();
+});
+
+it('starts with no inspectional notes, takes some, and gives them up', function () {
+    $book = plainBook();
+    expect($book->inspectionalNotes())->toBeNull();
+
+    $notes = InspectionalNotes::fromString("### The one thing\n\nA desert planet.");
+    $book->writeInspectionalNotes($notes);
+    expect($book->inspectionalNotes()->equals($notes))->toBeTrue()
+        ->and($book->readingNotes())->toBeNull();
+
+    $book->writeInspectionalNotes(null);
+    expect($book->inspectionalNotes())->toBeNull();
 });

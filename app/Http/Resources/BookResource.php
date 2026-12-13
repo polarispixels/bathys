@@ -18,11 +18,40 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class BookResource extends JsonResource
 {
+    private bool $withNotes = true;
+
+    /**
+     * A book as it appears in a list: without its notes. Notes can run to tens
+     * of thousands of characters and the shelf page is public, so a list
+     * carries the facts of each book and a single-book response carries the notes.
+     */
+    public static function forList(Book $book): self
+    {
+        $resource = new self($book);
+        $resource->withNotes = false;
+
+        return $resource;
+    }
+
+    /**
+     * @param  iterable<Book>  $books
+     * @return list<array<string, mixed>>
+     */
+    public static function listOf(iterable $books): array
+    {
+        $resolved = [];
+        foreach ($books as $book) {
+            $resolved[] = self::forList($book)->resolve();
+        }
+
+        return $resolved;
+    }
+
     /**
      * @return array{
      *     type: string,
      *     id: string,
-     *     attributes: array{title: string, authors: list<string>, isbn: ?string, coverUrl: ?string, status: string, depth: int, summary: ?string, readingNotes: ?string, addedAt: string},
+     *     attributes: array<string, mixed>,
      *     relationships: array{categories: array{data: list<array{type: string, id: string}>}}
      * }
      */
@@ -41,7 +70,10 @@ final class BookResource extends JsonResource
                 'status' => $book->status()->value,
                 'depth' => $book->depth()->value,
                 'summary' => $book->summary()?->toString(),
-                'readingNotes' => $book->readingNotes()?->toString(),
+                ...($this->withNotes ? [
+                    'readingNotes' => $book->readingNotes()?->toString(),
+                    'inspectionalNotes' => $book->inspectionalNotes()?->toString(),
+                ] : []),
                 'addedAt' => $book->addedAt()->format(DATE_RFC3339),
             ],
             'relationships' => [

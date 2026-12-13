@@ -8,6 +8,7 @@ use Bathys\Domain\Book\Book;
 use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\CoverUrl;
 use Bathys\Domain\Book\Depth;
+use Bathys\Domain\Book\InspectionalNotes;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\ReadingNotes;
 use Bathys\Domain\Book\Status;
@@ -33,6 +34,7 @@ it('serializes a book with an ISBN, a cover, a depth, and categories', function 
         Depth::ReadAnalytically,
         Summary::fromString('A <b>practical</b> guide to reading.'),
         ReadingNotes::fromString('## Unity'),
+        InspectionalNotes::fromString('### The one thing'),
     );
 
     expect((new BookResource($book))->toArray(Request::create('/')))->toBe([
@@ -47,6 +49,7 @@ it('serializes a book with an ISBN, a cover, a depth, and categories', function 
             'depth' => 4,
             'summary' => 'A <b>practical</b> guide to reading.',
             'readingNotes' => '## Unity',
+            'inspectionalNotes' => '### The one thing',
             'addedAt' => '2026-01-02T03:04:05+00:00',
         ],
         'relationships' => [
@@ -68,5 +71,20 @@ it('serializes a missing summary and missing reading notes as null', function ()
     $attributes = (new BookResource($book))->toArray(Request::create('/'))['attributes'];
 
     expect($attributes['summary'])->toBeNull()
-        ->and($attributes['readingNotes'])->toBeNull();
+        ->and($attributes['readingNotes'])->toBeNull()
+        ->and($attributes['inspectionalNotes'])->toBeNull();
+});
+
+it('leaves both notes attributes out when serialized for a list', function () {
+    $book = Book::add(
+        BookId::fromString('11111111-1111-4111-8111-111111111111'),
+        Title::fromString('Dune'),
+        new DateTimeImmutable('2026-01-02 03:04:05', new DateTimeZone('UTC')),
+    );
+    $book->writeInspectionalNotes(InspectionalNotes::fromString('### The one thing'));
+
+    $attributes = BookResource::forList($book)->toArray(Request::create('/'))['attributes'];
+
+    expect($attributes)->not->toHaveKeys(['readingNotes', 'inspectionalNotes'])
+        ->and($attributes['title'])->toBe('Dune');
 });

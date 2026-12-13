@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bathys\Domain\Book;
 
-use Bathys\Domain\InvalidText;
+use Bathys\Domain\NotesText;
 
 /**
  * Long-form reading notes on a book, in Markdown: the study guide Ryan and
@@ -20,24 +20,13 @@ final readonly class ReadingNotes
 
     public static function fromString(string $text): self
     {
-        // Check first: the regex calls below return null on invalid bytes.
-        if (! mb_check_encoding($text, 'UTF-8')) {
-            throw InvalidText::notUtf8();
-        }
+        $trimmed = NotesText::trimmed($text);
 
-        // Notes are often pasted from Windows, so CRLF line endings become plain line breaks.
-        $text = str_replace("\r\n", "\n", $text);
-        $trimmed = preg_replace('/^\s+|\s+$/u', '', $text) ?? '';
-
-        // Line breaks and tabs are the only control characters allowed. Bidi
-        // controls are refused, because they can make text read differently
-        // from how it is stored.
-        if (preg_match('/[^\P{Cc}\n\t]|[\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', $trimmed) === 1) {
+        if (NotesText::hasControlCharacters($trimmed)) {
             throw InvalidReadingNotes::controlCharacters();
         }
 
-        $normalized = \Normalizer::normalize($trimmed, \Normalizer::FORM_C);
-        $normalized = $normalized === false ? '' : $normalized;
+        $normalized = NotesText::composed($trimmed);
 
         if ($normalized === '') {
             throw InvalidReadingNotes::blank();
