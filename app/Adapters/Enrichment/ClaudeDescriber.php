@@ -58,8 +58,9 @@ TEXT;
             'known' => ['type' => 'boolean'],
             'summary' => ['type' => ['string', 'null']],
             'categories' => ['type' => 'array', 'items' => ['type' => 'string']],
-            'inspectional' => [
-                'type' => ['object', 'null'],
+            // anyOf, not a type list: the documented way to make an object nullable in structured outputs.
+            'inspectional' => ['anyOf' => [[
+                'type' => 'object',
                 'properties' => [
                     'oneThing' => ['type' => 'string'],
                     'problem' => ['type' => 'string'],
@@ -80,7 +81,7 @@ TEXT;
                 ],
                 'required' => ['oneThing', 'problem', 'keyIdeas', 'keepInMind', 'tryThis', 'pairsWith'],
                 'additionalProperties' => false,
-            ],
+            ], ['type' => 'null']]],
         ],
         'required' => ['known', 'summary', 'categories', 'inspectional'],
         'additionalProperties' => false,
