@@ -36,9 +36,41 @@ function messageResponse(array $text, string $stopReason = 'end_turn'): Response
     ], JSON_THROW_ON_ERROR));
 }
 
-function ask(ClaudeDescriber $describer): mixed
+/** @param  list<string>  $library */
+function ask(ClaudeDescriber $describer, array $library = []): mixed
 {
-    return $describer->describe(Title::fromString('Good Strategy Bad Strategy'), [Author::fromString('Richard Rumelt')], ['Business', 'Leadership']);
+    return $describer->describe(Title::fromString('Good Strategy Bad Strategy'), [Author::fromString('Richard Rumelt')], ['Business', 'Leadership'], $library);
+}
+
+/**
+ * A valid inspectional answer; pass overrides to break one field.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function inspectional(array $overrides = []): array
+{
+    return array_replace([
+        'oneThing' => 'Good strategy faces the problem and picks a focus.',
+        'problem' => 'Why do so many plans fail?',
+        'keyIdeas' => [
+            ['lead' => 'Two kinds of failure.', 'text' => 'We fail by choosing badly.'],
+            ['lead' => 'Name the challenge', 'text' => 'A diagnosis comes first.'],
+            ['lead' => 'Coherent action!', 'text' => 'Actions must reinforce each other.'],
+        ],
+        'keepInMind' => null,
+        'tryThis' => null,
+        'pairsWith' => [
+            ['title' => 'Playing to Win', 'author' => 'A. G. Lafley', 'note' => 'A practical strategy cascade.'],
+            ['title' => 'Atomic Habits', 'author' => 'James Clear', 'note' => 'Small changes, applied daily.'],
+        ],
+    ], $overrides);
+}
+
+/** @param  array<string, mixed>  $inspectional */
+function answerWith(array $inspectional): Response
+{
+    return messageResponse(['known' => true, 'summary' => 'A book about strategy.', 'categories' => ['Business'], 'inspectional' => $inspectional]);
 }
 
 it('returns the summary and categories for a book it knows', function () {
@@ -114,4 +146,108 @@ it('keeps a summary of exactly 700 characters', function () {
     $described = ask(describer([messageResponse(['known' => true, 'summary' => str_repeat('a', 700), 'categories' => []])]));
 
     expect($described->summary)->not->toBeNull();
+});
+
+it('composes the inspectional notes in the approved template', function () {
+    $described = ask(describer([answerWith(inspectional())]));
+
+    expect($described->inspectionalNotes->toString())->toBe(<<<'MD'
+    ### The one thing
+
+    Good strategy faces the problem and picks a focus.
+
+    ### The problem
+
+    Why do so many plans fail?
+
+    ### Key ideas
+
+    1. **Two kinds of failure.** We fail by choosing badly.
+    2. **Name the challenge.** A diagnosis comes first.
+    3. **Coherent action!** Actions must reinforce each other.
+
+    ### Pairs with
+
+    - **[[Playing to Win]]**, by A. G. Lafley: A practical strategy cascade.
+    - **[[Atomic Habits]]**, by James Clear: Small changes, applied daily.
+    MD);
+});
+
+it('includes Keep in mind and Try this when given, and treats empty strings as absent', function () {
+    $both = ask(describer([answerWith(inspectional(['keepInMind' => 'Some evidence is dated.', 'tryThis' => 'Write down your biggest obstacle.']))]));
+    $empty = ask(describer([answerWith(inspectional(['keepInMind' => '  ', 'tryThis' => '']))]));
+
+    expect($both->inspectionalNotes->toString())
+        ->toContain("### Keep in mind\n\nSome evidence is dated.\n\n### Try this\n\nWrite down your biggest obstacle.\n\n### Pairs with")
+        ->and($empty->inspectionalNotes->toString())->not->toContain('Keep in mind')->not->toContain('Try this');
+});
+
+it('puts library pairs first and uses the catalog title, matching case and curly quotes', function () {
+    $pairs = [
+        ['title' => 'Playing to Win', 'author' => 'A. G. Lafley', 'note' => 'Outside.'],
+        ['title' => 'the e-myth revisited', 'author' => 'Michael Gerber', 'note' => 'Library one.'],
+        ['title' => 'Don’t Make Me Think', 'author' => 'Steve Krug', 'note' => 'Library two.'],
+    ];
+    $described = ask(describer([answerWith(inspectional(['pairsWith' => $pairs]))]), [
+        'The E-Myth Revisited by Michael E. Gerber',
+        "Don't Make Me Think",
+    ]);
+
+    expect($described->inspectionalNotes->toString())->toEndWith(
+        "- **[[The E-Myth Revisited]]**, by Michael Gerber: Library one.\n"
+        ."- **[[Don't Make Me Think]]**, by Steve Krug: Library two.\n"
+        .'- **[[Playing to Win]]**, by A. G. Lafley: Outside.'
+    );
+});
+
+it('drops only the inspectional notes when they break a rule, and keeps the summary and categories', function (array $overrides) {
+    $described = ask(describer([answerWith(inspectional($overrides))]));
+
+    expect($described->inspectionalNotes)->toBeNull()
+        ->and($described->summary->toString())->toBe('A book about strategy.')
+        ->and($described->categoryNames)->toBe(['Business']);
+})->with(function () {
+    $idea = ['lead' => 'Lead.', 'text' => 'Text.'];
+    $pair = ['title' => 'Atomic Habits', 'author' => 'James Clear', 'note' => 'Note.'];
+
+    return [
+        'too few ideas' => [['keyIdeas' => [$idea, $idea]]],
+        'too many ideas' => [['keyIdeas' => array_fill(0, 7, $idea)]],
+        'too few pairs' => [['pairsWith' => [$pair]]],
+        'too many pairs' => [['pairsWith' => array_fill(0, 5, $pair)]],
+        'a url' => [['problem' => 'See https://example.com for more.']],
+        'a www link' => [['oneThing' => 'Visit www.example.com now.']],
+        'a newline' => [['oneThing' => "Line one.\nLine two."]],
+        'a wiki link' => [['problem' => 'It echoes [[Another Book]].']],
+        'a closing wiki bracket' => [['problem' => 'It echoes Another Book]].']],
+        'a bracket in a pair title' => [['pairsWith' => [['title' => 'Bad [Title]', 'author' => 'A', 'note' => 'n.'], $pair]]],
+        'an overlong field' => [['oneThing' => str_repeat('a', 601)]],
+        'an overlong lead' => [['keyIdeas' => [['lead' => str_repeat('a', 81), 'text' => 'Text.'], $idea, $idea]]],
+        'a blank text' => [['keyIdeas' => [['lead' => 'Lead.', 'text' => ' '], $idea, $idea]]],
+        'a blank problem' => [['problem' => '  ']],
+        'a missing field' => [['pairsWith' => [['title' => 'Atomic Habits', 'note' => 'n.'], $pair]]],
+    ];
+});
+
+it('returns no inspectional notes when the model sends null or leaves it out', function () {
+    $null = ask(describer([messageResponse(['known' => true, 'summary' => 'A book.', 'categories' => [], 'inspectional' => null])]));
+    $missing = ask(describer([messageResponse(['known' => true, 'summary' => 'A book.', 'categories' => []])]));
+
+    expect($null->inspectionalNotes)->toBeNull()->and($null->summary)->not->toBeNull()
+        ->and($missing->inspectionalNotes)->toBeNull();
+});
+
+it('returns null for a book it does not know, even with inspectional notes in the reply', function () {
+    expect(ask(describer([messageResponse(['known' => false, 'summary' => null, 'categories' => [], 'inspectional' => inspectional()])])))->toBeNull();
+});
+
+it('sends the library titles, the inspectional schema, and a larger token budget', function () {
+    $history = [];
+    ask(describer([answerWith(inspectional())], $history), ['Atomic Habits by James Clear', 'Deep Work by Cal Newport']);
+
+    $body = json_decode((string) $history[0]['request']->getBody(), true);
+    expect($body['messages'][0]['content'])->toContain('Library: Atomic Habits by James Clear; Deep Work by Cal Newport')
+        ->and($body['max_tokens'])->toBe(4000)
+        ->and($body['output_config']['format']['schema']['properties'])->toHaveKey('inspectional')
+        ->and($body['system'])->toContain('inspectional notes');
 });

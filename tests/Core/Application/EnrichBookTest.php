@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use Bathys\Application\EnrichBook;
+use Bathys\Domain\Book\Author;
 use Bathys\Domain\Book\Book;
 use Bathys\Domain\Book\BookId;
 use Bathys\Domain\Book\CoverUrl;
+use Bathys\Domain\Book\InspectionalNotes;
 use Bathys\Domain\Book\Isbn;
 use Bathys\Domain\Book\Summary;
 use Bathys\Domain\Book\Title;
@@ -51,7 +53,7 @@ it('fills an empty cover, ISBN, summary, and categories', function () {
     [$enrich, $books] = enrichSetup(
         bareBook(),
         foundCover(),
-        new BookDescription(Summary::fromString('A study of companies.'), ['business', ' LEADERSHIP ']),
+        new BookDescription(Summary::fromString('A study of companies.'), ['business', ' LEADERSHIP '], InspectionalNotes::fromString('### The one thing')),
     );
 
     $enrich->execute(BookId::fromString(ENRICH_ID));
@@ -60,7 +62,8 @@ it('fills an empty cover, ISBN, summary, and categories', function () {
     expect($book->coverUrl()->toString())->toBe('https://example.com/c.jpg')
         ->and($book->isbn()->toString())->toBe('9780306406157')
         ->and($book->summary()->toString())->toBe('A study of companies.')
-        ->and($book->categoryIds())->toHaveCount(2);
+        ->and($book->categoryIds())->toHaveCount(2)
+        ->and($book->inspectionalNotes()->toString())->toBe('### The one thing');
 });
 
 it('does not overwrite a cover, ISBN, summary, or categories already set', function () {
@@ -69,10 +72,11 @@ it('does not overwrite a cover, ISBN, summary, or categories already set', funct
     $book->assignIsbn(Isbn::fromString('9780306406157'));
     $book->summarize(Summary::fromString('Mine.'));
     $book->categorize(CategoryId::fromString('00000000-0000-7000-8000-000000000199'));
+    $book->writeInspectionalNotes(InspectionalNotes::fromString('Mine.'));
     [$enrich, $books, , $covers, $describer] = enrichSetup(
         $book,
         new FoundCover(CoverUrl::fromString('https://example.com/other.jpg'), Isbn::fromString('9780306406157')),
-        new BookDescription(Summary::fromString('Other.'), ['Business']),
+        new BookDescription(Summary::fromString('Other.'), ['Business'], InspectionalNotes::fromString('Other.')),
     );
 
     $enrich->execute($book->id());
@@ -81,6 +85,7 @@ it('does not overwrite a cover, ISBN, summary, or categories already set', funct
     expect($saved->coverUrl()->toString())->toBe('https://example.com/mine.jpg')
         ->and($saved->summary()->toString())->toBe('Mine.')
         ->and($saved->categoryIds())->toHaveCount(1)
+        ->and($saved->inspectionalNotes()->toString())->toBe('Mine.')
         ->and($covers->calls)->toBe(0)
         ->and($describer->calls)->toBe(0);
 });
@@ -265,4 +270,53 @@ it('leaves the cover empty, without searching, when the ISBN\'s edition has no c
     expect($books->find($book->id())->coverUrl())->toBeNull()
         ->and($covers->isbnCalls)->toBe(1)
         ->and($covers->calls)->toBe(0);
+});
+
+it('asks the describer when only the inspectional notes are missing, and keeps the rest', function () {
+    $book = bareBook();
+    $book->summarize(Summary::fromString('Mine.'));
+    $book->categorize(CategoryId::fromString('00000000-0000-7000-8000-000000000199'));
+    [$enrich, $books, , , $describer] = enrichSetup(
+        $book,
+        null,
+        new BookDescription(Summary::fromString('Other.'), ['Business'], InspectionalNotes::fromString('Fresh notes.')),
+    );
+
+    $enrich->execute($book->id());
+
+    $saved = $books->find($book->id());
+    expect($describer->calls)->toBe(1)
+        ->and($saved->inspectionalNotes()->toString())->toBe('Fresh notes.')
+        ->and($saved->summary()->toString())->toBe('Mine.')
+        ->and($saved->categoryIds())->toHaveCount(1);
+});
+
+it('keeps inspectional notes written while the lookups were running', function () {
+    $books = new InMemoryBookRepository;
+    $books->save(bareBook());
+    $describer = new FakeBookDescriber(
+        new BookDescription(null, [], InspectionalNotes::fromString('Generated.')),
+        function () use ($books) {
+            $book = $books->find(BookId::fromString(ENRICH_ID));
+            $book->writeInspectionalNotes(InspectionalNotes::fromString('Mine.'));
+            $books->save($book);
+        },
+    );
+
+    (new EnrichBook($books, new InMemoryCategoryRepository, new FakeCoverLibrary(null), $describer))->execute(BookId::fromString(ENRICH_ID));
+
+    expect($books->find(BookId::fromString(ENRICH_ID))->inspectionalNotes()->toString())->toBe('Mine.');
+});
+
+it('gives the describer the other books as "Title by First Author", never the book itself', function () {
+    $withAuthor = Book::add(BookId::fromString('00000000-0000-7000-8000-000000000002'), Title::fromString('Atomic Habits'), new DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+    $withAuthor->creditAuthors(Author::fromString('James Clear'), Author::fromString('Someone Else'));
+    $noAuthor = Book::add(BookId::fromString('00000000-0000-7000-8000-000000000003'), Title::fromString('Deep Work'), new DateTimeImmutable('2026-11-07T15:04:05+00:00'));
+    [$enrich, $books, , , $describer] = enrichSetup(bareBook(), null, null);
+    $books->save($withAuthor);
+    $books->save($noAuthor);
+
+    $enrich->execute(BookId::fromString(ENRICH_ID));
+
+    expect($describer->offeredLibraryTitles)->toEqualCanonicalizing(['Atomic Habits by James Clear', 'Deep Work']);
 });
