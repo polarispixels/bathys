@@ -37,11 +37,11 @@ The login command opens the Bathys approve page. Commands are from [OpenClaw's M
 
 | Tool | What it does |
 |---|---|
-| `search-books` | Lists books, filtered by status (`shelf`, `wanted`, or both), text in the title or an author, a category name, or a depth. |
+| `search-books` | Lists books, filtered by status (`shelf`, `wanted`, or both), text in the title or an author, a category name, or a depth. Notes are left out; `get-book` has them. |
 | `get-book` | Shows one book. |
 | `list-categories` | Lists the categories and how many books each holds. |
 | `add-book` | Adds a book, on the shelf or wanted. Title and status are required; authors, ISBN, summary, depth, and categories are optional. |
-| `update-book` | Changes any of a book's title, authors, ISBN, summary, reading notes, status, depth, or categories. |
+| `update-book` | Changes any of a book's title, authors, ISBN, summary, inspectional notes, reading notes, status, depth, or categories. |
 | `set-edition` | Chooses a book's edition: sets its ISBN and replaces its cover with that edition's cover from Open Library. Refused if another book has the ISBN. The response says whether the cover was replaced. |
 
 Claude **cannot** remove a book, hide one, or create, rename, or remove a category. Categories are named in plain words; a name Bathys does not know is refused, with the names it does know.
