@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Web;
 
+use Bathys\Domain\Book\InspectionalNotes;
 use Bathys\Domain\Book\ReadingNotes;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
@@ -12,7 +13,9 @@ use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\MarkdownConverter;
 
 /**
- * Turns a book's reading notes (Markdown) into HTML for its page.
+ * Turns a book's notes (Markdown) into HTML for its page. [[Title]] names a
+ * book: a link to its page when the catalog has it, a "not in the library" tag
+ * when not.
  *
  * The notes are written through the MCP server, so the page treats them as
  * untrusted: raw HTML is stripped and javascript: style links are dropped
@@ -20,9 +23,12 @@ use League\CommonMark\MarkdownConverter;
  */
 final class ReadingNotesRenderer
 {
-    private readonly MarkdownConverter $converter;
+    public function render(ReadingNotes|InspectionalNotes $notes, BookTitles $titles = new BookTitles): string
+    {
+        return $this->converter($titles)->convert($notes->toString())->getContent();
+    }
 
-    public function __construct()
+    private function converter(BookTitles $titles): MarkdownConverter
     {
         $environment = new Environment([
             'html_input' => 'strip',
@@ -40,12 +46,10 @@ final class ReadingNotesRenderer
         $environment->addExtension(new CommonMarkCoreExtension);
         $environment->addExtension(new GithubFlavoredMarkdownExtension);
         $environment->addExtension(new ExternalLinkExtension);
+        // Above the bracket parser (priority 20), so [[ is read before [ opens a link.
+        $environment->addInlineParser(new BookReferenceParser($titles), 100);
+        $environment->addRenderer(MissingBookReference::class, new MissingBookReferenceRenderer);
 
-        $this->converter = new MarkdownConverter($environment);
-    }
-
-    public function render(ReadingNotes $notes): string
-    {
-        return $this->converter->convert($notes->toString())->getContent();
+        return new MarkdownConverter($environment);
     }
 }
