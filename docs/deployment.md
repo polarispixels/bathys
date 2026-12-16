@@ -98,7 +98,7 @@ When reading site details from the API, never print the `deployment_url` field: 
 
 ### Database backups
 
-The server dumps the database every night, and Ryan's PC collects the dumps ([ADR-0017](adr/0017-nightly-dumps-collected-by-ryans-pc.md)). Where the backups are, how to test one, and how to restore production are in [Backup and restore](restore.md). [#6](https://github.com/polarispixels/bathys/issues/6) stays open until a production backup has been restored once.
+The server dumps the database every night, and Ryan's PC collects the dumps ([ADR-0017](adr/0017-nightly-dumps-collected-by-ryans-pc.md)). Where the backups are, how to test one, and how to restore production are in [Backup and restore](restore.md). [#6](https://github.com/polarispixels/bathys/issues/6) stays open until the nightly job runs in Forge.
 
 The scheduled job in Forge is `php /home/forge/bathys.polarispixels.com/current/artisan bathys:backup`, nightly, as user `forge`, monitored with a heartbeat.
 
@@ -181,5 +181,5 @@ The site went live early (November 7, 2026) for a coming-soon page. Done items a
 3. ~~PHP 8.4 on the site.~~ Done. The worker and scheduler get the same version when they are added ([#9](https://github.com/polarispixels/bathys/issues/9)).
 4. ~~Production environment values.~~ Done (app URL, production mode, Postgres credentials, secure cookies).
 5. ~~First deploy.~~ Done (deployment 82377813). Ryan's account and first passkey were added December 6, 2026 ([#7](https://github.com/polarispixels/bathys/issues/7)). The recovery path for a lost device is [above](#authentication) ([#8](https://github.com/polarispixels/bathys/issues/8)).
-6. Turn on database backups, and restore one, before real reading data goes in ([#6](https://github.com/polarispixels/bathys/issues/6)).
+6. Turn on database backups ([guide](restore.md)). A production backup was restored on December 16, 2026; the nightly job in Forge is still to be added ([#6](https://github.com/polarispixels/bathys/issues/6)).
 7. ~~`curl -s https://bathys.polarispixels.com/ | grep app-version`~~ prints `0.2.0`.

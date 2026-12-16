@@ -1,6 +1,6 @@
 # Backup and restore
 
-**Last tested with a production backup:** not yet ([#6](https://github.com/polarispixels/bathys/issues/6)). On December 16, 2026 a dump of the local database was restored with the commands below, and every table count matched.
+**Last tested with a production backup:** December 16, 2026. The first production dump was collected on Ryan's PC and restored with the steps in [Test a backup](#test-a-backup). It held 49 books on the shelf and 26 on the wishlist, the same as the live site.
 
 The reasons for this setup are in [ADR-0017](adr/0017-nightly-dumps-collected-by-ryans-pc.md).
 
