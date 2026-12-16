@@ -30,3 +30,9 @@ test('the MCP server reports the app version', function () {
 
     expect($server)->toContain("#[Version('".appVersion()."')]");
 });
+
+test('the README status block names the current app version', function () {
+    $readme = (string) file_get_contents(dirname(__DIR__, 2).'/README.md');
+
+    expect($readme)->toMatch('/^\*\*Version:\*\* v'.preg_quote(appVersion(), '/').'(?!\S)/m');
+});

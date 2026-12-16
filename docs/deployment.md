@@ -1,6 +1,6 @@
 # Deployment, Configuration, and Secrets
 
-**Status:** Adopted November 7, 2026. **Live since November 7, 2026** at https://bathys.polarispixels.com (v0.2.0, the coming-soon page). Items still marked *confirm at step N* are settled when that Phase 1 step runs (see [`roadmap.md`](roadmap.md)).
+**Status:** Adopted November 7, 2026. **Live since November 7, 2026** at https://bathys.polarispixels.com; the current version is in the [changelog](../CHANGELOG.md). Items still marked *confirm at step N* are settled when that Phase 1 step runs (see [`roadmap.md`](roadmap.md)).
 
 ---
 
@@ -9,7 +9,7 @@
 | Environment | Where | Purpose |
 |---|---|---|
 | **Local** | WSL on Ryan's machine; Postgres 18 in Docker (`compose.yaml`) | Development and the full test suite |
-| **CI** | GitHub Actions on [`polarispixels/bathys`](https://github.com/polarispixels/bathys) (private) | Runs every check on every push and pull request; the only path to production |
+| **CI** | GitHub Actions on [`polarispixels/bathys`](https://github.com/polarispixels/bathys) (public) | Runs every check on every push and pull request; the only path to production |
 | **Production** | `bathys.polarispixels.com`, a Forge site on the `polished-monaco` server alongside polarispixels.com ([ADR-0010](adr/0010-host-on-a-polarispixels-subdomain.md)) | The live app. Single user. |
 
 ### Local database (Docker)
@@ -30,10 +30,8 @@ There is no staging environment. For a single-user app, CI plus a quick rollback
 
 ```
 push to main ──► GitHub Actions
-                   ├─ composer lint        (Pint, Larastan)
-                   ├─ composer test        (Pest: core, adapters on Postgres, feature, contract, architecture)
-                   ├─ npm run types:check
-                   ├─ npm run build
+                   ├─ composer setup       (install, migrate, build the frontend)
+                   ├─ composer ci:check    (frontend checks, contract types up to date, TypeScript, Pint, Larastan, Pest on Postgres)
                    └─ all green? ──► call the Forge deploy hook ──► Forge runs the deploy script
 ```
 
@@ -128,7 +126,7 @@ A deploy is done when that prints the version just released. "Pushed" isn't done
 
 ### Inventory
 
-Every variable is listed, with a comment and without a real value, in `.env.example`. This table is the overview.
+Every variable Bathys sets or needs is in `.env.example`, without a real value. Laravel's other optional variables, with their defaults, are in `config/`. This table is the overview.
 
 | Variable | Secret? | Lives in (local / CI / production) | Notes |
 |---|---|---|---|
@@ -143,7 +141,7 @@ Every variable is listed, with a comment and without a real value, in `.env.exam
 
 ### Rules
 
-1. **`.env` is never committed.** `.env.example` is, and it lists every variable with a comment and an empty or safe placeholder value.
+1. **`.env` is never committed.** `.env.example` is, and it lists every variable Bathys sets or needs, with an empty or safe placeholder value.
 2. **Production values live only in Forge's environment editor.** The deploy caches the settings (`artisan optimize`), so after changing a value either redeploy or run `php artisan config:cache` in `current/`; saving alone changes nothing until then. Don't edit the server's `.env` over SSH, so there is one place to look and one place to change.
 3. **CI secrets live in GitHub Actions secrets,** referenced by name in the workflow file.
 4. **Tests run with every external key blank,** and stray HTTP requests fail the suite. A test can never reach a real service, even by accident.
@@ -179,6 +177,6 @@ The site went live early (November 7, 2026) for a coming-soon page. Done items a
 2. ~~Leave Forge's push-to-deploy off; store the deploy hook as the `FORGE_DEPLOY_HOOK` GitHub secret.~~ Done November 7, 2026. CI's deploy job verified end to end (Forge deployment 82378358).
 3. ~~PHP 8.4 on the site.~~ Done. The worker and scheduler get the same version when they are added ([#9](https://github.com/polarispixels/bathys/issues/9)).
 4. ~~Production environment values.~~ Done (app URL, production mode, Postgres credentials, secure cookies).
-5. ~~First deploy.~~ Done (deployment 82377813). Before 1.0: create the single user on the server and register a passkey ([#7](https://github.com/polarispixels/bathys/issues/7)), with a recovery path for a lost device ([#8](https://github.com/polarispixels/bathys/issues/8)).
+5. ~~First deploy.~~ Done (deployment 82377813). Ryan's account and first passkey were added December 6, 2026 ([#7](https://github.com/polarispixels/bathys/issues/7)). The recovery path for a lost device is [above](#authentication) ([#8](https://github.com/polarispixels/bathys/issues/8)).
 6. Turn on database backups, and restore one, before real reading data goes in ([#6](https://github.com/polarispixels/bathys/issues/6)).
 7. ~~`curl -s https://bathys.polarispixels.com/ | grep app-version`~~ prints `0.2.0`.

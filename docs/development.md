@@ -80,9 +80,8 @@ The test folders mirror the architecture ([ADR-0007](adr/0007-core-beside-app-re
 |---|---|---|---|
 | `tests/Core/` | Domain rules and use cases | Milliseconds | None; in-memory doubles |
 | `tests/Adapters/` | Each adapter honors its port (shared suites run against in-memory *and* real implementations) | Seconds | Postgres; HTTP faked from recorded fixtures |
-| `tests/Feature/` | HTTP and Inertia end to end | Seconds | Postgres |
-| `tests/Contract/` | Responses match `contracts/openapi.yaml` | Seconds | Postgres |
-| `tests/Architecture/` | Dependency rules hold; the release version has a changelog entry | Milliseconds | None |
+| `tests/Feature/` | HTTP and Inertia end to end; API responses match `contracts/openapi.yaml` (through `tests/Support/Contract.php`) | Seconds | Postgres |
+| `tests/Architecture/` | Dependency rules hold; the release version has a changelog entry and matches the README | Milliseconds | None |
 | `tests/Unit/` | Framework-free logic in `app/` (rare; most such logic belongs in `core/`) | Milliseconds | None |
 
 Run one suite with `php artisan test --compact --testsuite=Core` (or `Architecture`, `Unit`, `Adapters`, `Feature`). All framework suites run on Postgres: `bathys_test` locally, created by the Docker init script, and the CI service database.
@@ -158,7 +157,7 @@ A follow-up that someone has to *do* (an ops chore, a deferred fix, a decision t
 
 **Changelog:** [Keep a Changelog](https://keepachangelog.com/) format, newest first. Every merge adds to `[Unreleased]`, and a release renames that section to `[X.Y.Z] - YYYY-MM-DD`.
 
-**Enforced, not remembered.** A test asserts that the `package.json` version has a matching `CHANGELOG.md` heading. A drifted changelog fails CI rather than going unnoticed for 65 versions.
+**Enforced, not remembered.** Tests assert that the `package.json` version has a matching `CHANGELOG.md` heading and matches the README's status block. A drifted changelog fails CI rather than going unnoticed for 65 versions.
 
 **Tags:** every release is tagged `vX.Y.Z`.
 

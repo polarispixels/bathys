@@ -23,7 +23,7 @@ Each book's one rating is its **depth**, on the levels of reading from Mortimer 
 
 Depth is set directly, at any level, at any time. Reading doesn't happen in order, so Bathys doesn't enforce one.
 
-Adding a book takes seconds: type the title, search for it, or scan its barcode.
+Today, books are added by conversation with Claude ([how to connect](docs/mcp.md)). Screens to type a title, search for a book, or scan its barcode are planned ([roadmap](docs/roadmap.md)).
 
 ## Who It's For
 
@@ -40,9 +40,12 @@ The architecture is deliberately more structured than a typical Laravel app. Whe
 
 ## Status
 
-**v0.21.1 is live** at https://bathys.polarispixels.com: the home page lists the 47 books on Ryan's shelf, each with its own page, most with a cover and a short summary, and the shelf filters by category. The documentation site is at https://bathys.polarispixels.com/docs. Public registration is closed. Merges to `main` deploy automatically once CI passes. The domain core, the application layer, the API contract, persistence, and the API endpoints (steps 1a to 1e) are complete; passkey sign-in is in place (public to read, private to change); signed in, Ryan sets how deeply each book has been read from its page; the wishlist shows beside the shelf; every new book fills in its own cover, summary, and categories; Claude and OpenClaw can search, add, and edit books through MCP ([how to connect](docs/mcp.md)). See [`docs/roadmap.md`](docs/roadmap.md).
+**Version:** v0.22.0 (matches the latest git tag)  
+**Live:** https://bathys.polarispixels.com  
+**Docs:** https://bathys.polarispixels.com/docs, rendered from this repository's `docs/` folder  
+**Last verified:** December 16, 2026
 
-Docs: https://bathys.polarispixels.com/docs, rendered from this repository's `docs/` folder.
+The shelf, the wishlist, and the book pages are public to read. Changing anything needs Ryan's passkey sign-in. What is built and what comes next is in [`docs/roadmap.md`](docs/roadmap.md); what each release changed is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Running it locally
 
@@ -70,13 +73,12 @@ docs/
 ├── roadmap.md       Phases, status board, deliberate deferrals
 ├── development.md   How we work: lifecycle, testing, commits, versioning, Claude
 ├── deployment.md    How it ships: CI, Forge, rollback, secrets
+├── mcp.md           How to connect Claude and OpenClaw, and what they can do
 ├── ai-tooling.md    Which model, plugin, and subagent does each kind of work
 ├── adr/             Why it is built the way it is (one record per decision)
 ├── designs/         How one feature will work, written before it is built
 └── plans/           The step-by-step build of each design
 ```
-
-`designs/` and `plans/` appear once the first feature is designed.
 
 | If you want to know... | Read |
 |---|---|
