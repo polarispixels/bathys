@@ -40,7 +40,7 @@ The architecture is deliberately more structured than a typical Laravel app. Whe
 
 ## Status
 
-**Version:** v0.22.0 (matches the latest git tag)  
+**Version:** v0.23.0 (matches the latest git tag)  
 **Live:** https://bathys.polarispixels.com  
 **Docs:** https://bathys.polarispixels.com/docs, rendered from this repository's `docs/` folder  
 **Last verified:** December 16, 2026
@@ -75,6 +75,7 @@ docs/
 ├── development.md   How we work: lifecycle, testing, commits, versioning, Claude
 ├── deployment.md    How it ships: CI, Forge, rollback, secrets
 ├── mcp.md           How to connect Claude and OpenClaw, and what they can do
+├── restore.md       Where the backups are, how to test one, how to restore
 ├── ai-tooling.md    Which model, plugin, and subagent does each kind of work
 ├── adr/             Why it is built the way it is (one record per decision)
 ├── designs/         How one feature will work, written before it is built
@@ -89,6 +90,7 @@ docs/
 | Why Laravel, why hexagonal, why an API contract | [`docs/adr/README.md`](docs/adr/README.md), then the individual ADRs |
 | What's being built now, and what comes next | [`docs/roadmap.md`](docs/roadmap.md) |
 | How a change goes from idea to production | [`docs/development.md`](docs/development.md), then [`docs/deployment.md`](docs/deployment.md) |
+| How the data is backed up and restored | [`docs/restore.md`](docs/restore.md) |
 | How secrets are handled | [Secrets and configuration](docs/deployment.md#secrets-and-configuration) |
 | How AI tools and models are used to build it | [`docs/ai-tooling.md`](docs/ai-tooling.md) |
 

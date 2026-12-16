@@ -98,7 +98,9 @@ When reading site details from the API, never print the `deployment_url` field: 
 
 ### Database backups
 
-Turn on scheduled Postgres backups before real data goes in, and **restore one once** to prove it works. A backup that has never been restored is only a hope. Tracked in [#6](https://github.com/polarispixels/bathys/issues/6).
+The server dumps the database every night, and Ryan's PC collects the dumps ([ADR-0017](adr/0017-nightly-dumps-collected-by-ryans-pc.md)). Where the backups are, how to test one, and how to restore production are in [Backup and restore](restore.md). [#6](https://github.com/polarispixels/bathys/issues/6) stays open until a production backup has been restored once.
+
+The scheduled job in Forge is `php /home/forge/bathys.polarispixels.com/current/artisan bathys:backup`, nightly, as user `forge`, monitored with a heartbeat.
 
 ---
 
@@ -136,6 +138,7 @@ Every variable Bathys sets or needs is in `.env.example`, without a real value. 
 | `DB_*` | Password is | `.env` / CI service defaults / Forge | |
 | `ANTHROPIC_API_KEY` | Yes | `.env` if wanted / blank in tests / Forge | Claude writes summaries and picks categories during enrichment ([ADR-0014](adr/0014-enrichment-through-ports-after-the-response.md)). Empty means no summaries, nothing breaks. `ANTHROPIC_MODEL` optionally overrides `claude-opus-5-5` |
 | `OPEN_LIBRARY_CONTACT` | No (personal) | `.env` if wanted / blank in tests / Forge | Named in every Open Library request (spec decision 27). Empty means no covers are fetched |
+| `BACKUP_HEARTBEAT_URL` | Yes | Never local / blank in tests / Forge | The nightly backup requests it when all went well ([ADR-0017](adr/0017-nightly-dumps-collected-by-ryans-pc.md)). Anyone holding it can hide a missed backup. Empty means nobody is told |
 | OAuth signing keys | Yes | Generated locally if needed / throwaway pair per test / `storage/oauth-*.key` on the server, made by the deploy script | Sign MCP clients' access tokens ([ADR-0013](adr/0013-mcp-sign-in-with-oauth-through-passport.md)); never in the repository |
 | `FORGE_DEPLOY_HOOK` | Yes | Never local / GitHub Actions secret / Forge | Anyone holding it can trigger a deploy |
 
