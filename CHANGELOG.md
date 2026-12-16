@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ## [Unreleased]
 
 ### Added
+- **Nightly backups.** `php artisan bathys:backup` saves a checked dump of the database and keeps the newest 30. `deploy/collect-backups.sh` copies the dumps and the book covers to Ryan's PC. Forge raises an alert when a dump fails or nobody collects one for three days ([ADR-0017](docs/adr/0017-nightly-dumps-collected-by-ryans-pc.md)).
+- A backup and restore guide.
 - A getting-started guide: from a fresh clone to a running copy, then one small change and the test that catches it.
 - ADR-0016: email alerts from an outside uptime check.
 

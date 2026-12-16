@@ -65,6 +65,7 @@ A guiding observation: the lines between technology stacks are getting blurrier 
 | [0014](0014-enrichment-through-ports-after-the-response.md) | Enrichment Runs Through Ports, After the Response | Accepted |
 | [0015](0015-inspectional-notes-and-book-references.md) | Inspectional Notes Get Their Own Field, and Book References Resolve When the Page Is Shown | Accepted |
 | [0016](0016-email-alerts-from-an-outside-uptime-check.md) | Email Alerts From an Outside Uptime Check | Accepted |
+| [0017](0017-nightly-dumps-collected-by-ryans-pc.md) | Nightly Database Dumps, Collected by Ryan's PC | Accepted |
 
 ## Origin
 
