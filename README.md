@@ -69,6 +69,7 @@ README.md            You are here
 CLAUDE.md            Orientation and hard rules for AI coding sessions
 CHANGELOG.md         What changed in each release
 docs/
+├── getting-started.md  Run a copy and make a first change
 ├── spec.md          What Bathys does and why: the product spec
 ├── roadmap.md       Phases, status board, deliberate deferrals
 ├── development.md   How we work: lifecycle, testing, commits, versioning, Claude
@@ -82,6 +83,7 @@ docs/
 
 | If you want to know... | Read |
 |---|---|
+| How to run a copy and make a first change | [`docs/getting-started.md`](docs/getting-started.md) |
 | What the app does and for whom | [`docs/spec.md`](docs/spec.md) |
 | What has been decided, and what is still open | [Decisions Log](docs/spec.md#decisions-log) and [Open Questions](docs/spec.md#open-questions) in the spec |
 | Why Laravel, why hexagonal, why an API contract | [`docs/adr/README.md`](docs/adr/README.md), then the individual ADRs |

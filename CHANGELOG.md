@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added
+- A getting-started guide: from a fresh clone to a running copy, then one small change and the test that catches it.
+- ADR-0016: email alerts from an outside uptime check.
+
 ### Changed
 - The README opens its status with a short block: version, live address, and the date it was last verified. A test fails the build when its version falls behind `package.json`.
 - `.env.example` explains its settings and includes `ANTHROPIC_MODEL` and `SESSION_SECURE_COOKIE`.
