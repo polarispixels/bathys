@@ -120,7 +120,7 @@ Enabled at project scope from the start, because every phase uses them.
 | CLAUDE.md hygiene | monthly | `claude-md-management` plugin, user scope | Fable | It can write session learnings into CLAUDE.md; check the size budget afterwards |
 | Commits, releases, CI | every release | The CLAUDE.md release checklist, `gh`, GitHub Actions | Sonnet or Haiku | No plugin needed; tests enforce the version and changelog sync |
 | Deployment | 1e | CI calls the Forge deploy hook; SSH only to inspect | n/a | No Forge MCP with write or destructive access. A read-only one is optional for status questions. |
-| Monitoring and error reporting | 1e (candidate) | Laravel Nightwatch, with its MCP server for exceptions and performance issues | Fable or Opus to triage | Boost offers to configure the Nightwatch MCP server once `laravel/nightwatch` is installed. Adopting it is ADR-0011; confirm pricing first. |
+| Monitoring and error reporting | 1e (candidate) | Laravel Nightwatch, with its MCP server for exceptions and performance issues | Fable or Opus to triage | Boost offers to configure the Nightwatch MCP server once `laravel/nightwatch` is installed. Adopting it needs its own ADR; confirm pricing first. |
 | Logging | now | Laravel log channels; Boost log tools locally; production logs over SSH (or Nightwatch, if adopted) | Haiku for log triage | Confirm the site directory before any command on the server (CLAUDE.md known traps) |
 | Reporting: status and spend | monthly | The roadmap status board; `claude plugin details`; the Anthropic usage dashboard | n/a | Review spend alongside the plugin review |
 
@@ -172,7 +172,6 @@ Later, when their step arrives: `security-guidance` (1e), `typescript-lsp`, `fro
 
 ## Open items
 
-- **Confirm that superpowers dispatches to the named subagents** ([#14](https://github.com/polarispixels/bathys/issues/14)). After the first 1a task, check the transcript for the subagent's model. If superpowers spawns its own general-purpose agents, add a line to the plan's Global Constraints naming `implementer`.
 - **Quarterly review** of this document ([#13](https://github.com/polarispixels/bathys/issues/13)), next in February 2027.
 - **OpenAPI linter:** not added at step 1c. Type generation already parses the whole contract, and step 1e's contract tests check real responses against it ([design, decision 10](designs/2026-12-05-api-contract-design.md)). Revisit if those leave a gap.
 - **Monitoring service:** ADR at step 1e.

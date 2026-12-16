@@ -2,8 +2,8 @@
 
 **Document Type:** Project Spec
 **Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
-**Version:** 0.17
-**Last Updated:** December 8, 2026
+**Version:** 0.18
+**Last Updated:** December 13, 2026
 **Owner:** Ryan Grissinger
 **Related:** [Architecture Decision Records](adr/README.md)
 
@@ -134,7 +134,7 @@ Adding books **through Claude by conversation** comes in Phase 2, with the MCP s
 
 **Adding a book that is already there.** A book is already in the catalog when it has the same ISBN, or the same title (ignoring case and spacing) with an author in common, or no authors on one side (decisions 23 and 30). Adding a book to the shelf when it is on the wishlist moves the wishlist entry to the shelf, keeping its own details. Any other repeat is refused and points at the book already in the catalog. Two books may share a title when their authors differ; if an add matches more than one of them, it is refused rather than guessing.
 
-**Starting inventory:** there is nothing to import. The shelf starts empty.
+**Starting inventory:** Ryan's shelf list and first wishlist, loaded by data migrations (decisions 26 and 29).
 
 ---
 
@@ -166,7 +166,7 @@ The reasoning for each choice is recorded as an Architecture Decision Record in 
 
 A persistence sketch. The domain model is designed first, in plain PHP, and the tables follow from it, so names may change.
 
-- **books**: title, authors, ISBN, cover URL, status (`shelf` or `wanted`), depth (0 to 5), summary, reading notes, timestamps
+- **books**: title, authors, ISBN, cover URL, status (`shelf` or `wanted`), depth (0 to 5), summary, inspectional notes, reading notes, timestamps
 - **categories**: name (used once, ignoring case; the use case enforces it)
 - **book_category**: the pivot between them
 

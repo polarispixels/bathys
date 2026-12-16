@@ -6,6 +6,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Changed
+- The README opens its status with a short block: version, live address, and the date it was last verified. A test fails the build when its version falls behind `package.json`.
+- `.env.example` explains its settings and includes `ANTHROPIC_MODEL` and `SESSION_SECURE_COOKIE`.
+
+### Fixed
+- Docs that had fallen behind the code: the spec's version and data model, the deployment status and pipeline, the test suite table, and the roadmap's follow-ups.
+
 ## [0.22.0] - 2026-12-13
 
 ### Added
