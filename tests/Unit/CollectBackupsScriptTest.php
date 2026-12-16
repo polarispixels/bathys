@@ -42,7 +42,7 @@ it('copies the dumps and the covers, and tells the server they were collected', 
 
     expect($process->getExitCode())->toBe(0)
         ->and(glob($this->root.'/drive/*.dump'))->toHaveCount(1)
-        ->and((string) file_get_contents($this->root.'/rsync.log'))->toContain('/public/covers/')
+        ->and((string) file_get_contents($this->root.'/rsync.log'))->toContain('server.test:/home/forge/bathys.polarispixels.com/storage/app/backups/bathys-*.dump')->toContain('/storage/app/public/covers/')
         ->and((string) file_get_contents($this->root.'/ssh.log'))->toContain('touch')->toContain('.collected');
 });
 

@@ -30,19 +30,19 @@ if [ ! -d "$destination" ]; then
 fi
 
 fetch() {
-    rsync --recursive --times --ignore-existing -e "ssh -o BatchMode=yes -o ConnectTimeout=20" "$@"
+    rsync --times --ignore-existing -e "ssh -o BatchMode=yes -o ConnectTimeout=20" "$@"
 }
 
 fetch "$host:$storage/backups/bathys-*.dump" "$destination/"
 
 newest="$(find "$destination" -maxdepth 1 -name 'bathys-*.dump' | sort | tail -n 1)"
 if [ -z "$newest" ]; then
-    echo "No dumps were found on the server." >&2
+    echo "There are still no dumps in $destination." >&2
     exit 1
 fi
 
 # Covers are files, not rows, so no dump holds them.
-fetch "$host:$storage/public/covers/" "$destination/covers/"
+fetch --recursive "$host:$storage/public/covers/" "$destination/covers/"
 
 # Tells tonight's backup that a copy left the server.
 ssh -o BatchMode=yes -o ConnectTimeout=20 "$host" "touch $storage/backups/.collected"

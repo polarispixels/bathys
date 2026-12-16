@@ -11,7 +11,7 @@ return [
     // no web address points here.
     'directory' => storage_path('app/backups'),
 
-    // How many dumps stay on the server.
+    // How many dumps stay on the server. One that was never collected stays longer.
     'keep' => 30,
 
     // A dump that never leaves the server does not survive the server.

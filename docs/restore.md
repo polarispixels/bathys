@@ -8,7 +8,7 @@ The reasons for this setup are in [ADR-0017](adr/0017-nightly-dumps-collected-by
 
 | What | Where | Kept |
 |---|---|---|
-| Nightly database dumps | On the server, in `/home/forge/bathys.polarispixels.com/storage/app/backups` | The newest 30 |
+| Nightly database dumps | On the server, in `/home/forge/bathys.polarispixels.com/storage/app/backups` | The newest 30, and any not yet collected |
 | Copies of the dumps | On Ryan's PC, in the folder named by `BATHYS_BACKUP_DESTINATION` | All |
 | Book covers found by enrichment | On Ryan's PC, in `covers/` inside the same folder | All |
 
@@ -16,6 +16,19 @@ Two things are not in a backup, because they can be made again:
 
 - **`APP_KEY` and the other settings** are in Forge's environment editor. If `APP_KEY` is lost, make a new one, sign in with a [sign-in link](deployment.md#authentication), and add your passkeys again.
 - **The OAuth keys** are made again by the deploy script. Each MCP client must then connect again.
+
+## How the copies reach the PC
+
+Windows Task Scheduler starts `deploy/collect-backups.sh` in WSL once a day. If the PC was off at that time, the task runs when the PC is next on. The script can also be run by hand at any time.
+
+It reads `~/.config/bathys/backups.env`, which is not in the repository:
+
+```bash
+BATHYS_BACKUP_HOST=<the server, as SSH knows it>
+BATHYS_BACKUP_DESTINATION=/mnt/<drive>/<folder>
+```
+
+Nobody is there to type a passphrase, so SSH must be able to reach the server without asking for anything.
 
 ## Test a backup
 
@@ -58,7 +71,7 @@ This test uses the database container on your own computer. It does not touch pr
 
 ## Restore production
 
-**Warning: step 5 replaces everything in the live database. Do not skip step 3, which saves what is there now.**
+**Warning: step 6 empties the live database. Do steps 3 to 5 first. They check the dump you chose and save what is there now.**
 
 1. Connect to the server, and make sure you are in the right site. The server hosts others:
 
@@ -73,45 +86,64 @@ This test uses the database container on your own computer. It does not touch pr
    php artisan down
    ```
 
-3. Save the database as it is now. If the output does not say `Saved`, stop:
+3. Put the dump you want in your home folder, so that nothing can delete it. If it is on the server, choose it from the list and copy it:
+
+   ```bash
+   ls /home/forge/bathys.polarispixels.com/storage/app/backups
+   cp /home/forge/bathys.polarispixels.com/storage/app/backups/bathys-YYYY-MM-DD-HHMMSS.dump ~/bathys-restore.dump
+   ```
+
+   If it is only on the PC, run this on the PC instead:
+
+   ```bash
+   source ~/.config/bathys/backups.env
+   scp "$BATHYS_BACKUP_DESTINATION/bathys-YYYY-MM-DD-HHMMSS.dump" "$BATHYS_BACKUP_HOST:bathys-restore.dump"
+   ```
+
+4. Check that the dump can be read. If this prints an error, stop and choose another dump:
+
+   ```bash
+   pg_restore --list ~/bathys-restore.dump | tail -n 3
+   ```
+
+5. Save the database as it is now:
 
    ```bash
    php artisan bathys:backup
    ```
 
-4. Choose the dump to restore, and put its name in `DUMP`. If the dump is only on the PC, first copy it to this folder with `scp`:
+   Look for a line that starts with `Saved`. An error after that line is about the alert, not the dump. If there is no such line, go on only if the live database is already empty or lost.
+
+6. Empty the database, then restore into it. The second command asks for the database password, which is in Forge's environment editor:
 
    ```bash
-   ls ../storage/app/backups
-   DUMP=../storage/app/backups/bathys-YYYY-MM-DD-HHMMSS.dump
+   php artisan db:wipe --force
+   pg_restore -h 127.0.0.1 -U bathys -d bathys --no-owner --exit-on-error --single-transaction ~/bathys-restore.dump
    ```
 
-5. Restore it. The command asks for the database password, which is in Forge's environment editor. If the command fails, it changes nothing:
+   If the restore fails, the database stays empty and the site stays closed. Fix the cause, and run the second command again.
 
-   ```bash
-   pg_restore -h 127.0.0.1 -U bathys --no-owner --clean --if-exists --exit-on-error --single-transaction -d bathys "$DUMP"
-   ```
-
-6. Add any table or column that is newer than the dump:
+7. Add any table or column that is newer than the dump:
 
    ```bash
    php artisan migrate --force
    ```
 
-7. If the covers are lost too, copy them back. Run this on the PC:
+8. If the covers are lost too, copy them back. Run this on the PC:
 
    ```bash
    source ~/.config/bathys/backups.env
    rsync -rt "$BATHYS_BACKUP_DESTINATION/covers/" "$BATHYS_BACKUP_HOST:/home/forge/bathys.polarispixels.com/storage/app/public/covers/"
    ```
 
-8. Open the site again:
+9. Open the site again, and delete the copy of the dump:
 
    ```bash
    php artisan up
+   rm ~/bathys-restore.dump
    ```
 
-**The restore worked when** the shelf opens, a book you changed recently shows that change, and you can sign in.
+**The restore worked when** the shelf opens, a book you changed before the dump shows that change, and you can sign in.
 
 ## Move the backups to another drive
 
@@ -125,6 +157,7 @@ This test uses the database container on your own computer. It does not touch pr
 Connect to the server as in step 1 above, and run `php artisan bathys:backup`. Its message names the problem:
 
 - **"No computer has collected the backups":** the dump is fine, but the PC has not fetched one for three days. Turn the PC on, connect the drive, and run `deploy/collect-backups.sh`.
-- **"The backup failed":** the reason from Postgres follows.
+- **"The backup failed":** the reason follows.
+- **"The catalog has no books":** the live database is empty. If that is a surprise, restore it.
 - **"The heartbeat could not be sent":** the backup is fine, and Forge could not be reached.
 - **No problem:** the nightly job did not run. Look at the scheduled job in Forge.
