@@ -156,7 +156,7 @@ On Ryan's machine npm's global prefix is `/usr`, so a plain `npm install -g` nee
 
 Committing `.claude/settings.json` turns these plugins on for anyone who clones the repository, but it doesn't download them. Each collaborator runs the install commands once.
 
-Later, when their step arrives: `security-guidance` (1e), `typescript-lsp`, `frontend-design`, and `playwright` (1f), `mcp-server-dev` (Phase 2). `claude-md-management` goes at user scope, since it serves every project.
+Planned for later steps, and not added: `security-guidance` (1e), `typescript-lsp`, `frontend-design`, and `playwright` (1f), `mcp-server-dev` (Phase 2). As of December 16, 2026 those steps have shipped or started without them. Add one only when a task needs it (principle 5). `claude-md-management` goes at user scope, since it serves every project.
 
 ---
 

@@ -81,7 +81,7 @@ The script creates the OAuth signing keys (`storage/oauth-private.key` and `stor
 The only scheduled job is the [nightly backup](#database-backups), which Forge runs directly. A queue worker and Laravel's own scheduler are not set up yet; they are tracked in [#9](https://github.com/polarispixels/bathys/issues/9).
 
 - **Queue worker:** not needed in Phase 1, which has no queued jobs. It returns with the first one (for example, shelf-photo import, now [Later](spec.md#later)). Same PHP version as the site.
-- **Scheduler cron:** `artisan schedule:run` every minute. Same PHP version.
+- **Scheduler cron,** when a job needs it: `artisan schedule:run` every minute. Same PHP version.
 - **Enrichment** (v0.19.0) needs no worker: it runs after the response with `defer()` ([ADR-0014](adr/0014-enrichment-through-ports-after-the-response.md)). Failures go to the log. To fill books added before it existed, or ones it missed, run `php artisan bathys:enrich` on the server (one book a second; `bathys:enrich <id>` for one book).
 - **Failure alerts:** a failed queued job or a stuck queue must notify Ryan. indigo-nebula learned this after queued mail failed silently. Choose the channel (email or Slack) when the first queued job arrives.
 
