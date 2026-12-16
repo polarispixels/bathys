@@ -40,7 +40,7 @@ The architecture is deliberately more structured than a typical Laravel app. Whe
 
 ## Status
 
-**Version:** v0.22.0 (matches the latest git tag)  
+**Version:** v0.23.0 (matches the latest git tag)  
 **Live:** https://bathys.polarispixels.com  
 **Docs:** https://bathys.polarispixels.com/docs, rendered from this repository's `docs/` folder  
 **Last verified:** December 16, 2026
