@@ -1,6 +1,6 @@
 # Deployment, Configuration, and Secrets
 
-**Status:** Adopted November 7, 2026. **Live since November 7, 2026** at https://bathys.polarispixels.com; the current version is in the [changelog](../CHANGELOG.md). Items still marked *confirm at step N* are settled when that Phase 1 step runs (see [`roadmap.md`](roadmap.md)).
+**Status:** Adopted November 7, 2026. **Live since November 7, 2026** at https://bathys.polarispixels.com; the current version is in the [changelog](../CHANGELOG.md).
 
 ---
 
@@ -78,7 +78,7 @@ The script creates the OAuth signing keys (`storage/oauth-private.key` and `stor
 
 ### Background work
 
-Not set up yet; tracked in [#9](https://github.com/polarispixels/bathys/issues/9).
+The only scheduled job is the [nightly backup](#database-backups), which Forge runs directly. A queue worker and Laravel's own scheduler are not set up yet; they are tracked in [#9](https://github.com/polarispixels/bathys/issues/9).
 
 - **Queue worker:** not needed in Phase 1, which has no queued jobs. It returns with the first one (for example, shelf-photo import, now [Later](spec.md#later)). Same PHP version as the site.
 - **Scheduler cron:** `artisan schedule:run` every minute. Same PHP version.
@@ -96,11 +96,15 @@ It can't delete sites or servers or add SSH keys, but it is not harmless: `site:
 
 When reading site details from the API, never print the `deployment_url` field: it contains the deploy hook's secret token.
 
+### Uptime
+
+UptimeRobot requests `https://bathys.polarispixels.com/up` every five minutes and emails Ryan when it does not answer ([ADR-0016](adr/0016-email-alerts-from-an-outside-uptime-check.md)). Set up December 16, 2026.
+
 ### Database backups
 
-The server dumps the database every night, and Ryan's PC collects the dumps ([ADR-0017](adr/0017-nightly-dumps-collected-by-ryans-pc.md)). Where the backups are, how to test one, and how to restore production are in [Backup and restore](restore.md). [#6](https://github.com/polarispixels/bathys/issues/6) stays open until the nightly job runs in Forge.
+The server dumps the database every night, and Ryan's PC collects the dumps ([ADR-0017](adr/0017-nightly-dumps-collected-by-ryans-pc.md)). Where the backups are, how to test one, and how to restore production are in [Backup and restore](restore.md).
 
-The scheduled job in Forge is `php /home/forge/bathys.polarispixels.com/current/artisan bathys:backup`, nightly, as user `forge`, monitored with a heartbeat.
+The scheduled job in Forge is `php /home/forge/bathys.polarispixels.com/current/artisan bathys:backup`, at 07:00 UTC every night, as user `forge`. Forge sends an alert when no heartbeat comes within 30 minutes.
 
 ---
 
@@ -181,5 +185,5 @@ The site went live early (November 7, 2026) for a coming-soon page. Done items a
 3. ~~PHP 8.4 on the site.~~ Done. The worker and scheduler get the same version when they are added ([#9](https://github.com/polarispixels/bathys/issues/9)).
 4. ~~Production environment values.~~ Done (app URL, production mode, Postgres credentials, secure cookies).
 5. ~~First deploy.~~ Done (deployment 82377813). Ryan's account and first passkey were added December 6, 2026 ([#7](https://github.com/polarispixels/bathys/issues/7)). The recovery path for a lost device is [above](#authentication) ([#8](https://github.com/polarispixels/bathys/issues/8)).
-6. Turn on database backups ([guide](restore.md)). A production backup was restored on December 16, 2026; the nightly job in Forge is still to be added ([#6](https://github.com/polarispixels/bathys/issues/6)).
+6. ~~Turn on database backups, and restore one.~~ Done December 16, 2026 ([guide](restore.md), [#6](https://github.com/polarispixels/bathys/issues/6)).
 7. ~~`curl -s https://bathys.polarispixels.com/ | grep app-version`~~ prints `0.2.0`.
