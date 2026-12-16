@@ -15,7 +15,7 @@ Phase scope comes from [the spec's phasing](spec.md#suggested-phasing). Steps co
 | Product spec (now v0.5), ADR-0001 to ADR-0010, README | done (docs only) |
 | Development method, deployment and secrets, CLAUDE.md, roadmap, changelog | done (docs only) |
 | Production at https://bathys.polarispixels.com (Forge, zero-downtime, Let's Encrypt) and the CI deploy job | done: live since v0.2.0; the CI deploy job and the Forge setup shipped in v0.3.0 |
-| Nightly database backups and a restore guide ([ADR-0017](adr/0017-nightly-dumps-collected-by-ryans-pc.md), [guide](restore.md)) | done v0.23.0: the backup command, the script that collects dumps on Ryan's PC, and the guide; the first production restore is tracked in #6 |
+| Nightly database backups and a restore guide ([ADR-0017](adr/0017-nightly-dumps-collected-by-ryans-pc.md), [guide](restore.md)) | done v0.23.0: the backup command, the script that collects dumps on Ryan's PC, and the guide; a production backup was restored on December 16, 2026; the nightly job in Forge is tracked in #6 |
 | Issue tracking (milestones, issue forms, triage) and AI tooling (`docs/ai-tooling.md`, four subagents, project plugins) | done v0.3.0 |
 
 ## Phase 1: Catalog
