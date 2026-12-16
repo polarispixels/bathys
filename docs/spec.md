@@ -221,13 +221,13 @@ Not scheduled. Recorded so they aren't re-proposed as new. Each would need Ryan'
 
 ## Decisions Log
 
-Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the re-scope, 17 to 19 from the domain core design (step 1a), 20 from the shelf slice, 21 to 22 from planning the rest of Phase 1, and 23 to 24 from the application layer design (step 1b). Questions 1 to 20 were answered on November 7, 2026, and 21 to 24 on December 5, 2026. Rows marked *superseded* record what was decided at the time; the row named in the decision replaces them.
+Questions 1 to 8 come from v0.1, 9 to 12 from review of v0.2, 13 to 16 from the re-scope, 17 to 19 from the domain core design (step 1a), 20 from the shelf slice, 21 to 22 from planning the rest of Phase 1, and 23 to 24 from the application layer design (step 1b). Later rows carry their own dates. Questions 1 to 20 were answered on November 7, 2026, and 21 to 24 on December 5, 2026. Rows marked *superseded* record what was decided at the time; the row named in the decision replaces them.
 
 | # | Question | Decision |
 |---|---|---|
 | 1 | Where and how is it used? | *Superseded by 13 for the session screen.* Phone at the bookshelf, desktop, and tablet; adding and browsing are mobile-first. See [Where It Is Used](#where-it-is-used). |
 | 2 | How do books get in? | *Superseded by 15.* Originally all four: shelf photo, ISBN barcode scan, title search, and Claude through MCP. |
-| 3 | Starting inventory? | Nothing to import. (Originally "shelf photos will be the first import"; shelf photos are now deferred, see 15.) |
+| 3 | Starting inventory? | *Superseded by 26 and 29.* Nothing to import. (Originally "shelf photos will be the first import"; shelf photos are now deferred, see 15.) |
 | 4 | Audiobooks and Kindle? | Physical, ebook, and audio books use the same depth levels. Kindle highlight import is Later. |
 | 5 | Focus aids? | *Superseded by 13.* Originally a chime, one checklist step at a time, a "where was I" prompt, and dim mode; all Later. |
 | 6 | Connection to existing systems? | StoryBank, COMPASS, and work-topic integrations are Later. |

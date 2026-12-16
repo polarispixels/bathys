@@ -79,7 +79,7 @@ The test folders mirror the architecture ([ADR-0007](adr/0007-core-beside-app-re
 | Suite | What it proves | Speed | External dependencies |
 |---|---|---|---|
 | `tests/Core/` | Domain rules and use cases | Milliseconds | None; in-memory doubles |
-| `tests/Adapters/` | Each adapter honors its port (shared suites run against in-memory *and* real implementations) | Seconds | Postgres; HTTP faked from recorded fixtures |
+| `tests/Adapters/` | Each adapter honors its port (shared suites run against in-memory *and* real implementations) | Seconds | Postgres; HTTP faked with written-out responses |
 | `tests/Feature/` | HTTP and Inertia end to end; API responses match `contracts/openapi.yaml` (through `tests/Support/Contract.php`) | Seconds | Postgres |
 | `tests/Architecture/` | Dependency rules hold; the release version has a changelog entry and matches the README | Milliseconds | None |
 | `tests/Unit/` | Framework-free logic in `app/` (rare; most such logic belongs in `core/`) | Milliseconds | None |
@@ -90,7 +90,7 @@ Rules:
 
 - **Most tests live in `tests/Core/`.** If a domain rule can only be tested through HTTP, the rule is in the wrong place.
 - **Time and randomness are injected** through ports (`Clock`, `IdGenerator`), never read directly in the core.
-- **No real network.** Stray HTTP requests fail the suite. Recorded fixtures stand in for Open Library and AI responses; refresh them deliberately, never automatically.
+- **No real network.** Stray HTTP requests fail the suite. Responses written into the tests stand in for Open Library and Claude.
 - **A suspicious pass gets a rerun.** If a test passes and fails without code changes, treat it as a nondeterminism bug, not bad luck.
 - **Every bug fix adds a regression test** that fails without the fix.
 
@@ -177,7 +177,7 @@ A follow-up that someone has to *do* (an ops chore, a deferred fix, a decision t
 | From Composer | **Laravel Boost**: version-correct Laravel docs, schema and log tools, seven skills |
 | Subagents (committed in `.claude/agents/`) | `implementer`, `reviewer`, `security-reviewer`, `scout` |
 | Prose | **avoid-ai-writing** (user skill) on anything people will read |
-| Added when their step arrives | `security-guidance` (1e), `frontend-design`, `typescript-lsp`, `playwright` (1f), `mcp-server-dev` (Phase 2) |
+| Considered, not added | `security-guidance`, `frontend-design`, `typescript-lsp`, `playwright`, `mcp-server-dev` ([why](ai-tooling.md#installing)) |
 
 **Adding a project skill** (`.claude/skills/`) is justified only when a procedure is long, needed occasionally, and harmless if it fails to load. Anything that must happen every time (like the release checklist) stays in CLAUDE.md. That was a deliberate call in indigo-nebula's cleanup: a skill that doesn't load costs a botched release.
 
