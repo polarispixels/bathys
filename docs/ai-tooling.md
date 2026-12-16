@@ -120,7 +120,7 @@ Enabled at project scope from the start, because every phase uses them.
 | CLAUDE.md hygiene | monthly | `claude-md-management` plugin, user scope | Fable | It can write session learnings into CLAUDE.md; check the size budget afterwards |
 | Commits, releases, CI | every release | The CLAUDE.md release checklist, `gh`, GitHub Actions | Sonnet or Haiku | No plugin needed; tests enforce the version and changelog sync |
 | Deployment | 1e | CI calls the Forge deploy hook; SSH only to inspect | n/a | No Forge MCP with write or destructive access. A read-only one is optional for status questions. |
-| Monitoring and error reporting | 1e (candidate) | Laravel Nightwatch, with its MCP server for exceptions and performance issues | Fable or Opus to triage | Boost offers to configure the Nightwatch MCP server once `laravel/nightwatch` is installed. Adopting it needs its own ADR; confirm pricing first. |
+| Monitoring and error reporting | 1e (candidate) | Laravel Nightwatch, with its MCP server for exceptions and performance issues | Fable or Opus to triage | Boost offers to configure the Nightwatch MCP server once `laravel/nightwatch` is installed. Not adopted yet ([ADR-0016](adr/0016-email-alerts-from-an-outside-uptime-check.md)); confirm pricing first. |
 | Logging | now | Laravel log channels; Boost log tools locally; production logs over SSH (or Nightwatch, if adopted) | Haiku for log triage | Confirm the site directory before any command on the server (CLAUDE.md known traps) |
 | Reporting: status and spend | monthly | The roadmap status board; `claude plugin details`; the Anthropic usage dashboard | n/a | Review spend alongside the plugin review |
 
@@ -174,7 +174,7 @@ Later, when their step arrives: `security-guidance` (1e), `typescript-lsp`, `fro
 
 - **Quarterly review** of this document ([#13](https://github.com/polarispixels/bathys/issues/13)), next in February 2027.
 - **OpenAPI linter:** not added at step 1c. Type generation already parses the whole contract, and step 1e's contract tests check real responses against it ([design, decision 10](designs/2026-12-05-api-contract-design.md)). Revisit if those leave a gap.
-- **Monitoring service:** ADR at step 1e.
+- **Monitoring service:** proposed in [ADR-0016](adr/0016-email-alerts-from-an-outside-uptime-check.md): an outside uptime check now, Nightwatch reconsidered with the first queued job.
 - **Vision provider for shelf-photo import:** deferred with the feature ([spec, Later](spec.md#later)). If it returns, choose the provider in an ADR before any code, using Anthropic's Claude API skill for the adapter.
 
 ---

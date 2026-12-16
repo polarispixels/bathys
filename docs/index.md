@@ -4,6 +4,7 @@ Bathys is a private book catalog. It holds the shelf (books Ryan owns) and the w
 
 ## How to read these docs
 
+- [Getting started](getting-started.md): run your own copy and make a first change.
 - [Spec](spec.md): what the product does, and why.
 - [Decisions](adr/README.md): the architecture decision records.
 - [Roadmap](roadmap.md): what is next and what is deferred.
