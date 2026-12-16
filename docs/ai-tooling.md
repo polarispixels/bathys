@@ -174,7 +174,7 @@ Later, when their step arrives: `security-guidance` (1e), `typescript-lsp`, `fro
 
 - **Quarterly review** of this document ([#13](https://github.com/polarispixels/bathys/issues/13)), next in February 2027.
 - **OpenAPI linter:** not added at step 1c. Type generation already parses the whole contract, and step 1e's contract tests check real responses against it ([design, decision 10](designs/2026-12-05-api-contract-design.md)). Revisit if those leave a gap.
-- **Monitoring service:** proposed in [ADR-0016](adr/0016-email-alerts-from-an-outside-uptime-check.md): an outside uptime check now, Nightwatch reconsidered with the first queued job.
+- **Monitoring service:** decided in [ADR-0016](adr/0016-email-alerts-from-an-outside-uptime-check.md): an outside uptime check now, Nightwatch reconsidered with the first queued job.
 - **Vision provider for shelf-photo import:** deferred with the feature ([spec, Later](spec.md#later)). If it returns, choose the provider in an ADR before any code, using Anthropic's Claude API skill for the adapter.
 
 ---
