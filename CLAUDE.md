@@ -14,7 +14,7 @@ Bathys is a private, single-user reading tool that measures depth reached in a b
 | How it ships: CI, Forge, secrets | [`docs/deployment.md`](docs/deployment.md) |
 | What's next, and what's deliberately deferred | [`docs/roadmap.md`](docs/roadmap.md) |
 | Bugs, ideas, and follow-up chores | [GitHub Issues](https://github.com/polarispixels/bathys/issues), one milestone per phase; Ryan files them, often from his phone |
-| The API shape | `contracts/openapi.yaml` (once written; the contract wins over the code) |
+| The API shape | `contracts/openapi.yaml` (the contract wins over the code) |
 | Current behavior | the code and its tests; tests are the most precise record |
 | What changed, when | [`CHANGELOG.md`](CHANGELOG.md) and `git log` |
 

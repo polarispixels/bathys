@@ -1,7 +1,7 @@
 # Bathys: Product Spec
 
 **Document Type:** Project Spec
-**Status:** DRAFT (re-scoped to a catalog; ready for design and implementation planning)
+**Status:** In force, and being built (see the [roadmap](roadmap.md))
 **Version:** 0.18
 **Last Updated:** December 13, 2026
 **Owner:** Ryan Grissinger
